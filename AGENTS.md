@@ -1,4 +1,4 @@
-# AGENTS.md — SoulTech Factory operating manual
+# AGENTS.md — Werk030 operating manual
 
 > The rules of the road for this repo. Read this before changing anything.
 > If a rule is unclear or wrong, open an issue. If a rule is missing, add it.
@@ -7,15 +7,16 @@
 
 ## What this repo is
 
-The **SoulTech Factory** is the single system where SoulTech's people set goals and approve,
-and agents do the work — for every product. Business requests become specs. Specs become
-tested pull requests. Merged PRs become launch content. People own the decisions; agents own the execution.
+**Werk030** is a software factory where a team's people set goals and approve, and agents do the
+work, for every product the team runs. Business requests become specs. Specs become tested pull
+requests. Merged PRs become launch content. People own the decisions; agents own the execution.
+Docs say Werk030; code says `factory`.
 
 This is the factory's own repo. It is **not** a product repo. It builds and operates the
-infrastructure that runs agents in product repos (`soultech-marketplace-web`,
-`soultech-marketplace-agents`, and future orgs).
+infrastructure that runs agents in **adopted** product repos (see `docs/09-FACTORY-ADOPTION.md`).
 
-**Current state (27 Nov 2026):** Phase 4.0 done (PR #4 open on `phase-3-crews`). Console login via ZITADEL OIDC (PKCE) is working locally — full flow tested. Phase 4.1 blocked on Minga + AWS Bedrock. Phase 4.2 (second org) starts after Gate G1.
+Status and known gaps: `docs/03-DELIVERY-PLAN.md` §8–§9 and `docs/RENAME-PLAN.md` §8. Don't claim
+something works without checking those first.
 
 ---
 
@@ -26,11 +27,11 @@ console/server   Nuxt 4 / Nitro BFF — API, auth, webhooks, WebSocket      :300
 console/workers  Bun process — queue, runs, routines, budgets, GitHub sync
 crews/           FastAPI + crewAI — spec, launch, marketing, SEO crews     :8001
 
-factory-cli/             Rust binary — guard hooks, board scripts (not a process)
+factory-cli/     Rust binary `factory` — guard hooks, board scripts (not a process)
 ```
 
 They share one Postgres database and one NATS server (JetStream enabled).
-ZITADEL at `:8080` handles human auth. Workers and crews communicate over NATS with HMAC-signed payloads.
+ZITADEL at `:8080` handles human auth. Compose project name: `factory`. Workers and crews communicate over NATS with HMAC-signed payloads.
 
 ---
 
@@ -40,7 +41,7 @@ ZITADEL at `:8080` handles human auth. Workers and crews communicate over NATS w
 # Hook safety (factory-board lanes)
 bash tests/run-safety.sh
 
-# factory unit tests
+# factory CLI tests
 cd factory-cli && cargo test
 
 # Console unit + integration tests
@@ -63,15 +64,15 @@ minimum for every code change.
 
 ## The hard rules
 
-### 0 · This repo never touches product repos directly
+### 0 · This repo never touches adopted product repos directly
 
-Never commit to `soultech-marketplace-web`, `soultech-marketplace-agents`, `discover-stc-*`, or any
-product repo from here. Agents open PRs in product worktrees through the GitHub App bot — no direct pushes.
-**Ask the CTO before any GitHub write outside this repo, including creating repos or Projects.**
+Never commit to an adopted product repo from here. Agents open PRs in product worktrees through the
+GitHub App bot — no direct pushes. Reference repos are read only.
+**Ask the owner before any GitHub write outside this repo, including creating repos or Projects.**
 
 ### 1 · No market text in code
 
-No hardcoded country names, currency symbols, forms of address, or customer or product names in code, routes, or prompts.
+No hardcoded country names, currency symbols, forms of address, languages, or customer, product or company names in code, routes, or prompts.
 All market text lives in `orgs.settings` (TenantConfig). The factory is multi-tenant from day one.
 
 ### 2 · The BFF never passes the user's JWT downstream
@@ -110,7 +111,8 @@ Never compare signatures with `==`; use `hmac.compare_digest` (Python) or `timin
 ### 8 · Concurrency caps (FNFR-08)
 
 Max 4 agent runs simultaneously. Max 2 `opus` runs simultaneously. The admission check in `workers/queue.ts`
-enforces this. Never start a run that would exceed the cap — re-queue it instead.
+is meant to enforce this. Never start a run that would exceed the cap — re-queue it instead.
+Known gap: today the check counts the run itself and cancels refused runs (`docs/RENAME-PLAN.md` §8.1).
 
 ### 9 · Budget is a hard stop (FNFR-51)
 
@@ -120,20 +122,21 @@ log the warning and proceed. Record spend with `recordBudgetSpend()` after every
 ### 10 · The audit log is append-only (FNFR-38)
 
 Never UPDATE or DELETE rows in the `activity` table. Corrections go in new rows.
+Known gap: this holds by convention only; the database does not enforce it yet (`docs/RENAME-PLAN.md` §8.2).
 
 ### 11 · Secrets never in git
 
 Never commit `.env`, credentials, PEM keys, or any real secret. Dev secrets live in `console/.env`
 (gitignored). Production secrets come from Infisical. `env.example` files use only placeholder values.
 
-### 12 · factory dependencies are locked (FADR-07)
+### 12 · `factory` CLI dependencies are locked (FADR-07)
 
 `factory-cli/` uses only: `clap`, `serde`/`serde_json`, `anyhow`, `regex`, `globset`. It shells out to `gh` and `git`.
-No `tokio`, no GitHub SDK. Ask the CTO before adding any dependency to `Cargo.toml`.
+No `tokio`, no GitHub SDK. Ask the owner before adding any dependency to `Cargo.toml`.
 
 ### 13 · Don't install or run Paperclip
 
-The CTO runs the Paperclip pilot separately. This repo uses `@paperclipai/adapter-claude-local` as an
+The Paperclip pilot (decision D3) runs outside this repo. This repo plans to use `@paperclipai/adapter-claude-local` as an
 npm package only. Never copy Paperclip's source or start its server from here.
 
 ### 14 · At most 1–2 Opus subagents at a time
@@ -143,12 +146,11 @@ npm package only. Never copy Paperclip's source or start its server from here.
 ### 15 · Commits are short — no Co-Authored-By
 
 Commit message: what changed and why. One or two sentences. No `Co-Authored-By` trailer ever.
-Lane commits will carry `Factory-Run: <run_id>` once Phase 1 adds it.
+Lane commits carry a `Factory-Run: <run_id>` trailer.
 
 ### 16 · Files stay under 500 lines
 
-Split before you hit 500. The codebase map at the bottom of CLAUDE.md reflects the current
-module structure — update it after adding new files.
+Split before you hit 500.
 
 ### 17 · AI-first artifacts with human notes
 
@@ -269,13 +271,14 @@ factory.crew.marketing-seo            workers → crews (HMAC-signed)
 
 - Crews are woken by NATS messages from workers. Every inbound message is HMAC-verified before processing.
 - If the signature is invalid or stale, return `{"error": "unauthorized", "run_id": ...}` — never 500.
-- Language of crew outputs: spec/task titles → English; launch drafts, marketing content, SEO findings → es-419.
+- Prompts are English. Spec and task titles → English; launch drafts, marketing content and SEO findings → the
+  task's `locale`, which comes from the org's `locale` setting (default `en`).
 - Never write to Postgres directly. The crew returns a result dict; workers record the outcome.
 - FastAPI's `/health` returns `{"status": "ok", "service": "crews"}`. Workers poll it on startup.
 
 ---
 
-## factory (Rust) rules
+## `factory` CLI (Rust) rules
 
 - One entry point: `factory <subcommand> [args]`. Every old script is a one-line shim: `exec factory <subcommand> "$@"`.
 - Exit codes are semantic: 7 human merge, 8 needs-you, 9 verify config, 64 bad read, 78/79 halt.
@@ -293,7 +296,7 @@ docker compose up -d
 # 2. First time only
 cp console/env.example console/.env
 # Fill: SESSION_SECRET and RUN_TOKEN_SECRET (32-byte random hex)
-# ZITADEL_ISSUER and CLIENT_ID are pre-filled for dev
+# Set ZITADEL_ISSUER and ZITADEL_CLIENT_ID for your local ZITADEL instance (see the comments in env.example)
 
 cd console && bun run db:migrate
 
@@ -304,10 +307,8 @@ cd console && bun run dev
 cd console && bun run workers:dev
 ```
 
-ZITADEL dev credentials:
-- Admin: `zitadel-admin@zitadel.localhost` / `RootPassword1!`
-- Project: SoulTech Factory (ID `401438181607604230`)
-- App: console PKCE — `CLIENT_ID: 401438324918648838`
+ZITADEL dev setup: `docker/dev/zitadel*.yaml` and the comments in `console/env.example`. Project and
+client IDs belong to one local instance: never copy them into docs or code.
 
 Infisical (optional): `docker compose --profile infisical up -d` → `http://localhost:8085`
 Mailpit (email): `http://localhost:8025`
@@ -319,46 +320,44 @@ NATS monitoring: `http://localhost:8222`
 
 | Doc | What it holds | Read when |
 |---|---|---|
-| `docs/01-BRD.md` | Business requirements `FBR-xx`, goals, decisions D1–D6 | Before deciding what the factory does |
+| `docs/00-README.md` | Docs index and phase status | First |
+| `docs/01-BRD.md` | Business requirements `FBR-xx`, roles, goals, decisions D1–D6 | Before deciding what the factory does |
 | `docs/02-NFR.md` | Quality targets `FNFR-xx` and baselines | Before designing a phase |
-| `docs/03-DELIVERY-PLAN.md` | Architecture, ADRs `FADR-xx`, phases, risks, **progress (§8)** | Before planning or building anything |
-| `docs/04-SOULTECH-CONTEXT.md` | Roles, products, verify commands, non-negotiable rules | Always |
+| `docs/03-DELIVERY-PLAN.md` | Architecture, decisions `FADR-xx`, phases, risks, **progress (§8)** | Before planning or building anything |
 | `docs/06-ARCHITECTURE.md` | Stack, DB conventions, auth patterns, testing matrix | Before adding code |
-| `docs/07-STACK-BLUEPRINT.md` | Canonical tech choices across all SoulTech products | Before adding a dependency |
+| `docs/08-TECHNOLOGY-REGISTER.md` | Every tool, its ring and exit | Before adding a dependency |
+| `docs/09-FACTORY-ADOPTION.md` | Adopting Werk030 in a product repo | Before running `/factory-adopt` |
+| `docs/10-WORKFLOW.md` | The full workflow end to end | For the complete picture |
+| `docs/RENAME-PLAN.md` | The rename to Werk030 and known gaps (§8) | Before claiming something works |
+| `docs/templates/ADOPTER-CONTEXT.md` | Template for an adopter's `docs/ADOPTER-CONTEXT.md` (products, verify commands, rules) | When adopting a repo |
 
 ---
 
-## Skills (invoke with `/skill-name`)
+## Skills (`skills/`, invoke with `/skill-name`)
 
-Skills in `.claude/skills/` that are relevant to this repo. Load before starting the work they describe.
-
-| Skill | Stack area | Load when |
-|---|---|---|
-| `nuxt` | Console — Nuxt 4 / Nitro BFF | Any server route, middleware, composable, h3 work |
-| `vue` | Console UI — Vue 3 Composition API | Any `.vue` file, props/emits, reactivity, composables |
-| `vueuse` | Console composables | Before writing a custom composable — it may already exist |
-| `vite` | Build — Nuxt uses Vite 8 internally | `nuxt.config.ts`, build issues |
-| `vitest` | Tests — console uses Bun test (same API) | Writing unit/integration tests for `console/` |
-| `postgresql-code-review` | DB — Postgres 16, Drizzle ORM | Any schema change, migration, or SQL query |
-| `zitadel` | Auth — ZITADEL v4.20.6 OIDC | ZITADEL API calls, user/org/app management |
-| `injection-defense` | Security — agents process untrusted content | Before any agent acts on fetched page, issue body, or webhook payload |
-| `code-review` | Quality — PR review gate | Before merging any branch |
-| `factory-board` | Pipeline — the factory delivery loop | Delivery pipeline, board management |
-| `factory-build` | Pipeline — build lane | Dispatching spec items to code |
-| `factory-collect` | Pipeline — triage | Finding bugs from logs, PRs, architecture |
-| `factory-qa` | Pipeline — QA lane | Running QA on a PR |
-| `factory-review` | Pipeline — review + merge gate | PR readiness review |
-| `git-sync` | Git — commit + push one-step | "commit and push", sync branch |
-| `testing-strategy` | Tests — planning | Designing test coverage for a new feature |
-
-**Not relevant here:** `nuxt-better-auth` (we use ZITADEL), `shadcn`/`reka-ui` (we use `@nuxt/ui` v3), `pnpm` (we use Bun), `nuxt-content` (no CMS), `nuxt-modules` (not publishing modules).
+| Skill | Load when |
+|---|---|
+| `factory-board` | Running the delivery loop: onboard, lint, status, run, stop |
+| `factory-build` | Build lane: a Ready card → worktree → draft PR |
+| `factory-qa` | QA lane on a PR |
+| `factory-review` | Review lane and merge gate; standalone PR readiness review |
+| `factory-collect` | Finding and filing problems from logs, PRs, architecture |
+| `factory-spec` | Turning a business or marketing request into proposed cards |
+| `factory-launch` | Launch drafts for a merged customer-facing card (never publishes) |
+| `factory-rules` | The adopter's non-negotiable rules (`docs/ADOPTER-CONTEXT.md`) |
+| `factory-copy-review` | User-facing copy against the org's locale and market settings |
+| `factory-adopt` | Onboarding a product repo into the factory |
+| `gsd-bridge` | Turning GSD planning files into factory cards |
+| `pr-security-review` | Security review of one PR's diff |
+| `git-sync` | "commit and push" in one pass |
+| `ui-refine-loop`, `visual` | UI refinement loop; one-page HTML visual of current work |
 
 ---
 
 ## What this repo is NOT
 
-- **Not a product.** It doesn't serve end-users. It serves the CTO, engineers, the commercial lead and the marketing team.
-- **Not a Paperclip clone.** The adapter is an npm package. This repo owns the console, workers, crews and factory.
-- **Not the product repos.** Never commit to marketplace or discover-stc from here.
+- **Not a product.** It doesn't serve end-users. It serves the owner, engineers, approvers, marketing and the sponsor.
+- **Not a Paperclip clone.** The adapter is an npm package. This repo owns the console, workers, crews and the `factory` CLI.
+- **Not the product repos.** Never commit to an adopted product repo from here.
 - **Not a Fastify app.** The BFF is Nitro. There is no Fastify anywhere in this repo.
 - **Not a monorepo.** One repo; each product lives in its own repo.

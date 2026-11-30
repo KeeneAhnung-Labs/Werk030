@@ -1,96 +1,115 @@
-# SoulTech Factory
+# Werk030
 
-One system where SoulTech's people set goals and approve, and agents do the work — for every product.
+> AI is the workforce. Architecture is the blueprint. Werk030 is the factory.
 
-Business requests become specs. Specs become tested pull requests. Merged PRs become launch content.
-People own the decisions; agents own the execution.
+Werk030 is an open-source software factory for a small team that runs several products. People set
+goals and approve; agents do the work. Business requests become specs, specs become tested pull
+requests, and merged PRs become launch content. Every step has a budget, a human gate where it
+matters, and an audit record.
 
-**Status:** Phase 3 mostly done (3.1, 3.3, 3.4 ✓ · 3.2 deferred — waiting for Minga).
-Console login via ZITADEL OIDC (PKCE) is working locally. Phase 4 starts after Gate G1.
+## Status
 
----
+Werk030 is early (`0.1.0`). It was one company's internal factory and is being made
+company-neutral (`docs/RENAME-PLAN.md`).
+
+**Works today:**
+- The engineering lanes (build → QA → review → merge gate) driven by a GitHub Project board, with
+  Rust guard hooks (`factory hook …`).
+- `factory factory-adopt` installs the skills and hooks into a product repo;
+  `factory factory-update` migrates repos adopted under the old names.
+- The console: ZITADEL login, orgs, members, approvals, inbox, budgets, routines, run records.
+- The crews service: spec, launch, marketing and SEO crews behind HMAC-signed calls.
+
+**Does not work yet** (details in [`docs/RENAME-PLAN.md` §8](docs/RENAME-PLAN.md)):
+- The console run path is not end to end: the queue claim, admission and agent-run steps have
+  known bugs, runs don't execute in a worktree of the target repo, and cost does not accrue.
+- The audit log is append-only by convention only, not enforced by the database.
+- Agent runs have no container or network isolation.
+- OPA policies exist but are never evaluated.
+- There is no CI.
+- There is no production deploy; it runs locally with docker compose.
 
 ## How it works
 
-```
-Commercial lead files a Business request
-  → Spec agent drafts cards (crewAI)
-  → Commercial lead approves cards
-    → Build / QA / Review agents run in isolated git worktrees
-      → Merge-gate guard runs factory hooks
-        → Launch agent drafts launch content (crewAI, es-419)
-          → Marketing team reviews and publishes
+```text
+Approver files a business request
+  → Spec crew drafts cards
+  → Approver approves cards
+    → Build / QA / Review agents run in git worktrees
+      → Merge gate runs the guard hooks and checks proof
+        → Launch crew drafts launch content in the org's locale
+          → Marketing reviews and publishes (a human, never an agent)
 ```
 
-Three always-on processes coordinate over Postgres and NATS:
+Three processes share one Postgres database and one NATS server:
 
 | Process | Stack | Does |
 |---|---|---|
-| `console/` server | Nuxt 4 · Nitro · Bun | Web UI, API, auth (ZITADEL), webhooks |
+| `console/` server | Nuxt 4 · Nitro · Bun | Web UI (English), API, auth (ZITADEL), webhooks · `:3000` |
 | `console/workers/` | Bun | Queue, agent runs, routines, budgets, GitHub sync |
-| `crews/` | FastAPI · crewAI | Spec, launch, marketing, SEO crews |
+| `crews/` | FastAPI · crewAI | Spec, launch, marketing, SEO crews · `:8001` |
 
-Two supporting pieces:
+Supporting parts:
 
 | Part | Stack | Does |
 |---|---|---|
-| `factory-cli/` | Rust | Merge-gate guard hooks, board/GitHub scripts |
-| `skills/`, `hooks/`, `scripts/` | factory-board layout | Engineering lanes: build → QA → review → merge gate |
+| `factory-cli/` | Rust | The `factory` binary: guard hooks, board and GitHub scripts, adopt/update |
+| `skills/`, `hooks/`, `scripts/`, `workflows/` | Claude Code skills, shell | Engineering lanes (`factory-board`, `factory-build`, `factory-qa`, `factory-review`, …) |
 
----
+The console's name comes from `NUXT_PUBLIC_APP_NAME` (default `Werk030`). An org's `locale`
+setting sets the language agents write content in (default `en`); the UI itself is English.
 
 ## Quick start (local dev)
 
+Needs Docker, Bun, Rust (stable) and, for crews, `uv`.
+
 ```bash
-# 1. Start infrastructure (postgres, nats, zitadel, crews, mailpit)
+# 1. Infrastructure: postgres, nats, zitadel, crews, mailpit (compose project "factory")
 docker compose up -d
 
-# 2. Copy and fill env
+# 2. Env (first time). Fill SESSION_SECRET and RUN_TOKEN_SECRET (32-byte random hex).
+#    Set the ZITADEL values for your local instance; see the comments in the file.
 cp console/env.example console/.env
-# ZITADEL_ISSUER and CLIENT_ID are pre-filled for dev
-# Fill: SESSION_SECRET, RUN_TOKEN_SECRET (32-byte random hex)
 
-# 3. Run migrations (first time)
-cd console && bun run db:migrate
+# 3. Migrations (first time)
+cd console && bun install && bun run db:migrate
 
-# 4. Start console (web + API) at http://localhost:3000
+# 4. Console at http://localhost:3000
 bun run dev
 
-# 5. Start workers (separate terminal)
+# 5. Workers (second terminal, in console/)
 bun run workers:dev
 ```
 
-Run the safety suite before every push:
+Build the CLI with `cd factory-cli && cargo build --release`.
+
+## Verify
 
 ```bash
-bash tests/run-safety.sh
-cd factory-cli && cargo test
+bash tests/run-safety.sh                      # offline lane and hook suite
+cd factory-cli && cargo test                  # factory CLI
+cd console && bun test tests                  # console unit + integration (Docker for integration)
+cd crews && uv run ruff check . && uv run pytest -m "not live"
 ```
-
-Run console unit and integration tests:
-
-```bash
-cd console && bun test tests
-```
-
----
 
 ## Documentation
 
 | Doc | What it covers |
 |---|---|
-| [`docs/00-README.md`](docs/00-README.md) | Full index + phase status |
-| [`docs/FACTORY-ADOPTION-GUIDE.md`](docs/FACTORY-ADOPTION-GUIDE.md) | **How to adopt factory in product repos** (devs & agents) |
-| [`docs/01-BRD.md`](docs/01-BRD.md) | Business requirements `FBR-xx`, goals, decisions |
+| [`AGENTS.md`](AGENTS.md) | Operating manual: hard rules, change lanes, console/workers/crews rules |
+| [`docs/00-README.md`](docs/00-README.md) | Full docs index and phase status |
+| [`docs/01-BRD.md`](docs/01-BRD.md) | Business requirements `FBR-xx`, roles, goals, decisions |
 | [`docs/02-NFR.md`](docs/02-NFR.md) | Quality targets `FNFR-xx` and baselines |
-| [`docs/03-DELIVERY-PLAN.md`](docs/03-DELIVERY-PLAN.md) | Architecture, ADRs `FADR-xx`, phases, risks, progress |
-| [`docs/04-SOULTECH-CONTEXT.md`](docs/04-SOULTECH-CONTEXT.md) | Roles, products, non-negotiable rules |
-| [`docs/06-ARCHITECTURE.md`](docs/06-ARCHITECTURE.md) | Stack, conventions, DB patterns, auth, NATS — practical reference |
+| [`docs/03-DELIVERY-PLAN.md`](docs/03-DELIVERY-PLAN.md) | Architecture, decisions `FADR-xx`, phases, progress |
+| [`docs/06-ARCHITECTURE.md`](docs/06-ARCHITECTURE.md) | Practical reference: stack, DB, auth, NATS, testing |
+| [`docs/09-FACTORY-ADOPTION.md`](docs/09-FACTORY-ADOPTION.md) | How to adopt Werk030 in a product repo |
+| [`docs/10-WORKFLOW.md`](docs/10-WORKFLOW.md) | The full workflow end to end |
+| [`docs/RENAME-PLAN.md`](docs/RENAME-PLAN.md) | The rename, and the known gaps (§8) |
 
----
+## Upstream and license
 
-## Upstream
+The engineering lanes come from [super-board](https://github.com/EricTechPro/super-board) by
+Eric Tech, at commit [`d0b7d5a`](https://github.com/EricTechPro/super-board/tree/d0b7d5a), under
+the MIT license. Werk030 is MIT licensed too. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 
-Engineering lanes from [super-board v3.3.0](https://github.com/EricTechPro/super-board)
-at commit [`d0b7d5a`](https://github.com/EricTechPro/super-board/tree/d0b7d5a), MIT license.
-See [`LICENSE`](LICENSE).
+*Handwerk statt Hype.*

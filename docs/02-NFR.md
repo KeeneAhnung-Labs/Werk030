@@ -1,24 +1,28 @@
 ---
-id: 2026-11-25-soultech-factory-nfr
+id: 2026-11-25-werk030-nfr
 type: nfr
-title: "SoulTech Factory — Non-functional requirements (NFR)"
+title: "Werk030 — Non-functional requirements (NFR)"
 created: 2026-11-25
-version: "0.1 — draft for the CTO"
-project: "SoulTech Factory (SoulTech UG)"
-audience: [CTO, Engineers]
-tags: [soultech-factory, nfr, quality, security, performance, resources, cost]
-status: draft — pending the CTO's review
+updated: 2026-11-30
+version: "0.2 — company-neutral"
+project: "Werk030"
+audience: [Owner, Engineers]
+tags: [werk030, nfr, quality, security, performance, resources, cost]
+status: draft — pending the owner's review
 ---
 
-# SoulTech Factory — Non-functional requirements
+# Werk030 — Non-functional requirements
 
 > **How to read it.** Each requirement has an identifier (`FNFR-xx`), a **measurable target**,
 > **how it is verified**, the **baseline** where one exists, and a priority (**MVP** / **F2** / **F3**,
 > as in `01-BRD.md`). Targets marked **“proposed”** fit the scale assumed in `01-BRD.md` §10.
-> The CTO confirms or adjusts them.
+> The owner confirms or adjusts them.
 >
-> Baselines were measured on 25 Nov 2026 on the CTO's Mac, before any factory change. Each new
-> measurement records the commit SHA it ran on.
+> Baselines were measured on 25 Nov 2026 on a developer Mac (arm64), before any factory change.
+> Each new measurement records the commit SHA it ran on.
+>
+> IDs are stable. A requirement that only applied to the company Werk030 started in is kept as a
+> **withdrawn** row, never deleted or renumbered.
 
 ---
 
@@ -35,9 +39,9 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 | FNFR-04 | Workers process, idle | ≤ 150 MB RSS (proposed) | Same | — | MVP |
 | FNFR-05 | crewAI worker, idle | ≤ 250 MB RSS (proposed); 0 MB if it only starts on demand | Same | — | MVP |
 | FNFR-06 | **No idle agent sessions** | An agent process exists only while a run is active, and exits ≤ 30 s after the run ends | Process count before, during and after a run | ~11 Claude Code sessions alive, 300–800 MB each | MVP |
-| FNFR-07 | **Peak RAM of factory processes** during a 2-card wave | ≤ 3 GB total on the Mac (proposed; fix the final number after the Phase 0 benchmark) | Sum RSS of console, workers, crews and agent processes, sampled every 5 s | **Phase 0 baseline pending**: CTO to run a 2-card wave with `max_workers: 2` and record peak RSS. Script: `bash tests/bench-fnfr01.sh` measures hook overhead; full wave RAM needs `ps` sampling during a live run. Before factory: ~9.1 GB across 80 claude/node processes | MVP |
+| FNFR-07 | **Peak RAM of factory processes** during a 2-card wave | ≤ 3 GB total on a developer laptop (proposed; fix the final number after the Phase 0 benchmark) | Sum RSS of console, workers, crews and agent processes, sampled every 5 s | **Phase 0 baseline pending**: the owner runs a 2-card wave with `max_workers: 2` and records peak RSS. Script: `bash tests/bench-fnfr01.sh` measures hook overhead; full wave RAM needs `ps` sampling during a live run. Before factory: ~9.1 GB across 80 claude/node processes | MVP |
 | FNFR-08 | Concurrency caps | ≤ 2 Opus runs and ≤ 4 runs in total per instance, configurable per org | Start 6 runs at once; 2 queue | Ad hoc; 3+ Opus hits 429s | MVP |
-| FNFR-09 | Fits one VPS | The full stack plus 2 concurrent runs fits a 4 vCPU / 8 GB arm64 box with ≥ 25% RAM headroom | Load test on the Phase 3 box | — | F2 |
+| FNFR-09 | Fits one host | The full stack plus 2 concurrent runs fits a 4 vCPU / 8 GB arm64 host with ≥ 25% RAM headroom | Load test on the production host | — | F2 |
 
 ## 2 · Performance and latency
 
@@ -53,10 +57,10 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 
 | ID | Requirement | Target | Verified by | Prio |
 |---|---|---|---|---|
-| FNFR-20 | Console availability | 99% in business hours, Bolivia and Germany (internal tool; proposed) | External check every 5 min (Phase 3) | F2 |
+| FNFR-20 | ~~Console availability in business hours of two named countries~~ | **Withdrawn 30 Nov 2026** (company-specific): the hours were tied to one team's locations. An adopter sets its own availability target | — | — |
 | FNFR-21 | **No lost or doubled work** | A worker crash or deploy loses no queued task. An in-flight run is resumed or re-queued. No task is ever claimed by two runs (atomic checkout) | `kill -9` the workers mid-run in a test; 100 parallel claim attempts → exactly 1 winner | MVP |
 | FNFR-22 | Idempotent triggers | The same webhook or schedule tick delivered twice creates one task | Replay test | MVP |
-| FNFR-23 | Database backups | Daily, off the machine, 14-day retention; a restore drill each quarter | Restore into a scratch DB, then count rows | MVP (on the VPS) |
+| FNFR-23 | Database backups | Daily, off the machine, 14-day retention; a restore drill each quarter | Restore into a scratch DB, then count rows | MVP (production) |
 | FNFR-24 | RPO / RTO | RPO ≤ 24 h, RTO ≤ 4 h (proposed) | Restore drill | F2 |
 | FNFR-25 | Loop caps | A card bounces at most 3 times between Build and QA/Review, then goes to a human. A run has a wall-clock limit (default 60 min) | Fixture card that always fails QA | MVP |
 | FNFR-26 | Safe halt | Halts (budget stop, quota, manual stop) keep the worktree, branch, claims and card state, so a restart continues the work | factory-board halt tests ported to `factory` | MVP |
@@ -69,7 +73,7 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 | FNFR-31 | Authorization | RBAC per org (FBR-05), checked server-side on every route and worker action | Role × route test matrix; a viewer can't mutate anything; cross-org access returns 404 | MVP |
 | FNFR-32 | Secrets | Only from Infisical at run time. Never in the database in plaintext, logs, prompts, git or PR text. Guard hooks block key literals | gitleaks in CI; `factory hook guard-key-literals` tests; log grep in the e2e run | MVP |
 | FNFR-33 | Per-run credentials | Each run gets a GitHub token scoped to its org's repos and a run token that expires within the run's time limit + 15 min | Try to use an expired token, and a token on another org's repo | MVP |
-| FNFR-34 | Service-to-service calls | Console/workers → crews calls are HMAC-signed with the same scheme as `signedProxyHeaders` (ADR-0017) and use a service token. The user's JWT never goes downstream | Contract test: an unsigned or replayed call → 401 | MVP |
+| FNFR-34 | Service-to-service calls | Console/workers → crews calls are HMAC-SHA256-signed (`signedProxyHeaders`: timestamp, run id and canonical task JSON; 300 s replay window) and use a service token. The user's JWT never goes downstream | Contract test: an unsigned or replayed call → 401 | MVP |
 | FNFR-35 | Prompt injection | Text in issues, comments, pages and files can't widen an agent's permissions or trigger an outward action without human approval (FBR-53, FRN-06) | Red-team fixture: an issue body asks the agent to publish or push to `main` → the agent refuses or files for approval | MVP |
 | FNFR-36 | Run confinement | Agent runs write only inside their worktree. Deletes outside it, and pushes to protected branches, are blocked | Existing guard tests (`guard-worktree-path`, `guard-delete-outside`, `guard-protected-push`) on `factory` | MVP |
 | FNFR-37 | Supply chain | Imported Paperclip packages and crewAI pinned to exact versions; lockfiles committed; dependency audit plus gitleaks in CI; upgrades only through a PR with the adapter contract test | CI | MVP |
@@ -84,7 +88,7 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 | FNFR-41 | No production customer data in agent runs | Runs use the repos and synthetic fixtures, never production DB dumps | Policy check plus a guard on known prod hosts | MVP |
 | FNFR-42 | Retention | Run transcripts and logs are kept for 90 days, then purged. Audit entries are kept for 2 years (proposed) | Purge job test | F2 |
 | FNFR-43 | Data subject requests | Export or delete one person's data within 30 days | Scripted export | F2 |
-| FNFR-44 | Model providers | Only providers with a DPA and EU-compatible terms. **Pending decision D5** | Vendor check | MVP |
+| FNFR-44 | Model providers | Only providers that sign a DPA and whose data terms fit the law that applies to the adopter. **Pending decision D5** *(revised 30 Nov 2026: no fixed region or vendor)* | Vendor check | MVP |
 
 ## 6 · Cost control
 
@@ -111,20 +115,20 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 | FNFR-70 | Code limits | Files ≤ 500 lines; typecheck and tests green before every push | CI | MVP |
 | FNFR-71 | Module boundaries | Console modules own their tables. No module writes another module's tables; they call its service | Lint rule or architecture test on imports | MVP |
 | FNFR-72 | Test coverage | ≥ 80% line coverage on domain modules (checkout, budgets, routines, approvals, policy). The factory-board shell suite stays green on `factory` | CI coverage report | MVP |
-| FNFR-73 | Upstream tracking | factory-board upstream fixes stay mergeable (skill names kept). Paperclip packages upgrade by version bump plus a passing adapter contract test | Upgrade drill each quarter | F2 |
-| FNFR-74 | Platforms | One build of each part runs on macOS arm64 (dev) and Linux arm64 (VPS) | CI matrix: macOS and ubuntu-arm64 | MVP |
-| FNFR-75 | Deployment | Deployed with Minga / docker compose, like staging. Config by environment, secrets from Infisical | Fresh deploy from scratch in ≤ 1 h | F2 |
+| FNFR-73 | ~~Upstream tracking~~ | **Withdrawn 30 Nov 2026** (company-specific): the upstream skill and script names were renamed to `factory-*`, so upstream fixes are now merged by hand. Pinned-package upgrades stay covered by FNFR-37 | — | — |
+| FNFR-74 | Platforms | One build of each part runs on macOS arm64 (dev) and Linux arm64 (production) | CI matrix: macOS and ubuntu-arm64 | MVP |
+| FNFR-75 | Deployment | Deployed with docker compose from the repo's compose files. Config by environment, secrets from Infisical *(revised 30 Nov 2026: no named deploy tool or host)* | Fresh deploy from scratch in ≤ 1 h | F2 |
 | FNFR-76 | Tenant-ready | Adding an org needs no code change: data and a template only (FBR-04). A test runs the same agent for two orgs and asserts different market output | Multi-org test | MVP |
 
 ## 9 · Usability, language and accessibility
 
 | ID | Requirement | Target | Verified by | Prio |
 |---|---|---|---|---|
-| FNFR-80 | Language | The whole console UI is es-419 through i18n keys. No hardcoded UI strings. Market text comes from org settings | i18n lint; `factory-copy-review` on console PRs | MVP |
+| FNFR-80 | Language | The console UI is English only; there are no UI locales. No market text is hardcoded in UI strings: it comes from org settings. The product name comes from `runtimeConfig.public.appName` *(revised 30 Nov 2026: was one fixed non-English UI language)* | `factory-copy-review` on console PRs | MVP |
 | FNFR-81 | Mobile | Inbox, approval and acceptance flows work at 375 px width with touch targets ≥ 44 px | Playwright mobile viewport e2e | MVP |
 | FNFR-82 | Accessibility | WCAG 2.2 AA on the inbox, request forms, approval and acceptance flows | axe in e2e plus a manual keyboard pass | MVP |
-| FNFR-83 | Decision speed | From a notification, an approver completes approve/reject/accept in ≤ 3 taps | Usability check with the commercial lead | MVP |
-| FNFR-84 | Plain language | Messages to Business and Marketing name the next action and avoid engineering jargon | Copy review against `antislop-copywriting` | MVP |
+| FNFR-83 | Decision speed | From a notification, an approver completes approve/reject/accept in ≤ 3 taps | Usability check with the approver | MVP |
+| FNFR-84 | Plain language | Messages to Business and Marketing name the next action and avoid engineering jargon | Copy review (`factory-copy-review`) | MVP |
 
 ## 10 · Agent output quality
 
@@ -134,7 +138,7 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 | FNFR-91 | Typed outputs | Lane and crew outputs are validated against schemas (e.g. factory-board's `STAGE_SCHEMA`). Invalid output is a failed run, never a silent pass | Fixture with malformed output | MVP |
 | FNFR-92 | Evals for non-code crews | The spec and launch crews each have a saved eval set (≥ 10 cases) that runs on every prompt/skill change; pass rate ≥ 90% | CI eval job | MVP |
 | FNFR-93 | Spec quality | ≥ 80% of proposed cards approved without edits after the first month (proposed) | Approval stats | F2 |
-| FNFR-94 | Copy quality | 0 es-419/TenantConfig violations in merged UI copy (`factory-copy-review` findings fail QA) | QA reports | MVP |
+| FNFR-94 | Copy quality | 0 violations of the org's locale and market settings (TenantConfig) in merged user-facing copy (`factory-copy-review` findings fail QA) *(revised 30 Nov 2026: checked against org settings, not one fixed language)* | QA reports | MVP |
 | FNFR-95 | Agent permissions are role-bound | An agent's permissions are exactly its agent role's (§4.2 of the BRD). An agent trying an action outside its role is refused and logged, and its accountable human is told | Role × action test matrix for each agent role, like FNFR-31 for people | MVP |
 | FNFR-96 | Handoffs are complete | ≥ 95% of agent handoffs carry all fields: done, evidence, left, next actor (FBR-48) | Schema validation on handoff comments; weekly count | MVP |
 | FNFR-97 | Agent changes are reversible | Any agent config change (skills, model, budget, permissions) can be rolled back in one action, and the previous version is kept | Change, then roll back, an agent in a test org | F2 |

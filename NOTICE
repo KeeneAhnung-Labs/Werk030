@@ -1,0 +1,12 @@
+Werk030
+Copyright (c) 2026 Werk030 contributors
+Licensed under the MIT License (see LICENSE).
+
+This product includes software from super-board:
+  https://github.com/EricTechPro/super-board
+  Imported at commit d0b7d5a.
+  Copyright (c) 2026 Eric Tech
+  Licensed under the MIT License.
+
+The engineering lanes (skills/, scripts/, hooks/, workflows/, tests/) started from super-board.
+They have since been renamed to factory-* and partly ported to the Rust CLI in factory-cli/.
