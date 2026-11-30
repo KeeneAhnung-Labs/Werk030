@@ -84,7 +84,7 @@ for p in sorted(glob.glob(os.path.join(sys.argv[1], "*.json"))):
         print(h)
 PY
 ); do add_host "$h"; done
-# host detection removed (SoulTech factory runs Claude Code only)
+# host detection removed (the factory runs Claude Code only)
 
 QUIET="${FACTORY_QUIET_NEXT:-}"
 PACK_VERSION="$(tr -d '[:space:]' < "$REPO_ROOT/VERSION" 2>/dev/null || echo '?')"

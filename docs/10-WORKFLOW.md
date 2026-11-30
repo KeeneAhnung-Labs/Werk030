@@ -1,11 +1,11 @@
 ---
 id: 2026-11-28-workflow
-title: "SoulTech Factory — Full workflow guide"
+title: "Werk030 — Full workflow guide"
 created: 2026-11-28
 audience: [CTO, Engineers, Agents]
 ---
 
-# SoulTech Factory — Full workflow guide
+# Werk030 — Full workflow guide
 
 How the factory works end-to-end: from business idea to shipped code, with or without the console UI.
 
@@ -68,13 +68,12 @@ The `/factory-adopt` wizard (7 steps):
 ```
 /factory-spec        business spec wizard → dev cards
 /factory-launch      launch copy after a card is shipped
-/factory-copy-review reviews UI copy in es-419
+/factory-copy-review reviews UI copy against the org locale and brand voice
 /factory-rules       factory non-negotiable rules
 /factory-build          builds a card in its own worktree
 /factory-qa             tests a PR
 /factory-review         reviews + merge gate
 /factory-collect        finds bugs from logs/PRs/architecture
-/factory-approve      approves spec cards without opening the console
 /gsd-bridge           syncs GSD plans to factory cards
 ```
 
@@ -110,7 +109,7 @@ GSD creates `.planning/` with:
 
 3. Human reviews and approves via:
    - Console: /orgs/acme/approvals/[id]
-   - Headless: /factory-approve acme
+   - Headless: factory factory-approval decide <id> approved
 
 4. Approved cards land in GitHub Backlog with lane:spec label
 
@@ -120,7 +119,7 @@ GSD creates `.planning/` with:
    /factory-review → reviews + merge gate
 
 6. After merge:
-   /factory-launch → generates launch copy (release note, LinkedIn, WhatsApp)
+   /factory-launch → generates launch copy (release note, changelog, LinkedIn post, customer message) in the org's locale
 ```
 
 ### For a GSD-planned phase
@@ -171,17 +170,12 @@ Crew types: `spec` | `launch` | `marketing-content` | `marketing-seo`
 
 ```bash
 # List pending approvals
-bash scripts/factory-approval-list.sh acme
+factory factory-approval list acme
 
 # Decide
-bash scripts/factory-approval-decide.sh <approval-id> approved
+factory factory-approval decide <approval-id> approved
 # or
-bash scripts/factory-approval-decide.sh <approval-id> sent-back --reason "Need more context on the edge case"
-```
-
-Or use the interactive wizard:
-```bash
-/factory-approve acme
+factory factory-approval decide <approval-id> sent-back --reason "Need more context on the edge case"
 ```
 
 ---
@@ -191,20 +185,15 @@ Or use the interactive wizard:
 Start the full dev stack:
 
 ```bash
-# From factory repo (OrbStack must be running first)
+# From factory repo (a Docker runtime must be running)
 docker compose up -d
 cd console && bun run dev
 ```
 
-Open http://localhost:3000 — login with `zitadel-admin@zitadel.localhost` / `RootPassword1!`
+Open http://localhost:3000 and sign in with the dev ZITADEL admin (see `console/env.example`).
 
-**After fresh ZITADEL init**, apply two SQL patches (see `console/env.example` for full commands):
-```sql
--- 1. Disable v2 login UI (not in v4.20.6)
-UPDATE projections.instance_features5 SET value='{"required":false}' WHERE key='login_v2';
--- 2. Register Factory Console app
--- (see console/env.example for full INSERT statements)
-```
+**After a fresh ZITADEL init**, follow the steps in `console/env.example`: disable the v2 login UI
+if the login page fails, and create the console PKCE app to get your `ZITADEL_CLIENT_ID`.
 
 ### Console pages
 
@@ -278,7 +267,7 @@ Load these at the start of every session:
 ```bash
 /factory-adopt ../acme-web    # onboard a product repo
 /gsd-bridge ../acme-web       # sync GSD plans → factory cards
-/factory-approve acme     # approve pending spec cards (headless)
+factory factory-approval list acme   # pending approvals (headless)
 /factory-collect            # find bugs → file tickets
 ```
 
@@ -298,8 +287,8 @@ Load these at the start of every session:
 
 ```bash
 factory factory-adopt <repo>              # symlink skills + merge guard hooks
-factory approval list <org-slug>          # list pending approvals
-factory approval decide <id> approved     # decide an approval
+factory factory-approval list <org-slug>  # list pending approvals
+factory factory-approval decide <id> approved  # decide an approval
 factory hook guard-secrets                # guard hook (called by Claude Code)
 factory agents-md …                       # manage AGENTS.md
 factory settings hooks …                  # merge settings snippets
@@ -307,22 +296,18 @@ factory settings hooks …                  # merge settings snippets
 
 ---
 
-## Infrastructure (Phase 4.1 — when Minga is ready)
+## Infrastructure
 
-Pre-staged in `docker/prod/compose.yml`:
-- Hetzner CAX21 (ARM64), Traefik TLS, Let's Encrypt
-- Daily `pg_dump` → S3, 14-day retention (`scripts/backup-postgres.sh`)
-- Deploy runbook: `docs/runbook/deploy.md`
-
-Blocked on: Minga VPS access + AWS Bedrock `eu-central-1` access.
+`docker-compose.prod.yml` and `docker-compose.staging.yml` run the pre-built images. ZITADEL runs
+as a separate service in those setups. There is no production deploy runbook yet: choosing a
+hosting target, TLS and backups is up to each operator.
 
 ---
 
-## Open decisions (need CTO)
+## Open items
 
 | Item | Unlocks |
 |---|---|
-| Minga VPS access | Phase 4.1 — VPS deploy, production stack |
-| AWS Bedrock `eu-central-1` | LLM migration from direct Anthropic (ADR-0004) |
-| Gate G1 (Paperclip pilot, D2, D5) | Phase 4.2 — second-org onboarding |
-| GitHub App installation ID per adopted repo | Auto-PR by factory bot |
+| GitHub App installation ID per adopted repo | Auto-PR by the factory bot |
+| A hosting target for the stack | Running the console and crews outside a laptop |
+| The known gaps in `docs/RENAME-PLAN.md` §8 | End-to-end console runs, enforced isolation |

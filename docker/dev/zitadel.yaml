@@ -48,10 +48,10 @@ Notifications:
     FromName: ZITADEL Dev
 
 FirstInstance:
-  InstanceName: SoulTech Factory Dev
+  InstanceName: Factory Dev
   DefaultLanguage: en
   Org:
-    Name: SoulTech
+    Name: Factory
     Human:
       UserName: zitadel-admin
       Password: "RootPassword1!"

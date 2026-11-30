@@ -103,7 +103,7 @@ entry is `settings-protect-main.json`:
 
 ## For repos that author skills: `dev/gate-skill-evals.py`
 
-A Stop hook for this pack and for EricOS, **never installed into a target project** (`install.sh`
+A Stop hook for this repo and any other skill repo, **never installed into a target project** (`install.sh`
 copies `hooks/*.py` only). When a skill changed this session — uncommitted, untracked, or committed
 but not pushed — and no `claude plugin eval` result is newer than the change, it blocks the stop and
 names the command to run. A changed `SKILL.md` always counts; a changed reference, script or the
@@ -118,11 +118,11 @@ context to read the result. A pre-commit gate fires later, in whoever commits (a
 another agent), and cannot run a paid eval itself, so it gets bypassed with `--no-verify`. The Stop
 hook still covers commits made during the session, via the unpushed-commits check.
 
-Wired in this pack's `.claude/settings.json`. For EricOS, add to its `.claude/settings.json`:
+Not wired by default. To use it, add to the repo's `.claude/settings.json`:
 
 ```
 "Stop": [ { "hooks": [ { "type": "command", "timeout": 30,
-  "command": "python3 \"$CLAUDE_PROJECT_DIR\"/_skills/vendor/factory-board/hooks/dev/gate-skill-evals.py" } ] } ]
+  "command": "python3 <path to this repo>/hooks/dev/gate-skill-evals.py" } ] } ]
 ```
 
 Adapted from `gate-skill-evals.sh` in Eric Tech's ai-builder-starter-kit.
@@ -136,4 +136,5 @@ Tests: `tests/test-guard-hooks.sh` (all guards and the eval gate), `tests/test-c
   Tech's BookKeepingApp.
 - `guard-secrets.py`, `guard-key-literals.py` — ported from `.agents/hooks/` in Eric
   Tech's [ai-builder-starter-kit](https://github.com/EricTechPro/ai-builder-starter-kit)
-  (same author as this pack; the kit has no top-level licence file, and this pack is MIT).
+  (same author as the upstream project this repo is ported from; the kit has no top-level
+  licence file, and this repo is MIT).

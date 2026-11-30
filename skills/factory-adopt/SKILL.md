@@ -1,9 +1,9 @@
 ---
 name: factory-adopt
-description: Interactive wizard that fully onboards a product repo into the SoulTech Factory pipeline — equivalent to /factory-board onboard but for the factory layer. 7 steps: checks, factory-board, skills+hooks, labels, AGENTS.md, org DB, review. Use when the user says "/factory-adopt", "onboard this repo to the factory", "set up factory for <repo>", "factory installation", or "adopt <repo>".
+description: Interactive wizard that fully onboards a product repo into the Werk030 factory pipeline — equivalent to /factory-board onboard but for the factory layer. 7 steps: checks, factory-board, skills+hooks, labels, AGENTS.md, org DB, review. Use when the user says "/factory-adopt", "onboard this repo to the factory", "set up factory for <repo>", "factory installation", or "adopt <repo>".
 ---
 
-# factory-adopt — SoulTech Factory onboarding wizard
+# factory-adopt — factory onboarding wizard
 
 7 numbered steps. Each opens with the agenda strip and `N of 7 · <emoji> <Name> — <one short why>`. Run all checks first, fix silently what can be fixed, ask only when a decision is genuinely needed.
 
@@ -12,7 +12,7 @@ description: Interactive wizard that fully onboards a product repo into the Soul
 Print this before step 1 (nothing asked yet):
 
 ```
-⏺ SoulTech Factory setup — 7 steps. Enter takes the recommended answer.
+⏺ Factory setup — 7 steps. Enter takes the recommended answer.
   1 🔍 Checks        verify prerequisites
   2 🔧 Factory board   set up the delivery board
   3 🔗 Skills        link factory skills + guard hooks
@@ -42,8 +42,8 @@ Run all in parallel, report one line each:
 # factory in PATH?
 which factory 2>/dev/null && echo "✓ factory: $(which factory)" || echo "✗ factory not found"
 
-# Factory root
-FACTORY=~/Consulting/SoulTech/soultech-factory
+# Factory root: $FACTORY_DIR, else the repo this skill runs from
+FACTORY="${FACTORY_DIR:-$(git rev-parse --show-toplevel)}"
 [ -d "$FACTORY/skills" ] && echo "✓ factory: $FACTORY" || echo "✗ factory not found at $FACTORY"
 
 # Factory postgres
@@ -57,8 +57,8 @@ ls <target-repo>/package.json 2>/dev/null && echo "✓ target: found" || ls <tar
 ```
 
 **Blockers — stop and instruct:**
-- `factory not found` → `cd ~/Consulting/SoulTech/soultech-factory/factory-cli && cargo build`, then symlink to `/usr/local/bin/factory`
-- `postgres not running` → `cd ~/Consulting/SoulTech/soultech-factory && docker compose up -d`
+- `factory not found` → `cd "$FACTORY/factory-cli" && cargo build --release`, then add `$FACTORY/factory-cli/target/release` to `PATH`
+- `postgres not running` → `cd "$FACTORY" && docker compose up -d`
 - `gh not authenticated` → `gh auth login`
 
 **Non-blockers — note and continue:**
@@ -97,8 +97,7 @@ If "Skip": note it as pending, continue. Factory skills will work but `factory-b
 **Fixed for you — no question needed:**
 
 ```bash
-FACTORY_DIR=~/Consulting/SoulTech/soultech-factory \
-  factory factory-adopt <target-repo-path>
+FACTORY_DIR="$FACTORY" factory factory-adopt <target-repo-path>
 ```
 
 This symlinks all factory skills into `<target-repo>/.claude/skills/` and merges guard hooks into `<target-repo>/.claude/settings.json`.
@@ -106,8 +105,8 @@ This symlinks all factory skills into `<target-repo>/.claude/skills/` and merges
 Print result:
 ```
 Fixed for you:
-  ✓ 18 factory skills linked in .claude/skills/
-  ✓ 6 guard hooks added to .claude/settings.json
+  ✓ <n> factory skills linked in .claude/skills/
+  ✓ <n> guard hooks added to .claude/settings.json
      guard-secrets · guard-key-literals · guard-worktree-path
      guard-delete-outside · guard-protected-push
 ```
@@ -118,8 +117,7 @@ Now available in <repo-name>:
   /factory-spec        /factory-launch      /factory-copy-review
   /factory-rules       /<repo>
   /factory-build          /factory-qa             /factory-review
-  /factory-collect        /factory-adopt        /factory-approve
-  /ub-mode
+  /factory-collect        /factory-adopt
 ```
 
 ---
@@ -132,7 +130,7 @@ Now available in <repo-name>:
 # Determine GitHub repo (from git remote or ask)
 GH_REPO=$(git -C <target-repo> remote get-url origin | sed 's/.*github.com[:/]//' | sed 's/\.git$//')
 
-bash ~/Consulting/SoulTech/soultech-factory/scripts/factory-setup-labels.sh "$GH_REPO"
+bash "$FACTORY"/scripts/factory-setup-labels.sh "$GH_REPO"
 ```
 
 Print which labels were created vs already existed.
@@ -149,13 +147,13 @@ Check if the target repo has an AGENTS.md:
 ls <target-repo>/AGENTS.md 2>/dev/null && head -5 <target-repo>/AGENTS.md
 ```
 
-**If AGENTS.md exists and already has a factory block** (`grep "SoulTech Factory" AGENTS.md`): skip.
+**If AGENTS.md exists and already has a factory block** (`grep -q "/factory-rules" AGENTS.md`): skip.
 
 **If AGENTS.md exists but no factory block:**
 
 ```
 AskUserQuestion:
-  question: "Add a SoulTech Factory rules block to AGENTS.md?"
+  question: "Add a factory rules block to AGENTS.md?"
   options:
     - Add factory block (Recommended)
     - Skip
@@ -166,11 +164,12 @@ AskUserQuestion:
 ```markdown
 ---
 
-## SoulTech Factory
+## Factory pipeline
 
-This repo is connected to the SoulTech Factory pipeline.
+This repo is connected to the Werk030 factory pipeline.
 
-**Load before any change:** `/factory-rules` (factory non-negotiable rules) and `/<repo-name>` (this repo's profile).
+**Load before any change:** `/factory-rules` (factory rules plus this repo's rules in
+`docs/ADOPTER-CONTEXT.md`) and `/<repo-name>` (this repo's profile, if it has one).
 
 **Change lanes:** every PR must include `Lane: green/yellow/red` in the description.
 - 🟢 Green — screens, text, tests
@@ -182,6 +181,11 @@ See `docs/runbook/onboard-org.md` in the factory repo for the full process.
 ```
 
 **If no AGENTS.md:** create a minimal one with just the factory block.
+
+**Adopter context:** if `<target-repo>/docs/ADOPTER-CONTEXT.md` is missing, copy
+`$FACTORY/docs/templates/ADOPTER-CONTEXT.md` there and tell the user to fill it in (products,
+verify commands, protected paths, non-negotiable rules, market and locale notes).
+`factory-rules`, `factory-build`, `factory-review` and `factory-copy-review` read it.
 
 ---
 
@@ -204,12 +208,12 @@ If "Register now":
 AskUserQuestion (up to 3 questions in one call):
   - Org slug (e.g. "acme") — default: inferred from repo name
   - Display name (e.g. "Acme")
-  - GitHub App installation ID (from CTO — press Enter to skip)
+  - GitHub App installation ID (from the factory owner — press Enter to skip)
 ```
 
 Then run:
 ```bash
-bash ~/Consulting/SoulTech/soultech-factory/scripts/factory-org-bootstrap.sh \
+bash "$FACTORY"/scripts/factory-org-bootstrap.sh \
   <slug> "<Name>" \
   --repo-url "https://github.com/<GH_REPO>" \
   [--installation-id <id>]
@@ -222,28 +226,29 @@ bash ~/Consulting/SoulTech/soultech-factory/scripts/factory-org-bootstrap.sh \
 Print a full checklist:
 
 ```
-⏺ SoulTech Factory adoption complete
+⏺ Factory adoption complete
 
 Repo:          <repo-name>  (<GH_REPO>)
-Factory root:  ~/Consulting/SoulTech/soultech-factory
+Factory root:  <$FACTORY>
 
 ✓ Factory board  <configured / skipped>
-✓ Skills       18 linked → .claude/skills/
-✓ Guard hooks  6 rules → .claude/settings.json
+✓ Skills       <n> linked → .claude/skills/
+✓ Guard hooks  <n> rules → .claude/settings.json
 ✓ Labels       8 factory labels on GitHub
 ✓ AGENTS.md    factory block added
+✓ Context      docs/ADOPTER-CONTEXT.md <present / copied — fill it in>
 ✓ Org in DB    '<slug>' → http://localhost:3000/orgs/<slug>
 
 Slash commands ready:
   /factory-spec · /factory-launch · /factory-copy-review
-  /factory-rules · /factory-build · /factory-qa · /factory-review · /ub-mode
+  /factory-rules · /factory-build · /factory-qa · /factory-review
 
-Still needs CTO:
+Still needs the factory owner:
   ⚠ GitHub App installation ID → enables auto-PR by factory bot
     re-run: bash scripts/factory-org-bootstrap.sh <slug> "<Name>" --installation-id <id>
 
 Test the pipeline:
-  bash ~/Consulting/SoulTech/soultech-factory/scripts/factory-run-trigger.sh <slug> spec
+  bash "$FACTORY"/scripts/factory-run-trigger.sh <slug> spec --repo-url "https://github.com/<GH_REPO>"
 ```
 
 ---
@@ -254,15 +259,13 @@ Test the pipeline:
 /factory-adopt [<target-repo-path>]
 ```
 
-If no path given: check for sibling repos (`../acme-web`, `../soultech-marketplace-web`, `../soultech-marketplace-agents`) and ask:
+If no path given: list sibling git repos (`ls -d ../*/.git`) and ask:
 
 ```
 AskUserQuestion:
   question: "Which repo should I onboard into the factory?"
   options:
-    - acme-web  (../acme-web)
-    - soultech-marketplace-web
-    - soultech-marketplace-agents
+    - acme-web  (../acme-web)       ← one option per sibling repo found
     - Other (enter path)
 ```
 
@@ -312,10 +315,10 @@ factory-build/qa    → executes the cards
 
 | Error | Fix |
 |---|---|
-| `factory not found` | `cd ~/Consulting/SoulTech/soultech-factory/factory-cli && cargo build && sudo ln -sf $(pwd)/target/debug/factory-cli /usr/local/bin/factory` |
-| `postgres not running` | `cd ~/Consulting/SoulTech/soultech-factory && docker compose up -d` |
+| `factory not found` | `cd "$FACTORY/factory-cli" && cargo build --release`, then add `target/release` to `PATH` |
+| `postgres not running` | `cd "$FACTORY" && docker compose up -d` |
 | `gh not authenticated` | `gh auth login` |
 | `org slug already exists` | Safe to re-run — bootstrap uses `ON CONFLICT DO NOTHING` |
-| No installation ID | Org still created; re-run `factory-org-bootstrap.sh --installation-id <id>` when CTO provides it |
+| No installation ID | Org still created; re-run `factory-org-bootstrap.sh --installation-id <id>` once the GitHub App is installed |
 | Labels fail (no gh access) | Note as pending; run `scripts/factory-setup-labels.sh <owner/repo>` when access is available |
 | GSD not initialized | `/gsd-onboard` in target repo (brownfield) or `/gsd-new-project` (greenfield) |
