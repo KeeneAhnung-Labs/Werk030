@@ -53,7 +53,7 @@ None yet.
 
 ### Blockers/Concerns
 
-- Doc numbering clash: `docs/11-DISCOVERY.md` (PROD-03) and `docs/12-THREAT-MODEL.md` (SEC-01) share the prefix 11. Decide one prefix per file when planning Phase 1 or Phase 4; update REQUIREMENTS.md to match.
+- New docs are numbered `docs/11-DISCOVERY.md` (PROD-03), `docs/12-THREAT-MODEL.md` (SEC-01) and `docs/13-GAP-ANALYSIS.md` (IMPL-01), resolved 2026-12-01.
 - `docs/03-DELIVERY-PLAN.md` is 443 lines; the FADRs from Phases 2 and 3 (ARCH-04, RSCH-01..06) can push it over the 500-line limit. Plan a split before adding them.
 - The Phase 5 fresh-clone check (IMPL-03) needs Docker running on the owner's machine; it creates no GitHub resources.
 - The owner creates the M2 sandbox repo and Project; nothing in M1 needs them (AGENTS.md rule 0).
