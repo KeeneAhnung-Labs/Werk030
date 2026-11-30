@@ -16,6 +16,10 @@ am detect --root "$T" | jq -e '.claude.is_pointer == false and .offer_merge == t
 
 # 2 — backup copies every instruction file before anything is rewritten.
 B=$(am backup --root "$T"); [ -f "$B/CLAUDE.md" ] || fail "backup should hold CLAUDE.md, got: $B"
+# --help prints usage and never runs the verb (it used to write a real backup).
+N0=$(ls "$T/.claude/factory-board/backup" | wc -l)
+am backup --root "$T" --help | grep -q '^factory agents-md backup' || fail "backup --help should print its usage"
+[ "$(ls "$T/.claude/factory-board/backup" | wc -l)" -eq "$N0" ] || fail "backup --help must not write a backup"
 
 # 3 — block --create starts AGENTS.md; a second run is a no-op.
 [ "$(am block --root "$T" --create --version 9.9.9)" = created ] || fail "block --create should create"
@@ -69,6 +73,13 @@ echo '[{"id":"U1","text":"Use pnpm.","maps_to":"- Use npm."},{"id":"U2","text":"
 RC=0; OUT=$(am coverage --units "$T/u.json" --target "$T/NEW.md" 2>/dev/null) || RC=$?
 [ "$RC" -eq 1 ] || fail "unmapped units should exit 1, got $RC"
 echo "$OUT" | grep -q '^U1: maps_to line not found' && echo "$OUT" | grep -q '^U2: no maps_to' || fail "each gap must be named: $OUT"
+# a rule split over two lines maps to a list; every listed line must exist.
+printf -- '| Components | src/components |\n| API | server/api |\n' >> "$T/NEW.md"
+echo '[{"id":"U1","text":"Layout.","maps_to":["| Components | src/components |","| API | server/api |"]}]' > "$T/u.json"
+am coverage --units "$T/u.json" --target "$T/NEW.md" >/dev/null || fail "a maps_to list whose lines all exist should pass"
+echo '[{"id":"U1","text":"Layout.","maps_to":["| Components | src/components |","| Jobs | server/jobs |"]}]' > "$T/u.json"
+RC=0; OUT=$(am coverage --units "$T/u.json" --target "$T/NEW.md" 2>/dev/null) || RC=$?
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q 'server/jobs' || fail "a missing list entry should fail and be named (rc $RC): $OUT"
 
 # 9 — check: ≤ max lines, one marker pair.
 seq 1 201 > "$T/big.md"

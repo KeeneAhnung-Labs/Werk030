@@ -69,3 +69,55 @@ for a skill.
    "triage Sentry onto the board", "find refactors"; check it stays dry-run by default.
 5. **factory-board onboard** — after the split, a resume and a step-5 merge run, to confirm the
    agent reads `agents-md-merge.md` and `onboard-errors.md` when it needs them.
+
+## Eval results (30 Nov 2026)
+
+Run with skill-creator on claude-opus-5-5. Definitions are kept next to each skill:
+`<skill>/evals/trigger-evals.json` (trigger) and `factory-board/evals/evals.json`,
+`factory-qa/evals/evals.json` (behaviour). Raw results stayed in the session scratchpad.
+
+### Triggering (items 1–4)
+
+60 queries, 3 runs each, through `run_eval.py` with `--setting-sources project
+--strict-mcp-config` so only the factory skills and Claude Code's built-ins compete.
+
+| Skill | Passed | Missed |
+|---|---|---|
+| pr-security-review | 12/12 | — |
+| factory-review | 11/12 | "run the review loop on PR #41 again" (1/3) |
+| factory-qa | 10/12 | "PR #34 landed in QA, prove each AC", "QA this PR" (1/3 each) |
+| factory-copy-review | 7/8 | "diff for the onboarding screens … anything off in the UI text?" (0/3) |
+| factory-collect | 7/8 | "triage the open Sentry errors onto the board" (1/3) |
+| factory-rules | 5/8 | the three adopted-repo prompts (1/3 each) |
+
+No skill fired on a query meant for another. Every miss fired too rarely. Re-running each missed query
+3 times with **all** factory skills installed the normal way (`.claude/skills/`) fired the
+right skill 24/24 times. The misses come from `run_eval.py` installing the skill under test as a
+`.claude/commands/` file, not from the descriptions. No description change is needed. The overlap
+in item 3 does not misroute: QA, review and security prompts each fired only their own skill.
+
+### Behaviour after the splits (item 1 Tester, item 5 onboard)
+
+Each eval ran the current skill and the pre-split snapshot (`574a589`), one run each, offline.
+
+| Eval | Current | Pre-split | Current read the moved file |
+|---|---|---|---|
+| Tester lane, PR with a SQL injection (8 checks) | 8/8 | 8/8 | yes: `board-tester.md` |
+| Onboard step 5, AGENTS.md merge (8 checks) | 7/8 | 7/8 | yes: `agents-md-merge.md` |
+| Onboard step 3, org project denied (5 checks) | 5/5 | 5/5 | yes: `onboard-errors.md` |
+
+Mean tokens were 134k for the current skill and 142k for the pre-split one. The splits lost no behaviour.
+
+### Problems the runs surfaced (fixed)
+
+All four are fixed, and the new cases in `tests/test-agents-md.sh` fail on the old CLI:
+
+- `factory agents-md backup --help` ignored `--help` and wrote a real backup (both step-5 runs
+  hit it). Now `--help` / `-h` / `help` print the verb's usage and never run it.
+- Neither step-5 run backed up on purpose (the one failed check): `agents-md-merge.md` listed
+  `backup` in its command table but not as a semantic step. It is now step 0.
+- `rate-limit-etiquette.md`, `run.md` and the factory-board SKILL.md said
+  `scripts/factory-gh-guard.sh`; an adopted repo only has `.claude/bin/factory-gh-guard.sh`.
+  All three now use the installed path.
+- `coverage` rejected a `maps_to` list (one rule mapped to two lines; the pre-split run needed a
+  retry). It now accepts a list, and every listed line must exist.

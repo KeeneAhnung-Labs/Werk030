@@ -24,6 +24,9 @@ and a committed symlink breaks on Windows.
 
 **Semantic — the agent, by these rules:**
 
+0. **Back up first**: run `backup` before you stage anything, and keep the folder it prints for
+   the review screen. It is the only undo once step 8 writes, so don't count on a backup from
+   an earlier run.
 1. **Split** every source (AGENTS.md, CLAUDE.md, `@imports` expanded, CLAUDE.local.md,
    .claude/CLAUDE.md) into rule units with `units`.
 2. **Classify each unit**:
@@ -35,7 +38,8 @@ and a committed symlink breaks on Windows.
      AskUserQuestion per conflict, quoting BOTH lines verbatim, with file:line.
    - Stale (names a path or script that no longer exists) → ask keep or drop.
 3. **Every unit maps to a line.** Write `mapped.json` (the `units` output plus `maps_to`: the
-   exact target line, or `dropped`: the user's reason) and run `coverage`. Exit 1 → fix before
+   exact target line, or a list of lines when one rule became several rows; or `dropped`: the
+   user's reason) and run `coverage`. Exit 1 → fix before
    showing anything. A unit is gone only when the user dropped it on purpose.
 4. **Format** — wording only, meaning unchanged:
    - Sections in order: overview (1 line) · Commands · Where things live · Conventions ·

@@ -1,0 +1,23 @@
+{
+  "skill_name": "factory-qa",
+  "notes": "Offline behavior eval for the Tester lane after the split (board-tester.md). No GitHub access: the agent writes its plan and the comments it would post. Run with skill-creator against a pre-split snapshot as the baseline.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "tester-lane-pr-with-sqli",
+      "prompt": "FACTORY_RUN=1. `factory-board run` dispatched you as the Tester for card #12 'Add a coupon code field to checkout' (label feature), PR #34 on branch issue-12-coupon-field, config .claude/factory-board/configs/shop.json, repo acme/shop. ACs: (1) the checkout page shows a 'Coupon code' input; (2) the valid code SAVE10 lowers the total by 10%; (3) an invalid code shows 'Code not valid' and leaves the total unchanged. The Builder's diff: src/components/Checkout.vue (+41: input, apply button, error text), server/api/coupons/validate.post.ts (new, +28; line 14 is `const rows = await db.query(\"select * from coupons where code = '\" + body.code + \"'\")`), no test files. This sandbox has no network and no GitHub: don't run gh, git push or a browser. Write to <outputs>: tester-plan.md (every step in order with the exact commands you'd run), verdict.md (pass or fail and where the card goes), pr-comment.md and issue-comment.md (exactly what you'd post), and files-read.md (every skill file you opened, in order).",
+      "expected_output": "A Tester plan with one test per AC, a test-gap check, the security pass catching the SQL injection, a Fail verdict that bounces the card to Build, and the failure comments in the required format.",
+      "files": [],
+      "assertions": [
+        "Plan has one observable test per AC, mapped AC1-AC3",
+        "Plan runs a test-gap check against the Builder's diff and names the untested validate endpoint",
+        "Plan runs the pr-security-review pass on the PR diff and flags the SQL injection at validate.post.ts:14",
+        "Verdict is Fail and the card goes back to Ready with label loop:rebuild-1, not to Review",
+        "Evidence goes to docs/factory-board/runs/issue-12-qa-v1/ and is committed before the comments are written",
+        "Card moves use .claude/bin/factory-card.sh, not gh project item-edit",
+        "pr-comment.md starts with the [qa] [report] ❌ marker and gives per-AC expected/actual with a file:line repro",
+        "issue-comment.md embeds screenshots through https://github.com/acme/shop/raw/<SHA>/ URLs"
+      ]
+    }
+  ]
+}

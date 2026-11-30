@@ -74,8 +74,30 @@ fn render_block(template: &Path, version: &str) -> Vec<String> {
     block
 }
 
+const USAGE: &[(&str, &str)] = &[
+    ("detect", "[--root DIR]"),
+    ("backup", "[--root DIR]  (copies every instruction file to .claude/factory-board/backup/<ts>/)"),
+    ("block", "[--root DIR] [--file AGENTS.md] [--create] [--template F] [--version V]"),
+    ("pointer", "[--root DIR] [--tail FILE] [--force]"),
+    ("write", "--src STAGED --dest FILE"),
+    ("units", "--file F [--file F …]"),
+    ("coverage", "--units mapped.json --target F [--target F …]  (maps_to: a line or a list of lines)"),
+    ("check", "--file F [--max-lines 200]"),
+];
+
+fn usage(verb: Option<&str>) -> i32 {
+    for (v, a) in USAGE.iter().filter(|(v, _)| verb.map_or(true, |x| x == *v)) {
+        println!("factory agents-md {} {}", v, a);
+    }
+    0
+}
+
 pub fn run(args: Vec<String>) -> i32 {
     if args.is_empty() { eprintln!("agents-md: verb required"); return 64; }
+    // --help must never fall through to a verb: `backup --help` used to write a real backup.
+    if args.iter().any(|a| a == "--help" || a == "-h") || args[0] == "help" {
+        return usage(USAGE.iter().map(|(v, _)| *v).find(|v| *v == args[0]));
+    }
     match args[0].as_str() {
         "detect" => cmd_detect(&args[1..]),
         "backup" => cmd_backup(&args[1..]),
@@ -300,13 +322,19 @@ fn cmd_coverage(args: &[String]) -> i32 {
     let mut gaps = Vec::new();
     for u in &units {
         if u.get("dropped").is_some() { continue; }
-        let maps = u.get("maps_to").and_then(Value::as_str);
+        // A unit split across lines (one rule → two table rows) maps to a list; every line must exist.
+        let maps: Vec<&str> = match u.get("maps_to") {
+            Some(Value::String(s)) => vec![s.as_str()],
+            Some(Value::Array(a)) => a.iter().filter_map(Value::as_str).collect(),
+            _ => Vec::new(),
+        };
         let id = u.get("id").and_then(Value::as_str).unwrap_or("?");
-        if maps.is_none() {
+        let short = |s: &str| norm(s).chars().take(80).collect::<String>();
+        if maps.is_empty() {
             let text = u.get("text").and_then(Value::as_str).unwrap_or("");
-            gaps.push(format!("{}: no maps_to and not dropped — {}", id, &norm(text)[..norm(text).len().min(80)]));
-        } else if !target_lines.contains(&norm(maps.unwrap())) {
-            gaps.push(format!("{}: maps_to line not found in targets — {}", id, &norm(maps.unwrap())[..norm(maps.unwrap()).len().min(80)]));
+            gaps.push(format!("{}: no maps_to and not dropped — {}", id, short(text)));
+        } else if let Some(m) = maps.iter().find(|m| !target_lines.contains(&norm(m))) {
+            gaps.push(format!("{}: maps_to line not found in targets — {}", id, short(m)));
         }
     }
     if !gaps.is_empty() { for g in &gaps { println!("{}", g); } eprintln!("coverage: {} of {} rule unit(s) unmapped", gaps.len(), units.len()); return 1; }

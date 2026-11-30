@@ -1,0 +1,34 @@
+[
+  {
+    "query": "I changed the strings in locales/es.json and SignupForm.vue. Check the copy matches our locale settings and nothing is hardcoded.",
+    "should_trigger": true
+  },
+  {
+    "query": "review the wording on the new pricing page before it ships, does it sound like our brand voice?",
+    "should_trigger": true
+  },
+  {
+    "query": "Here's the diff for the onboarding screens: new button labels and an empty-state message in three .vue files. Anything off in the UI text?",
+    "should_trigger": true
+  },
+  {
+    "query": "are there hardcoded user-facing strings in components/Checkout/*.vue that should live in the i18n files?",
+    "should_trigger": true
+  },
+  {
+    "query": "Translate this README into Spanish for our open-source contributors.",
+    "should_trigger": false
+  },
+  {
+    "query": "Set up vue-i18n in our Nuxt 4 app with English and German locale files.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write three launch tweets for the new invoicing feature.",
+    "should_trigger": false
+  },
+  {
+    "query": "Plain backend refactor: move the db helpers in server/utils into a repository class and update the imports.",
+    "should_trigger": false
+  }
+]

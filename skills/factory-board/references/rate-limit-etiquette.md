@@ -50,7 +50,7 @@ The rules that follow from it:
 ## 1. Source the guard at worker start
 
 ```bash
-source scripts/factory-gh-guard.sh
+source .claude/bin/factory-gh-guard.sh
 factory_gh_budget_init 150      # per-worker soft cap on gh calls
 factory_gh_guard_check 200      # sleep if GraphQL remaining < 200
 factory_gh_guard_summary        # log starting quota for the run manifest

@@ -38,7 +38,7 @@ In Codex the skill is not a slash command: it is `$factory-board <verb>`, found 
 | Anything about Blocked exits, 🙋 needs you, or dropping a card | `references/block-template.md` |
 | Optional learning after a successfully completed run | `references/calibration.md` (external installed skill; bounded receipt; explicit existing-skill edit paths) |
 | Config structure questions | `references/config-schema.json` |
-| Worker gh-call discipline / rate-limit recovery | `references/rate-limit-etiquette.md` (+ `scripts/factory-gh-guard.sh`) |
+| Worker gh-call discipline / rate-limit recovery | `references/rate-limit-etiquette.md` (+ `.claude/bin/factory-gh-guard.sh`) |
 
 ## Orchestrator vs worker — the cardinal rule
 
