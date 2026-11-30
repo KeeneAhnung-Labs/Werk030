@@ -8,6 +8,10 @@ workers. Lane lifecycles, branch/PR model, comment cadence, Block
 templates, halt gates, and done conditions are all inherited from `run.md`
 unchanged.
 
+**Contents:** Codex runs · Required GitHub evidence and a paused run ·
+Orchestrator delegation contract · Preconditions · The wave loop · Stop / resume ·
+Mid-run permission prompts
+
 ## Codex runs
 
 `/factory-board run --codex` uses headless Codex for every lane of every wave,

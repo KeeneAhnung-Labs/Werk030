@@ -1,6 +1,6 @@
 ---
 name: factory-collect
-description: Find problems in one project, verify each, write one findings doc and hand it to Matt Pocock's /to-spec then /to-tickets; 1–5 tickets go to /implement-spec, 6+ to the factory-board Backlog (no /to-spec or /to-tickets installed → files straight into Backlog). Source plug-ins - sentry (app errors), posthog (exceptions, rage/dead clicks, failure events, web vitals, tracking gaps), github (issues not on the board), prs (recurring problems in merged PRs and their review comments), architecture (refactor findings), plus any custom source added in onboard (an MCP server, HTTP API, CLI command or app). Each candidate is checked by one fresh verifier first. Dry-run by default. Use when the user says "factory-collect", "/factory-collect", "/factory-collect sentry", "collect tickets", "triage errors onto the board", "what keeps breaking", or "find refactors".
+description: Find problems in one project, verify each, write one findings doc and hand it to the /to-spec then /to-tickets planning chain; 1–5 tickets go to /implement-spec, 6+ to the factory-board Backlog (no /to-spec or /to-tickets installed → files straight into Backlog). Source plug-ins - sentry (app errors), posthog (exceptions, rage/dead clicks, failure events, web vitals, tracking gaps), github (issues not on the board), prs (recurring problems in merged PRs and their review comments), architecture (refactor findings), plus any custom source added in onboard (an MCP server, HTTP API, CLI command or app). Each candidate is checked by one fresh verifier first. Dry-run by default. Use when the user says "factory-collect", "/factory-collect", "/factory-collect sentry", "collect tickets", "triage errors onto the board", "what keeps breaking", or "find refactors".
 ---
 
 # factory-collect — find problems, hand them to the planning chain
@@ -161,7 +161,7 @@ After Verify, pick the route:
 python3 $S/collect_handoff.py route --root .     # {"route": "planning" | "backlog", "missing": [...], "reason": ...}
 ```
 
-It resolves `to-spec`, `to-tickets` and `implement-spec` (Matt Pocock's skills, installed by
+It resolves `to-spec`, `to-tickets` and `implement-spec` (the mattpocock/skills pack, installed by
 `get.sh`) with the pack's skills-ready resolver. `route: backlog` (either of the first two
 missing) or `--direct` → skip to **Filing** below and print the `reason` line in the report.
 

@@ -1,6 +1,6 @@
 ---
 name: factory-rules
-description: Non-negotiable rules for an adopted repo — the generic factory rules plus the adopter's own rules from docs/ADOPTER-CONTEXT.md, as agent-readable checks. factory-build loads it first, factory-review grades against it, skills-ready requires it. Use when user says "factory-rules" or "check the rules".
+description: Non-negotiable rules for an adopted repo — the generic factory rules (no secrets, no hardcoded market text, verify before push, protected paths, lane label, no agent merges, no Co-Authored-By, Opus cap) plus the adopter's own rules from docs/ADOPTER-CONTEXT.md, as agent-readable checks with a way to verify each. Load it before writing any change in a repo that has docs/ADOPTER-CONTEXT.md or a factory block in AGENTS.md, and grade against it when reviewing a diff or PR there. Use when the user says "factory-rules", "check the rules", "does this break our rules", or asks whether a change is allowed in an adopted repo.
 ---
 
 # factory-rules

@@ -6,6 +6,14 @@ The contract is split in three: this file (dispatch, routing, PR template, comme
 
 **Where the legacy runner runs:** headless. Spawned as a `nohup`-backgrounded process; the current Claude session exits immediately after dispatch. The runner script (`scripts/factory-run.sh`) is a pure shell while-loop that dispatches one `claude -p` worker per lane and never holds Claude session state. Each `claude -p` worker is its own short-lived headless context — load this file at the start of every lane.
 
+**Contents:** Required GitHub reads can pause a run · Orchestrator delegation contract ·
+Intro shown when run starts · Optional post-run learning · Preconditions · Lanes and label routing ·
+Dispatch allocation model — one worker per lane, not per backlog ·
+Branch + PR model — one branch, one PR per issue · PR description template ·
+PR review-comment threads — prefix + resolution protocol · Lane lifecycles · Commenting cadence ·
+Per-tick logic · Worker contract · Halt gates · Done conditions · Run manifest ·
+Notification cadence · Worker rate-limit etiquette · Worker self-check · Known issues
+
 ## Required GitHub reads can pause a run
 
 Use `.claude/bin/factory-github-read.py` for required API evidence. It retries

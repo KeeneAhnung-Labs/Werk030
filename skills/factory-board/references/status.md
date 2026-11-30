@@ -5,6 +5,10 @@
 
 ---
 
+**Contents:** ⚡ Fast path — prefer this · Intro shown when status starts ·
+The locked template — render EXACTLY this shape · Conventions · Behaviors · Implementation hints ·
+Multi-project lookup · Read-only contract — enforced on both rendering paths
+
 ## ⚡ Fast path — prefer this
 
 If `.claude/bin/factory-status.py` exists:

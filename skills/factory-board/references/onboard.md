@@ -6,6 +6,17 @@ Config schema and field notes: `config-schema.json`. Loaded by `SKILL.md` for `f
 Invoked as `/factory-board onboard` (get.sh / install.sh) or `/factory-board:factory-board onboard`
 (plugin install — skill names carry the plugin prefix).
 
+## Contents
+
+- Host-visible skill checks · Design rules (+ scripts table)
+- Screens: start, agenda strip, resume, re-run
+- The answers file
+- Step by step: 0 detect · 1 Checks · 2 GitHub · 3 Board · 4 Branch · 5 AGENTS.md · 6 Policies ·
+  7 Bug sources · 8 Review · DONE
+- AGENTS.md source of truth → [agents-md-merge.md](agents-md-merge.md) (step 5)
+- Error recovery during onboard → [onboard-errors.md](onboard-errors.md) (any failure)
+- Worker self-check (before the 🎉 screen) · Project-owned verification checks
+
 ## Host-visible skill checks
 
 Checks use `.claude/bin/factory-skills-ready.py --profile setup --host
@@ -95,7 +106,7 @@ the question:
 ⏺ Bash(cat .claude/factory-board/onboard-answers.json)
   ⎿  saved 2 Oct, 18:40 · stopped at Policies & permissions
 ⏺ 💾 Found your answers from last time:
-  ✓ GitHub: erictech        ✓ board: Ledgerly Roadmap
+  ✓ GitHub: your-login      ✓ board: Ledgerly Roadmap
   ✓ base: staging           ✓ AGENTS.md: merged
   → stopped at 🛡️ Policies & permissions
 ```
@@ -118,8 +129,8 @@ the step-8 table, then "Onboard found an existing setup. What now?" [Keep all �
 
 ```json
 { "version": 2, "updated": "<iso>", "last_step": "policies",
-  "answers": { "github": {"login": "erictech", "remote": "github.com/erictech/my-app"},
-               "board": {"owner": "erictech", "number": 4, "title": "Ledgerly Roadmap", "reused": true},
+  "answers": { "github": {"login": "your-login", "remote": "github.com/your-login/my-app"},
+               "board": {"owner": "your-login", "number": 4, "title": "Ledgerly Roadmap", "reused": true},
                "base_branch": "staging", "agents": "merged",
                "policies": {"merge_default": "auto", "protect_main": true, "allowed_envs": ["test", "staging"]},
                "permissions": "add", "collect": ["sentry", "github", "prs", "architecture", "linear"],
@@ -157,7 +168,7 @@ Write it atomically (temp file + rename) after every answer. A halt never loses 
    │    Fixes with NO question, backed up first to .claude/factory-board/backup/<ts>/:
    │    skills, .claude/bin scripts, workflows, guard hooks + settings.json entries (runs the
    │    pack's install.sh), removes old skill folders (super-refine, cleanup-wt, arch-loop),
-   │    migrates every config to the v3 keys, git init, Matt Pocock's helper skills and
+   │    migrates every config to the v3 keys, git init, the mattpocock/skills helper pack and
    │    Cloudflare's optional security-audit skill (Node present).
    ├─ Print its list exactly, one ✓ per line:
    │      ⏺ Fixed for you:
@@ -216,7 +227,7 @@ Write it atomically (temp file + rename) after every answer. A halt never loses 
    │    --private --source . --remote origin
    ├─ Second account (AskUserQuestion, header "Robot account"); explain in four short lines:
    │      The robot's gh issue, gh pr and gh project GraphQL calls share your 5,000 points/hr.
-   │      Finfluencer (2026-10-03/04): 3 cards cost ~2,850 (~950/card); 14 used all 5,000 in ~40 min.
+   │      One project (2026-10-03/04): 3 cards cost ~2,850 (~950/card); 14 used all 5,000 in ~40 min.
    │      Board moves then failed; nearly every wave left the board idle for up to an hour.
    │      Your browsing and tools share that budget. A bot gets its own 5,000 points/hr.
    │    "Want a second GitHub account for the robot? It gives the board its own hourly budget,
@@ -273,7 +284,7 @@ Write it atomically (temp file + rename) after every answer. A halt never loses 
    │      • Yes, move them (Recommended) — backup first, diff before saving
    │      • Only add the factory-board section
    │      • Skip
-   ├─ Yes → draft the merge into onboard-staged/ by the rules below. Each conflict = its own
+   ├─ Yes → draft the merge into onboard-staged/ by agents-md-merge.md. Each conflict = its own
    │    AskUserQuestion, header "Conflict k of n", question "<Subject>: which rule wins?",
    │    options quoting BOTH lines verbatim with file:line, the more specific one Recommended.
    │    Then one tool line: Bash(factory-agents-md.py coverage && check) ⎿ 31/31 rules kept ·
@@ -396,54 +407,9 @@ DONE — run `python3 $SB/factory-verification-ready.py --config <saved config>`
 
 ## AGENTS.md source of truth
 
-Goal: one instruction file every agent reads (AGENTS.md); CLAUDE.md is the single line
-`@AGENTS.md` plus any Claude-only rules below it. Use the import, not a symlink and not a
-deletion: older Claude Code versions, `CLAUDE.local.md` and some settings only load CLAUDE.md,
-and a committed symlink breaks on Windows.
-
-**Deterministic — always via the script** (`.claude/bin/factory-agents-md.py`):
-
-| Need | Command |
-|---|---|
-| What exists, pointer or not | `detect` |
-| Back up every instruction file first | `backup` → `.claude/factory-board/backup/<ts>/` |
-| Rule units to map | `units --file AGENTS.md --file CLAUDE.md [--file …]` |
-| Lossless gate | `coverage --units mapped.json --target <staged AGENTS.md> --target <staged CLAUDE.md>` |
-| Size + markers | `check --file <staged AGENTS.md>` (≤ 200 lines, one marker pair) |
-| Write | `write --src <staged> --dest AGENTS.md` (atomic) |
-| CLAUDE.md pointer | `pointer --tail <claude-only.md> --force` (only after backup + approval) |
-| factory-board section | `block` (`--create` when AGENTS.md is new) |
-
-**Semantic — the agent, by these rules:**
-
-1. **Split** every source (AGENTS.md, CLAUDE.md, `@imports` expanded, CLAUDE.local.md,
-   .claude/CLAUDE.md) into rule units with `units`.
-2. **Classify each unit**:
-   - Duplicate (same directive in both) → keep ONE, the more specific wording.
-   - Tool-agnostic CLAUDE-only rule → move into the matching AGENTS.md section.
-   - Claude-specific (hooks, slash commands, subagents, model choice, Claude tool names) →
-     stays in CLAUDE.md below `@AGENTS.md`.
-   - Conflict (same subject, different directive — npm vs pnpm) → NEVER auto-resolve. One
-     AskUserQuestion per conflict, quoting BOTH lines verbatim, with file:line.
-   - Stale (names a path or script that no longer exists) → ask keep or drop.
-3. **Every unit maps to a line.** Write `mapped.json` (the `units` output plus `maps_to`: the
-   exact target line, or `dropped`: the user's reason) and run `coverage`. Exit 1 → fix before
-   showing anything. A unit is gone only when the user dropped it on purpose.
-4. **Format** — wording only, meaning unchanged:
-   - Sections in order: overview (1 line) · Commands · Where things live · Conventions ·
-     Boundaries (Always / Ask first / Never) · factory-board block · Commits and PRs.
-   - Structured tables wherever rules share a shape; caveman-terse cells (no articles, no
-     filler, no "please").
-   - Negations explicit and loud: `NEVER`, `DON'T`, `ALWAYS` in caps. NEVER soften a
-     prohibition into a suggestion.
-   - ≤ 200 lines. Overflow → `docs/agents/<topic>.md` with a one-line pointer in AGENTS.md
-     (a pointer, not an `@import` — imports do not cut context cost).
-5. **Show** the diff of AGENTS.md and CLAUDE.md folded under the coverage line; the step-8
-   "Write everything" is the approval. Nothing is written before step 8.
-
-**The factory-board section** sits between `<!-- factory-board:begin vX.Y.Z … -->` and
-`<!-- factory-board:end -->`, rendered from `references/agents-md-block.md`. Re-install and
-re-onboard rewrite ONLY that block; text outside the markers is never touched.
+Step 5 merges every instruction file into AGENTS.md, CLAUDE.md becoming the `@AGENTS.md`
+pointer. The script commands, the merge rules and the managed factory-board block are in
+[agents-md-merge.md](agents-md-merge.md); read it before staging any AGENTS.md or CLAUDE.md change.
 
 ---
 
@@ -451,43 +417,8 @@ re-onboard rewrite ONLY that block; text outside the markers is never touched.
 
 The user never sees a raw stack trace — they get a diagnosis and the exact next command. Every
 halt says what was tried, what failed, the exact fix, and "re-run `/factory-board onboard` — your
-answers are kept and it resumes at <step>".
-
-| Step | Failure | What the user sees |
-|---|---|---|
-| 1 | Pack files not found (plugin) | `🛑 Can't find the factory-board plugin files. Run the one-line installer (get.sh) or ./install.sh <this-dir> from a checkout, then re-run onboard.` |
-| 1 | A tool install declined (git, gh) | `Without <tool> the board can't <why>. Your answers are saved — run <command>, then re-run onboard.` |
-| 1 | Node declined, or `npx skills add` fails | `⚠️ Required worker skills remain unavailable: <exact names>. Install for <host> and restart.` Setup stays red; dispatch halts before claims. |
-| 1 | Workflow still fails `node --check` after the re-copy | `🛑 .claude/workflows/factory-wave.js is corrupt. Re-run ./install.sh <this-dir> — don't hand-edit it.` |
-| 1 | settings.json invalid JSON | `✋ .claude/settings.json is not valid JSON; I left it untouched. Fix it, then re-run — only the settings entries repeat.` |
-| 2 | Scope refused in the browser | `🔑 GitHub asked for project,read:project,repo and you said no. Without them I can't read or move cards. Re-run: gh auth refresh -s project,read:project,repo.` |
-| 2 | Repo create refused | `📦 GitHub refused to create the repo (org admin required, or the free-repo quota). Pick an existing repo, or create one in the web UI, then re-run.` |
-| 3 | Org project denied | `🔑 You can't create projects under <org>. Ask an org admin, or use your account: gh project create --owner @me.` |
-| 3 | Board read-only | `🔑 That board is read-only for your account. Get write access, or pick another.` |
-| 3 | board-migrate exits 2 | Show its `error` and recovery-file path. Some changes may already be applied. Keep the board stopped and the recovery file; fix the access/read/write failure, then re-run the same command from the same project root. A concurrent-edit conflict needs review of the saved original/desired state; never delete the record to bypass it. |
-| 4 | `git push origin main:staging` rejected | `🌿 Couldn't create staging (<reason>). Create it on GitHub, or pick main.` |
-| 5 | `coverage` exits 1 | Not an error: fix the mapping, re-run `coverage`, then show the result. |
-| 5 | Two managed blocks / dangling marker | `✋ AGENTS.md has <n> factory-board markers. Leave one begin/end pair (or none) and re-run.` |
-| 7 | A ping fails | One ❌ line with the reason and what to add; the source is left out; onboard continues. |
-| 8 | File not writable | `🛑 Can't write <path> — check permissions.` Answers kept; re-run resumes at Review. |
-
----
-
-### Upgrade recovery limits
-
-The recovery file is durable before any GitHub write, records verified progress, and is retained
-on failure. Full cursor pagination covers boards beyond 500 cards; missing/partial pages block
-writes. A lost mutation response is checked against GitHub before an operation can repeat.
-Completed records retain the latest snapshot until a later, fully snapshotted migration replaces
-them. The local OS lock releases automatically on a crash; run upgrades from one project root.
-
-New nonempty task statuses and edits after a verified restore are preserved. Changed options,
-labels, or conflicting unfinished restores halt for review. Deleted cards are never recreated.
-GitHub cannot atomically compare a read with a field rewrite: edits made in that narrow interval,
-or an intentional clear before the first post-rewrite observation, cannot always be distinguished
-from the rewrite clearing a status. **Keep workers and people from editing this board during its
-upgrade.** This is resumable recovery, not a promise of an atomic rollback. Do not hand-edit or
-remove a pending recovery record; use its saved state to reconcile a conflict before retrying.
+answers are kept and it resumes at <step>". The per-step failure table and the board-upgrade
+recovery limits are in [onboard-errors.md](onboard-errors.md); read it when a step fails.
 
 ## Worker self-check (mandatory before the 🎉 screen)
 

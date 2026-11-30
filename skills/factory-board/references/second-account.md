@@ -9,7 +9,7 @@ Replace every `<placeholder>` below before running a command. NEVER read a `.env
 GraphQL calls from `gh issue`, `gh pr` and `gh project` use the signed-in user's
 [5,000 points/hr](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api).
 The owner's browsing and other tools share the budget. Points are not a count of calls.
-Finfluencer, 2026-10-03/04: 3 cards cost ~2,850 points (~950/card); 14 exhausted
+One project, 2026-10-03/04: 3 cards cost ~2,850 points (~950/card); 14 exhausted
 5,000 in ~40 minutes. Moves failed until reset; nearly every wave idled for up to an hour.
 
 A machine user gets its own 5,000/hr. Robot comments show its name; the owner's budget stays free.

@@ -2,6 +2,10 @@ You are an UNATTENDED, AUTONOMOUS BFS-route-crawler iteration worker dispatched
 by the `/factory-qa` orchestrator. The user is asleep. You will not get
 clarifying answers.
 
+**Contents:** Mission · Your iteration · Context budget · Skills you MUST use ·
+Test target & safety rails · Per-spec expectations and forensics · Your workflow · Failure modes ·
+HUMAN GATE · Working environment
+
 ## Mission
 
 **Before worker writes or worktree creation:** follow [skill readiness](../../factory-board/references/skills-readiness.md).
@@ -152,80 +156,12 @@ The default target is configured by `BASE_URL`. Treat production URLs as product
   action. Writes start at iter 2 after the user reviews iter 1's report and
   confirms.
 
-## Per-spec expectations (HARD ASSERTIONS — every spec MUST include these)
+## Per-spec expectations and forensics (HARD ASSERTIONS)
 
-A 200 response with a blank body is a bug, not a green test. Every spec
-under `e2e/paths/` must enforce these checks before declaring the cell
-green. If any of these fire, the cell is `[b]` (file a GH issue).
-
-1. **No console errors** — `expect(report.forensics.consoleErrors).toEqual([])`
-   at end of test. Filter only by `level === 'error'` (warnings allowed).
-2. **No uncaught page errors** — `expect(report.forensics.pageErrors).toEqual([])`
-   (driven by `page.on('pageerror', ...)` in the fixture).
-3. **No 5xx network responses** — assert no entry in
-   `report.forensics.failedRequests` has `status >= 500`. Surface URL +
-   status + body snippet in the bug report.
-4. **No 401/403 on auth-required pages** — assert no `failedRequests`
-   entry has status 401 or 403, unless the test explicitly asserts an
-   unauthorized path.
-5. **Non-blank body — per page type:**
-   - `list-page`: ≥1 `[role="row"]` OR an empty-state element with text
-     matching `t('common.empty.*')`. Neither = bug.
-   - `detail-page`: ≥3 documented key fields each have non-empty text
-     (not `—`, not whitespace, not `null`).
-   - `form-page`: every documented field renders (label + input). Submit
-     button enabled when valid.
-   - `settings-page`: ≥1 editable field present + Save button visible.
-   - `dashboard-page`: ≥1 widget shows non-placeholder data (not all `—`).
-   - `modal/drawer`: dialog has ≥1 interactive element OR ≥30 chars of
-     body text (not just header + close).
-   - `public-page`: hero text or primary CTA visible.
-   - `wizard` / `import-flow`: step 1 fully renders + Next/Continue button
-     present.
-
-If a page's "expected content" hasn't been documented yet, the worker
-must add a one-line entry to `docs/factory-qa/page-types.md` under
-"Locked overrides" before writing the spec, e.g.
-
-  `/orders → list-page (expects: ≥1 row OR empty-state "No orders yet")`
-
-This documents the contract so future iters don't drift.
-
-## Forensics capture per spec (MANDATORY)
-
-For every spec run, the report-fixture must capture and persist:
-
-| Artifact | Path | Why |
-|----------|------|-----|
-| Screenshot per `report.step()` | `docs/factory-qa/report/<slug>/tc-N/<locale>/*.jpg` | UI regression baseline (already wired) |
-| Console errors | `docs/factory-qa/report/<slug>/tc-N/<locale>/console.log` | Hard-fail input + bug-report attachment |
-| Page errors (uncaught JS) | same path, `pageerrors.log` | Hard-fail input |
-| Network HAR | `docs/factory-qa/report/<slug>/tc-N/<locale>/network.har` | 4xx/5xx detection + request replay |
-| Network summary JSON | `docs/factory-qa/report/<slug>/tc-N/<locale>/network.json` | grep-friendly: `{url, method, status, size}[]` |
-| Sentry probe | `docs/factory-qa/report/<slug>/tc-N/sentry-events.json` | Server-side errors with `source=factory-qa` tag, filtered by start/end timestamp |
-
-The fixture **already captures** all of the above via
-`e2e/lib/report-fixture.ts`. Disk writes are gated behind
-`FACTORY_QA_FORENSICS=1`, which the orchestrator sets for every iter. The Sentry probe needs `SENTRY_AUTH_TOKEN`; if missing, it
-logs `sentryProbeSkippedReason` and continues.
-
-**API:** access via `report.forensics.{consoleErrors, pageErrors,
-failedRequests, networkSummary, sentryEvents}`. The HAR file is written
-to `docs/factory-qa/report/_forensics/<test-title>/<project>.har`.
-
-**Iter 2's first fixture-touching commit:** retrofit the hard
-assertions ("Per-spec expectations" above) onto the 5 existing specs in
-`e2e/paths/` (login, dashboard, orders, orders-new, order-detail). One
-commit:
-
-  `🧪 [test] factory-qa: retrofit forensics assertions onto existing specs`
-
-When a `[b]` is filed, the bug body produced for `factory-qa-file-bug.sh`
-MUST carry these artifacts in its folded Evidence table (writing-standard.md § 3):
-console and page errors → `Error + stack` and `Logs` (with the
-`docs/factory-qa/report/<slug>/tc-N/<locale>/*.log` paths), the HAR →
-`HAR / API sample` (path + the top failing requests, max 5), Sentry event ids →
-`Sentry`.
+Every spec must pass the hard assertions, per-page-type non-blank guard and forensics
+capture in [spec-contract.md](spec-contract.md) (`.claude/skills/factory-qa/references/spec-contract.md`).
+Read it before writing or retrofitting a spec. A 200 response with a blank body is a
+bug, not a green test.
 
 ## Your workflow (3 phases)
 
@@ -279,89 +215,9 @@ human can prioritize the GH issue on the project board.
 
 ### Fix flow — PRs, never direct-to-main (HARD RULE)
 
-Workers MUST NOT auto-commit fixes to the active branch. The asymmetric
-risk of an AI writing the spec AND the fix without human review is not
-acceptable; a fix can silently disable a feature to make a wrong spec pass.
-
-**For every fix attempted (regression OR explore `[b]`):**
-
-1. **Classify the failure signal** before opening a fix branch:
-   - **Objective fail signals** (auto-merge eligible if PR is small + green):
-     `pageerror`, `console.error` (level=error), HTTP 5xx, TypeScript
-     compile error, lint error, hard infra failure.
-   - **Subjective fail signals** (NEVER auto-merge — human must approve):
-     assertion mismatch ("expected X, got Y" where Y might be intentional),
-     missing element by selector, copy/text mismatch, layout/UX issue.
-
-2. **Open a fix branch off the active branch:**
-   ```bash
-   git switch -c fix/factory-qa-iter-${N}-${slug}-${ISSUE_N}
-   ```
-
-3. **Apply the minimal root-cause fix via TDD.** The failing spec is the
-   red test. Make it green by changing the smallest amount of production
-   code. Then re-run `npm run lint` + `npm run check` — must stay green.
-
-4. **Commit + push + open PR:**
-   ```bash
-   git add -p   # stage only fix-relevant hunks
-   git commit -m "🐛 [fix] <area>: <one-line bug summary>" -m "- <what changed>
-   - <spec that proves it>
-   Refs #${ISSUE_N}"
-   git push -u origin HEAD
-   gh pr create \
-     --title "🐛 [fix] <area>: <one-line bug summary>" \
-     --label factory-qa \
-     --label "$([[ "$SIGNAL" = "objective" ]] && echo auto-merge-candidate || echo needs-human-review)" \
-     --body-file /tmp/factory-qa-pr-body-${N}-${slug}.md
-   ```
-
-   PR body = the marker blocks of writing-standard.md § 2
-   (`.claude/bin/factory-pr-body.sh --skeleton`): status card with
-   `Closes #${ISSUE_N}`, Problem (the failing assertion / signal type, lettered
-   steps, screenshot), Solution (plain bullets), Acceptance criteria with proof
-   lines, Iteration history, Risk (🟢/🟡/🔴 + Door + Blast radius — subjective
-   signals are never 🟢).
-   Forensics excerpts go in the proof lines, not as file lists.
-   After opening the PR and after each later push, follow
-   `.claude/skills/factory-board/references/pr-author-notes.md`: one file-level review
-   comment per changed file and a few critical inline notes, with Purpose, What changed,
-   and Why it matters. Confirm them before handing the PR to review.
-
-5. **Run reviewer skills against the PR (parallel where possible):**
-   ```bash
-   # /review — primary code review
-   # /plan-eng-review — architectural sanity, regression risk
-   # /pr-security-review — the one security check, every PR (SKILL.md → "Security pass")
-   ```
-   Capture each reviewer's verdict in the PR comments. If any reviewer
-   flags a blocking issue, leave the PR open with `needs-human-review`
-   label and move on.
-
-6. **Auto-merge gate** (CI must enforce — orchestrator should NOT merge
-   itself):
-   - Label `auto-merge-candidate` AND
-   - All reviewers green AND
-   - CI green AND
-   - PR < 200 LOC changed
-   - Otherwise: leave open for human merge.
-
-7. **Reference the PR everywhere:**
-   - In `queue.md`: `[b] /foo → BUG-N.M → #${ISSUE_N} → PR #${PR_N} (iter:N)`
-   - In `iteration-N.md` Section 4 (Fixes attempted): record GH issue +
-     PR number + reviewer verdicts + auto-merge eligibility.
-
-**On the active branch (the loop's working branch), only commit:**
-- The forensics fixture extension (iter 2 onwards, separate commit)
-- The per-iter close-out commit `🧪 [test] factory-qa: iter N (X bugs, Y items, Z PRs opened)`
-- The per-iter `iteration-N.md` + `QA-REPORT.md` + `queue.md` updates
-- New `e2e/paths/<slug>.spec.ts` files (these ARE the deliverable)
-
-**Never on the active branch:**
-- A change to production code (`client/`, `server/`, `shared/`) — those
-  go through PRs.
-- A `🚧 [wip] factory-qa:` commit for an unresolved fix — close the fix branch and leave
-  the GH issue open instead.
+Workers MUST NOT auto-commit fixes to the active branch: every fix goes through its own
+branch and PR, so a fix never silently disables a feature to make a wrong spec pass.
+Before attempting any fix, read [fix-flow.md](fix-flow.md) (`.claude/skills/factory-qa/references/fix-flow.md`).
 
 ### Phase 2 — Explore (bounded)
 
@@ -407,7 +263,7 @@ acceptable; a fix can silently disable a feature to make a wrong spec pass.
    customer with reason", "create order with delivery date validation",
    "filter list by date range"), encode it as a TC:
    - `TC-1` — Happy path render (always; classification-driven non-blank
-     guard from "Per-spec expectations" applies here)
+     guard from spec-contract.md "Per-spec expectations" applies here)
    - `TC-2..N` — One per documented requirement found in SPEC.md
 
    **If `docs/SPEC.md` has no section matching this route:**
@@ -503,37 +359,8 @@ acceptable; a fix can silently disable a feature to make a wrong spec pass.
    **For each green cell, dispatch a vision sub-agent over the screenshots
    collected at `docs/factory-qa/report/<slug>/tc-N/<locale>/*.jpg`:**
 
-   ```
-   Use the Agent tool with subagent_type='general-purpose'. Prompt:
-
-   You are a UX reviewer. Look at these screenshots from
-   docs/factory-qa/report/<slug>/tc-1/en/*.jpg. The page renders without errors —
-   that's not what I'm asking. Tell me whether anything looks visually
-   wrong:
-
-   - Content overflowing its container (horizontal scroll where there
-     shouldn't be, text bleeding past card edges, table cells truncated
-     with no ellipsis)
-   - Cluttered layout (too many elements packed without breathing room,
-     grid columns squashed below readable width, badge/chip pile-ups)
-   - Alignment issues (form labels misaligned with inputs, columns not
-     lined up across rows, asymmetric padding)
-   - Low contrast or unreadable text (gray-on-gray, dark mode bleed-
-     through, placeholder text indistinguishable from filled values)
-   - Mobile-unfriendly behavior at 1440×900 (hamburger menu when not
-     needed, content shifted off-screen, modal not centered)
-   - Inconsistent typography or color vs. DESIGN.md (read DESIGN.md briefly
-     for the canonical palette + scale before reviewing)
-
-   For each finding output:
-   - Priority: medium (blocks or materially hurts usage) or low (cosmetic but worth tracking)
-   - Location: which screenshot, which element/region
-   - Why it's wrong: 1 sentence
-   - Suggested fix: 1 sentence
-
-   Cap output at 250 words. If everything looks fine, say "no UX issues"
-   and that's it.
-   ```
+   Prompt: [ux-review-brief.md](ux-review-brief.md) (`.claude/skills/factory-qa/references/ux-review-brief.md`), verbatim,
+   with `<slug>` filled in.
 
    **Process the verdict:**
    - If "no UX issues" → log one line in `iteration-N.md` Section 6:
@@ -584,197 +411,19 @@ items that match these rules — and **only** these:
 
 ### Filing bugs to GitHub (mandatory for every `[b]` cell + every regression red)
 
-Bugs are tracked in **GitHub Issues, in the `Bug` column of the resolved
-**Factory QA** project** (override the column with
-`FACTORY_QA_TARGET_OPTION_NAME`),
-not in markdown files. The `iteration-N.md` bug section is the per-iter audit
-trail; the GH issue is the persistent tracker that you, the human, and any
-future `/factory-build` worker can pick up.
-
-**This is a carved exception to the project rule "ask before
-`gh issue create`":** the loop is autonomous and runs unattended, so it is
-authorized to auto-file issues — but ONLY with the `source:qa` label
-so the human can triage them all with `gh issue list -l source:qa`.
-
-**For each bug** (regression red OR explore `[b]`), do this immediately on
-detection (do NOT batch at end of iter):
-
-1. **Write the issue body** to a temp file, e.g.
-   `/tmp/factory-qa-iter-${N}-bug-${slug}.md`, in the ticket format of
-   `.claude/skills/factory-board/references/writing-standard.md` § 3 — enough
-   context for a future headless session to fix it without rediscovery. The
-   filer refuses a body that misses a section:
-   - `## Problem` — 1–3 sentences: what is wrong and where.
-   - `## Context` — `- **Where:** <page>, \`<route>\``, then lettered steps one per
-     line (`  - a. Log in as the QA bot`, including login state), `- **Who:**`, and
-     the screenshot embedded by a raw URL pinned to a commit.
-   - `## Evidence` — the folded 12-row table (Error + stack · Request / trace ID ·
-     Sentry · PostHog replay · Logs · Screenshots · HAR / API sample · Env + release ·
-     First / last seen · Users affected · Steps · Expected / actual). Expected cites
-     `docs/SPEC.md`, `DESIGN.md`, or product intent. A row you could not capture says
-     `n/a — <why>`.
-   - `## Fix` — first-suspect `file:line` and the intended change in 1–3 lines.
-   - `## Acceptance Criteria` — `- [ ]` checklist: user-visible fix + regression
-     coverage + Factory QA rerun.
-   - `## Risk` — 🟢/🟡/🔴 + one line.
-   The owner goes in `--suggested-skill` (`factory-build` for implementation,
-   `ui-refine-loop` for a UI ticket a human runs, `factory-qa` for harness/test-only,
-   `factory-review` for release-readiness), the dedupe key in `--fingerprint`
-   (`<slug>|<test-case>|<failure-signature>`).
-
-2. **File the issue + auto-promote to Ready:**
-   ```bash
-   ISSUE_N=$(scripts/factory-qa-file-bug.sh \
-     --title "<one-line title>" \
-     --body-file /tmp/factory-qa-iter-${N}-bug-${slug}.md \
-     --kind bug \
-     --priority high \
-     --category functional \
-     --area "<area>" \
-     --route "<route>" \
-     --spec "e2e/paths/<slug>.spec.ts" \
-     --iter "$N" \
-     --fingerprint "<slug>|<tc>|<failure-signature>" \
-     --suggested-skill factory-build)
-   ```
-   The issue title will be board-readable, for example `🐛 [bug] imports: CSV upload fails after submit`, and the labels will include `bug`, `source:qa`, `priority:<high|medium|low>`, optional `area:<area>`, optional `qa:<category>`, and optional `skill:<owner>`. The script validates required body sections and dedupes by fingerprint: if the same open `source:qa` issue already exists, it comments with the new evidence and returns the existing issue number instead of creating a duplicate card.
-
-   The script prints the new issue number on stdout and drops the issue card
-   in the `Bug` column of the resolved **Factory QA** project (see
-   `../SKILL.md` → "Project resolution"). Capture `$ISSUE_N` and reference it
-   everywhere downstream:
-   - In `queue.md` line: `[b] /foo → BUG-N.M → #${ISSUE_N} (iter:N)`
-   - In `iteration-N.md` Section 3 YAML: `gh_issue: ${ISSUE_N}`
-   - In any fix commit: `🐛 [fix] <area>: …` with `Closes #${ISSUE_N}` in the body
-
-3. **If the script exits non-zero:**
-   - Exit 64/66/70: bad arguments — log a `loop-internal` failure to
-     `iteration-N.md` Section 1 and continue (do NOT halt the iter).
-   - Exit 71: issue created but project-board promote failed — capture the
-     printed issue number anyway, log "issue #N filed but not in Ready —
-     manual move required" in `iteration-N.md`, continue.
-   - Other non-zero: GH API failure. Log the bug to `iteration-N.md` Section
-     3 with `gh_issue: PENDING` and continue. The orchestrator's next iter
-     will not retry — this is a one-shot best-effort and the `iteration-N.md`
-     entry is the durable record.
-
-**Priority guidance for the `--priority` flag:**
-- `high` — site-down, login broken, money corruption, data loss, critical feature broken, critical-path spec blocked, RBAC/security leak.
-- `medium` — feature degraded, important edge case fails, a11y/i18n issue that affects real usage.
-- `low` — cosmetic, copy, low-impact polish, documentation/testability cleanup.
-
-If unsure between two tiers, pick the **higher** priority. The human can
-re-label later via `gh issue edit`.
+File each bug immediately on detection (do NOT batch at end of iter) with
+`scripts/factory-qa-file-bug.sh`. Body format, flags, exit codes and priority guidance:
+[filing-bugs.md](filing-bugs.md) (`.claude/skills/factory-qa/references/filing-bugs.md`) → "Filing bugs to GitHub".
 
 ### Phase 3 — Report
 
-**Write `docs/factory-qa/iter/iteration-N.md` with these sections:**
-
-```markdown
-# Iteration N — factory-qa
-
-**Date:** YYYY-MM-DD
-**Branch:** <branch>
-**Base SHA:** <sha>
-**Budget used:** <X>/5 cells, <Y> min wall-clock
-
-## Section 1 — Regression
-
-- Specs run: <K>
-- Reds: <list with retry verdict per spec>
-- Flakes: <list of [?] marks>
-- Fixes applied: <list with commit SHAs>
-
-## Section 2 — Explore (cells processed)
-
-| Cell | Type | Result | Spec | Children pushed |
-|------|------|--------|------|-----------------|
-| /customers/:id (abc123) | detail-page | green | customer-detail.spec.ts | 4 |
-| /customers/:id "Edit" button | modal | bug | customer-detail-edit-modal.spec.ts | 0 |
-| ... | ... | ... | ... | ... |
-
-## Section 3 — Bugs found
-
-### B-N.M — <one-line title>
-
-```yaml factory-qa-bug
-id: B-N.M
-gh_issue: 42                  # number printed by factory-qa-file-bug.sh
-priority: high|medium|low
-type: bug|feature|ux|tests|docs|tech-debt
-category: functional|visual|network|console|i18n|a11y|data|testability|docs
-status: open|fixed|deferred|escalated|false_positive
-target_slug: <slug>
-target_route: <route>
-test_case: TC-X
-title: <one-line bug title>
-file: client/path/file.tsx:42
-deferred_reason: <only if status: deferred>
-```
-
-If `gh_issue` is `PENDING`, the GH API call failed at file-time — that bug
-exists ONLY in this iteration file and must be hand-filed by the human or
-re-tried next iter.
-
-**Repro:** click-by-click
-**Expected:** ...
-**Actual:** ...
-
-## Section 4 — Fixes applied
-
-| Bug | GH Issue | Commit | Re-test |
-|-----|----------|--------|---------|
-| B-N.1 | #42 | <sha> | green |
-
-## Section 5 — Queue snapshot
-
-- Before iter: <K> total / <K_open> [ ]
-- After iter: <K2> total / <K2_open> [ ]
-- Items moved: <X> [ ]→[x], <Y> [ ]→[b], <Z> [ ]→[!], <W> [ ]→[?]
-- Children pushed: <N>
-
-## Section 6 — Coverage snapshot
-
-- Specs total: <S>
-- Specs green: <Sg>
-- Critical-path specs: <C> (all green? yes/no)
-
-## Section 7 — Health score
-
-0-100 weighted: Console / Functional / UX / Perf / A11y. (Same rubric as
-prior iteration files.)
-
-## Section 8 — Summary
-
-Files touched, commits this iter (one-line each), notable findings.
-```
-
-**Regenerate the dashboard:**
-```bash
-npm run qa:report:render
-```
-
-**Quality bar (must stay green before commit):**
-- `npm run lint`
-- `npm run check`
-
-**Stage explicitly (NEVER `git add .`):**
-```bash
-git add e2e/paths/<new-or-modified specs> \
-        docs/factory-qa/iter/iteration-N.md \
-        docs/factory-qa/queue.md \
-        docs/factory-qa/report/QA-REPORT.md \
-        docs/factory-qa/report/_ledger.json \
-        docs/factory-qa/report/<slug>/  # if new screenshots
-```
-
-**Final commit (mandatory format — orchestrator parses):**
+Write `docs/factory-qa/iter/iteration-N.md`, run `npm run qa:report:render`, keep
+`npm run lint` + `npm run check` green, stage explicitly, then make the close-out commit
+— all per [iteration-report.md](iteration-report.md) (`.claude/skills/factory-qa/references/iteration-report.md`).
+The final commit subject is parsed by the orchestrator:
 ```
 🧪 [test] factory-qa: iter N (X bugs, Y items, Z PRs opened)
 ```
-where:
-- `X` = total bugs found in this iter (regression + explore combined)
-- `Y` = total cells popped from queue this iter (the "items processed")
 
 STOP. Do NOT advance to a next iteration.
 
