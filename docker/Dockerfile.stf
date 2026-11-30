@@ -1,5 +1,5 @@
 # Build context: . (repo root)
-# docker build -f docker/Dockerfile.stf -t soultech-factory-stf .
+# docker build -f docker/Dockerfile.stf -t factory-stf .
 #
 # Produces a minimal image carrying the stf binary.
 # Use in CI to cross-compile or to extract the binary for a release artifact.
@@ -18,9 +18,9 @@ RUN cd stf && cargo build --release
 
 # ── 2. Minimal runner ─────────────────────────────────────────────────────────
 FROM debian:bookworm-slim AS runner
-LABEL org.opencontainers.image.title="SoulTech Factory — stf" \
-      org.opencontainers.image.vendor="SoulTech UG" \
-      org.opencontainers.image.source="https://github.com/soultech-os/soultech-factory"
+ARG SOURCE_URL=""
+LABEL org.opencontainers.image.title="Werk030 — stf" \
+      org.opencontainers.image.source="${SOURCE_URL}"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates git \

@@ -1,5 +1,5 @@
 # Build context: ./crews
-# docker build -f docker/Dockerfile.crews -t soultech-factory-crews ./crews
+# docker build -f docker/Dockerfile.crews -t factory-crews ./crews
 
 ARG PYTHON_VERSION=3.12
 
@@ -11,9 +11,9 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 # ── 2. Production runner ──────────────────────────────────────────────────────
 FROM python:${PYTHON_VERSION}-slim AS runner
-LABEL org.opencontainers.image.title="SoulTech Factory — Crews" \
-      org.opencontainers.image.vendor="SoulTech UG" \
-      org.opencontainers.image.source="https://github.com/soultech-os/soultech-factory"
+ARG SOURCE_URL=""
+LABEL org.opencontainers.image.title="Werk030 — Crews" \
+      org.opencontainers.image.source="${SOURCE_URL}"
 
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 PORT=8001

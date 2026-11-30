@@ -96,7 +96,7 @@ Without it the factory bot can't open PRs.
 **Verify:**
 
 ```bash
-docker compose exec -T postgres psql -U stf -d soultech_factory \
+docker compose exec -T postgres psql -U factory -d factory \
   -c "SELECT id, slug, name, created_at FROM orgs WHERE slug = '$SLUG';"
 ```
 
@@ -180,6 +180,6 @@ ls "$TARGET"/.claude/skills/
 # Restore the settings backup factory-adopt wrote
 ls "$TARGET"/.claude/settings.json.bak-* | sort | tail -1   # then cp it back over settings.json
 # Remove the org row
-cd "$FACTORY_DIR" && docker compose exec -T postgres psql -U stf -d soultech_factory \
+cd "$FACTORY_DIR" && docker compose exec -T postgres psql -U factory -d factory \
   -c "DELETE FROM orgs WHERE slug = '$SLUG';"
 ```

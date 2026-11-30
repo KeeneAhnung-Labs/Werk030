@@ -47,7 +47,7 @@ FACTORY=~/Consulting/SoulTech/soultech-factory
 [ -d "$FACTORY/skills" ] && echo "✓ factory: $FACTORY" || echo "✗ factory not found at $FACTORY"
 
 # Factory postgres
-docker exec soultech-factory-postgres-1 true 2>/dev/null && echo "✓ postgres: running" || echo "✗ postgres: not running"
+docker exec factory-postgres-1 true 2>/dev/null && echo "✓ postgres: running" || echo "✗ postgres: not running"
 
 # gh CLI auth
 gh auth status 2>&1 | grep -q "Logged in" && echo "✓ gh: authenticated" || echo "✗ gh: not authenticated"

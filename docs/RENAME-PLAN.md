@@ -78,7 +78,7 @@ lockfiles and `.env` (30 Nov 2026). Reproduce with the command in §7.
 | `SUPER_BOARD_SKILLS_HOME`, `_CATALOG`, `_PACK`, `_QUIET_NEXT`, `SUPER_BOARD_BIN` | `FACTORY_SKILLS_HOME`, … | `lane.sh`, `skills_ready.py`, `factory-setup.py`, `install.sh` (both copies, see §8.3) |
 | `SB_ALLOW_PROTECTED_PUSH` | `FACTORY_ALLOW_PROTECTED_PUSH` | `hooks/guard-protected-push.py`, `stf/src/hook/` |
 | DB `soultech_factory`, user `stf` | DB `factory`, user `factory` | 3 compose files, `env.example`, scripts, `factory_approval.rs` |
-| container names `soultech-factory-*-1`, `soultech_factory_infisical*` | top-level `name: factory` in compose; scripts use `docker compose exec postgres` (no container names) | compose, 2 scripts, `factory_approval.rs` |
+| container names `soultech-factory-*-1`, `soultech_factory_infisical*` | top-level `name: factory` in compose (staging `factory-staging`), so names are fixed (`factory-postgres-1`) wherever the repo lives; explicit Infisical `container_name`s dropped | compose, 2 scripts, `factory_approval.rs` |
 | images `soultech-factory-{console,workers,crews,stf}` | `factory-{console,workers,crews,cli}` | Dockerfiles, prod/staging compose |
 | OCI labels `vendor="SoulTech UG"`, `source=github.com/soultech-os/…` | drop `vendor`; `source` from a build arg | 4 Dockerfiles |
 | `console/package.json` `soultech-factory-console` | `factory-console` | — |
@@ -144,6 +144,10 @@ Each step is one commit. Run the checks before and after each one.
    - Remove container names from scripts and `factory_approval.rs`.
    - Rename images and drop the OCI vendor labels.
    - Check: `docker compose down -v && docker compose up -d`, migrations run, org bootstrap script works.
+
+   **Done 30 Nov 2026.** All three compose files validate (`docker compose config`). `cargo test` 67/67,
+   safety suite has no new failures. Not yet checked: a live `docker compose up` with migrations and the
+   bootstrap script (Docker was down). Images are `factory-stf` until step 2 renames the CLI.
 2. **CLI rename.**
    - Rename `stf` → `factory`, along with shims, hook settings snippets, env vars and tests.
    - Check: `cargo test`, `run-safety.sh`, `test-stf-guards.sh` (renamed), and `bench-fnfr01.sh` still meets FNFR-01.

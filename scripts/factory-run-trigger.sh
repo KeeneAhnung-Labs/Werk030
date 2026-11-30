@@ -34,12 +34,12 @@ if [[ ! "$CREW_TYPE" =~ ^(spec|launch|marketing-content|marketing-seo)$ ]]; then
   echo "error: crew-type must be one of: $VALID_TYPES" >&2; exit 64
 fi
 
-PSQL="docker exec soultech-factory-postgres-1 psql -U stf -d soultech_factory -t -A"
+PSQL="docker exec factory-postgres-1 psql -U factory -d factory -t -A"
 
-if ! docker exec soultech-factory-postgres-1 true 2>/dev/null; then
+if ! docker exec factory-postgres-1 true 2>/dev/null; then
   echo "error: factory postgres not running. Start: docker compose up -d" >&2; exit 1
 fi
-if ! docker exec soultech-factory-nats-1 true 2>/dev/null; then
+if ! docker exec factory-nats-1 true 2>/dev/null; then
   echo "error: factory nats not running. Start: docker compose up -d" >&2; exit 1
 fi
 
@@ -62,11 +62,11 @@ echo "Publishing to $SUBJECT"
 echo "Payload: $PAYLOAD"
 echo ""
 
-docker exec soultech-factory-nats-1 \
+docker exec factory-nats-1 \
   sh -c "nats pub '$SUBJECT' '$PAYLOAD'" 2>&1 || \
-  docker exec soultech-factory-nats-1 \
+  docker exec factory-nats-1 \
   nats pub --server nats://localhost:4222 "$SUBJECT" "$PAYLOAD" 2>&1
 
 echo ""
 echo "✓ Run $RUN_ID queued for org $ORG_SLUG ($CREW_TYPE)"
-echo "  Watch: docker logs soultech-factory-crews-1 --follow"
+echo "  Watch: docker logs factory-crews-1 --follow"

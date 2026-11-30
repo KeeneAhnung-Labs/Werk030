@@ -5,7 +5,7 @@
 #
 #   docker compose up -d                   # start all infra
 #   cd console && bun install              # first time only
-#   DATABASE_URL=postgresql://stf:stf@localhost:5432/soultech_factory \
+#   DATABASE_URL=postgresql://factory:factory@localhost:5432/factory \
 #     bun run db:migrate                   # first time only
 #   cp console/env.example console/.env   # fill in secrets, then:
 #   bun run dev                            # from console/
@@ -26,14 +26,16 @@
 #
 # Mailpit catches all outgoing email at http://localhost:8025
 
+name: factory
+
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: stf
-      POSTGRES_PASSWORD: stf
-      POSTGRES_DB: soultech_factory
+      POSTGRES_USER: factory
+      POSTGRES_PASSWORD: factory
+      POSTGRES_DB: factory
     ports:
       - "5432:5432"
     volumes:
@@ -112,7 +114,6 @@ services:
   # ── Infisical (profile-gated — only starts with --profile infisical) ────────
   infisical:
     image: infisical/infisical:v0.165.0
-    container_name: soultech_factory_infisical
     profiles: [infisical]
     restart: unless-stopped
     environment:
@@ -144,7 +145,6 @@ services:
 
   infisical-db:
     image: postgres:16-alpine
-    container_name: soultech_factory_infisical_db
     profiles: [infisical]
     restart: unless-stopped
     environment:
@@ -163,7 +163,6 @@ services:
 
   infisical-redis:
     image: redis:7-alpine
-    container_name: soultech_factory_infisical_redis
     profiles: [infisical]
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
@@ -185,4 +184,3 @@ volumes:
 
 networks:
   infisical-net:
-    name: soultech_factory_infisical_dev

@@ -99,7 +99,7 @@ bash scripts/factory-run-trigger.sh acme spec \
   --repo-url "https://github.com/<owner>/acme-web"
 
 # Watch the crew process it:
-docker logs soultech-factory-crews-1 --follow
+docker logs factory-crews-1 --follow
 ```
 
 Crew types: `spec` | `launch` | `marketing-content` | `marketing-seo`
@@ -190,7 +190,7 @@ VALUES
    1,2,true,0,false,false,false,0,false);
 ```
 
-Run via: `docker exec soultech-factory-zitadel-db-1 psql -U zitadel -d zitadel`
+Run via: `docker exec factory-zitadel-db-1 psql -U zitadel -d zitadel`
 
 See `memory/feedback-zitadel-dev.md` for the full list of ZITADEL v4.20.6 quirks.
 

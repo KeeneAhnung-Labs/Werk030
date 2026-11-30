@@ -29,10 +29,10 @@ if [[ -z "$SLUG" || -z "$NAME" ]]; then
   exit 64
 fi
 
-PSQL="docker exec soultech-factory-postgres-1 psql -U stf -d soultech_factory"
+PSQL="docker exec factory-postgres-1 psql -U factory -d factory"
 
-if ! docker exec soultech-factory-postgres-1 true 2>/dev/null; then
-  echo "error: soultech-factory-postgres-1 is not running. Start: docker compose up -d" >&2
+if ! docker exec factory-postgres-1 true 2>/dev/null; then
+  echo "error: factory-postgres-1 is not running. Start: docker compose up -d" >&2
   exit 1
 fi
 

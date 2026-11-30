@@ -16,8 +16,8 @@ pub fn run(args: Vec<String>) -> i32 {
 
 fn psql(sql: &str) -> Result<String, String> {
     let out = Command::new("docker")
-        .args(["exec", "soultech-factory-postgres-1",
-               "psql", "-U", "stf", "-d", "soultech_factory", "-t", "-A", "-c", sql])
+        .args(["exec", "factory-postgres-1",
+               "psql", "-U", "factory", "-d", "factory", "-t", "-A", "-c", sql])
         .output()
         .map_err(|e| format!("docker exec failed: {}", e))?;
     if !out.status.success() {

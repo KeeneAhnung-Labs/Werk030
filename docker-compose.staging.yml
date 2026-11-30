@@ -10,18 +10,20 @@
 #   docker compose -f docker-compose.staging.yml --profile infisical up -d
 #   This runs the Infisical agent that injects secrets into the console/workers env.
 
+name: factory-staging
+
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-stf}
+      POSTGRES_USER: ${POSTGRES_USER:-factory}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB:-soultech_factory}
+      POSTGRES_DB: ${POSTGRES_DB:-factory}
     volumes:
       - postgres_staging:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-stf}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-factory}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -35,13 +37,13 @@ services:
     build:
       context: ./console
       dockerfile: ../docker/Dockerfile.console
-    image: soultech-factory-console:staging
+    image: factory-console:staging
     restart: unless-stopped
     ports:
       - "3000:3000"
     env_file: ./console/.env.staging
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-stf}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-soultech_factory}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-factory}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-factory}
       NATS_URL: nats://nats:4222
     depends_on:
       postgres:
@@ -58,11 +60,11 @@ services:
     build:
       context: ./console
       dockerfile: ../docker/Dockerfile.workers
-    image: soultech-factory-workers:staging
+    image: factory-workers:staging
     restart: unless-stopped
     env_file: ./console/.env.staging
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-stf}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-soultech_factory}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-factory}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-factory}
       NATS_URL: nats://nats:4222
     depends_on:
       postgres:
@@ -74,7 +76,7 @@ services:
     build:
       context: ./crews
       dockerfile: ../docker/Dockerfile.crews
-    image: soultech-factory-crews:staging
+    image: factory-crews:staging
     restart: unless-stopped
     env_file: ./crews/.env.staging
     environment:
@@ -88,7 +90,6 @@ services:
   # ── Infisical secrets agent (profile-gated) ─────────────────────────────────
   infisical-agent:
     image: infisical/cli:latest
-    container_name: soultech_factory_infisical_agent_staging
     profiles: [infisical]
     restart: unless-stopped
     command: agent --config /etc/infisical/agent.yaml

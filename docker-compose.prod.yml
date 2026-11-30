@@ -2,9 +2,9 @@
 # Run with: docker compose -f docker-compose.prod.yml up -d
 #
 # Build images first (CI or manual):
-#   docker build -f docker/Dockerfile.console -t soultech-factory-console:$VERSION ./console
-#   docker build -f docker/Dockerfile.workers -t soultech-factory-workers:$VERSION ./console
-#   docker build -f docker/Dockerfile.crews   -t soultech-factory-crews:$VERSION   ./crews
+#   docker build -f docker/Dockerfile.console -t factory-console:$VERSION ./console
+#   docker build -f docker/Dockerfile.workers -t factory-workers:$VERSION ./console
+#   docker build -f docker/Dockerfile.crews   -t factory-crews:$VERSION   ./crews
 #
 # Requires: console/.env.prod and crews/.env.prod (never commit these files)
 # VERSION env var selects the image tag (default: latest)
@@ -16,6 +16,8 @@
 #   docker compose -f docker-compose.prod.yml --profile infisical up -d
 #   This runs the Infisical agent that pulls secrets from the prod project into env files.
 
+name: factory
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -23,7 +25,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?required}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
-      POSTGRES_DB: ${POSTGRES_DB:-soultech_factory}
+      POSTGRES_DB: ${POSTGRES_DB:-factory}
     volumes:
       - postgres_prod:/var/lib/postgresql/data
     # No external port — Postgres is only accessible to other containers
@@ -40,13 +42,13 @@ services:
     command: ["--http_port", "8222"]
 
   console:
-    image: soultech-factory-console:${VERSION:-latest}
+    image: factory-console:${VERSION:-latest}
     restart: always
     ports:
       - "3000:3000"
     env_file: ./console/.env.prod
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-soultech_factory}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-factory}
       NATS_URL: nats://nats:4222
       NODE_ENV: production
     depends_on:
@@ -71,11 +73,11 @@ services:
       options: { max-size: "10m", max-file: "3" }
 
   workers:
-    image: soultech-factory-workers:${VERSION:-latest}
+    image: factory-workers:${VERSION:-latest}
     restart: always
     env_file: ./console/.env.prod
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-soultech_factory}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-factory}
       NATS_URL: nats://nats:4222
       NODE_ENV: production
     depends_on:
@@ -94,7 +96,7 @@ services:
       options: { max-size: "10m", max-file: "3" }
 
   crews:
-    image: soultech-factory-crews:${VERSION:-latest}
+    image: factory-crews:${VERSION:-latest}
     restart: always
     env_file: ./crews/.env.prod
     environment:
@@ -116,7 +118,6 @@ services:
   # ── Infisical secrets agent (profile-gated) ─────────────────────────────────
   infisical-agent:
     image: infisical/cli:latest
-    container_name: soultech_factory_infisical_agent_prod
     profiles: [infisical]
     restart: always
     command: agent --config /etc/infisical/agent.yaml
