@@ -1,9 +1,9 @@
 ---
 name: gsd-bridge
-description: Bridges GSD planning (.planning/ directory) into the SoulTech Factory pipeline. Reads GSD phase plans and converts outstanding tasks into factory spec cards. Use when the user says "/gsd-bridge", "read gsd plan", "convert gsd to factory cards", "what's planned in <repo>", or "sync gsd with factory".
+description: Bridges GSD planning (.planning/ directory) into the Werk030 factory pipeline. Reads GSD phase plans and converts outstanding tasks into factory spec cards. Use when the user says "/gsd-bridge", "read gsd plan", "convert gsd to factory cards", "what's planned in <repo>", or "sync gsd with factory".
 ---
 
-# gsd-bridge — GSD ↔ SoulTech Factory bridge
+# gsd-bridge — GSD ↔ factory bridge
 
 GSD handles **planning** (phases, goals, decisions, numbered requirements in `.planning/`).  
 Factory handles **execution** (spec cards, builds, QA, merge, launch).  
@@ -202,7 +202,7 @@ echo "=== OPEN TASKS ===" && \
 ## Finding the factory root
 
 ```bash
-FACTORY="${FACTORY_DIR:-~/Consulting/SoulTech/soultech-factory}"
+FACTORY="${FACTORY_DIR:?set FACTORY_DIR to the factory repo path}"
 [ -d "$FACTORY/skills" ] && echo "✓ factory: $FACTORY" || echo "✗ factory not found"
 ```
 

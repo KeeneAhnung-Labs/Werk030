@@ -4,7 +4,7 @@
 
 version: 1
 product: <name>                    # e.g. acme-web
-company: SoulTech UG
+company: <name>                    # e.g. Acme Ltd
 maturity: demo                     # demo | pilot | live
 
 owners:

@@ -1,11 +1,12 @@
-# OPA policies — SoulTech Factory (Phase 4.3 pre-stage)
+# OPA policies — Werk030 (pre-staged)
 
-**Status:** pre-staged, NOT yet active.
+**Status:** pre-staged, NOT active. Nothing evaluates these policies at runtime: no OPA sidecar
+runs in any compose file, and no route calls one.
 
 Today: `requireOrgMember()` in `console/server/utils/` handles authorization inline.
-Phase 4.3: replace inline checks with `opa.check(input)` call to an OPA sidecar on `:8181`.
+Planned: replace inline checks with `opa.check(input)` call to an OPA sidecar on `:8181`.
 
-## Pattern (bridge-latam)
+## Planned pattern (policy enforcement point → policy decision point)
 
 ```
 Nuxt server (PEP) → POST http://opa:8181/v1/data/authz/allow
@@ -33,9 +34,9 @@ Nuxt server (PEP) → POST http://opa:8181/v1/data/authz/allow
 }
 ```
 
-## Phase 4.3 migration
+## Planned migration
 
-1. Add OPA sidecar to `docker/prod/compose.yml` (`:8181`, policy dir mounted)
+1. Add an OPA sidecar to `docker-compose.prod.yml` (`:8181`, policy dir mounted)
 2. Add `checkPolicy(event, action)` to `console/server/utils/`
 3. Replace `requireOrgMember()` calls with `checkPolicy()`
 4. Add `opa/tests/` with Rego unit tests

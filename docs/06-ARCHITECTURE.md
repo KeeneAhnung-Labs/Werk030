@@ -1,15 +1,15 @@
 ---
 id: 2026-11-27-architecture-reference
 type: reference
-title: "SoulTech Factory — Architecture reference"
+title: "Werk030 — Architecture reference"
 created: 2026-11-27
 status: current
 ---
 
-# SoulTech Factory — Architecture reference
+# Werk030 — Architecture reference
 
 Practical guide to the stack, conventions, and patterns used in this repo.
-For the rationale and ADRs see `03-DELIVERY-PLAN.md §4`. For roles and rules see `04-SOULTECH-CONTEXT.md`.
+For the rationale and ADRs see `03-DELIVERY-PLAN.md §4`. For repo rules see `AGENTS.md`; each adopter's own rules live in its `docs/ADOPTER-CONTEXT.md` (template: `templates/ADOPTER-CONTEXT.md`).
 
 ## 1 · System map
 
@@ -249,7 +249,7 @@ Replay window: 300 s. Comparison: `hmac.compare_digest` (timing-safe).
 ### Language policy for crew outputs
 
 - Spec drafts, task titles, card bodies → English (operator-facing)
-- Launch drafts, marketing content, SEO findings → es-419 (commercial lead / marketing team)
+- Launch drafts, marketing content, SEO findings → the task's `locale`, taken from the org's `locale` setting (default `en`)
 - Error messages in logs → English
 
 ---
@@ -264,7 +264,7 @@ exec factory <subcommand> "$@"
 
 Exit codes match factory-board semantics: `7` human merge, `8` needs-you, `9` verify config, `64` bad read, `78`/`79` halt.
 
-Adding a command: implement in `factory-cli/src/cmd/`, add to the match in `factory-cli/src/cmd/run.rs`, add shim, add test in `tests/`.
+Adding a command: implement in `factory-cli/src/cmd/`, register it in `factory-cli/src/main.rs` and `factory-cli/src/cmd/mod.rs`, add shim, add test in `tests/`.
 
 Allowed dependencies: `clap`, `serde`/`serde_json`, `anyhow`, `regex`, `globset`. Ask CTO before adding anything else.
 
@@ -306,7 +306,7 @@ docker compose up -d
 # 2. First-time setup
 cp console/env.example console/.env
 # Fill: SESSION_SECRET, RUN_TOKEN_SECRET (32-byte random hex)
-# ZITADEL_ISSUER and ZITADEL_CLIENT_ID are pre-filled for dev
+# ZITADEL_ISSUER is pre-filled for dev; set ZITADEL_CLIENT_ID (see console/env.example)
 
 # 3. Migrate DB
 cd console && bun run db:migrate
@@ -318,10 +318,8 @@ bun run dev
 bun run workers:dev
 ```
 
-ZITADEL dev credentials:
-- Admin: `zitadel-admin@zitadel.localhost` / `RootPassword1!`
-- Project: SoulTech Factory (ID `401438181607604230`)
-- App: console (PKCE, no client_secret), `CLIENT_ID: 401438324918648838`
+ZITADEL dev settings (issuer, client ID, admin sign-in) are in `console/env.example`. The client ID
+belongs to your local ZITADEL instance: copy it from the ZITADEL console after the first start.
 
 Infisical (optional secrets service): `docker compose --profile infisical up -d` → `http://localhost:8085`
 
@@ -335,8 +333,8 @@ Mailpit (dev email): `http://localhost:8025`
 2. **No JWT downstream.** The BFF uses HMAC-signed service calls; never forwards the user's ZITADEL token.
 3. **Agents are principals.** `principals.kind = 'human' | 'agent'`. An approval requiring a human checks `kind`.
 4. **Tenant isolation.** Every table has `orgId`. Every query filters by it. Never cross tenants.
-5. **Market text in settings.** No "Bolivia", "Bs", "tú" in source. All market text lives in `orgs.settings` (TenantConfig).
-6. **Console UI: English.** Operator-facing pages (console) are English. Agent outputs for end-users are es-419.
+5. **Market text in settings.** No country, currency, form of address or customer name in source. All market text lives in `orgs.settings` (TenantConfig).
+6. **Console UI: English only.** The org `locale` setting only sets the language agents write content in.
 7. **No Co-Authored-By** in commits.
 8. **At most 2 Opus agents at a time** (FNFR-08; 3+ hit rate limits).
 9. **Files under 500 lines.**

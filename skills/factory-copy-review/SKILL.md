@@ -1,11 +1,23 @@
 ---
 name: factory-copy-review
-description: SoulTech UI copy review — es-419 correctness and TenantConfig compliance. factory-qa loads it on PRs that touch *.vue files, i18n files, or copy. Use when user says "factory-copy-review", "check copy", or "review UI text".
+description: UI copy review for an adopted product — checks user-visible text against the org's locale, market settings and brand voice, and that no market text is hardcoded. factory-qa loads it on PRs that touch *.vue files, i18n files, or copy. Use when user says "factory-copy-review", "check copy", or "review UI text".
 ---
 
 # factory-copy-review
 
-Review UI text in a PR for es-419 correctness and SoulTech copy rules.
+Review user-visible text in a PR against the product's locale, market settings and brand voice.
+
+## Before you start
+
+Read the copy rules for this product:
+
+1. `docs/ADOPTER-CONTEXT.md` in the repo: locale, market notes, brand voice, form of address,
+   words to avoid.
+2. The org's settings in the factory, when the PR comes from a factory run: `locale` (the language
+   agents write content in) and the market settings.
+
+If neither names a locale, review in the language the existing UI copy already uses and say so in
+one line. The factory's own console is English only; this skill reviews the adopter's product copy.
 
 ## When to run
 
@@ -20,16 +32,18 @@ For every user-visible string in the diff:
 
 | Check | Rule |
 |---|---|
-| **es-419** | Is the Spanish Latin American, not Castilian? Watch: `vosotros`, `ordenador`, `coche` → these are Spain-Spanish and must be replaced. |
-| **No market text in code** | No hardcoded `"Bolivia"`, `"Bs"`, `"Bs."`, `"tú"` (informal address), prices, country-specific city names. |
-| **TenantConfig source** | Any string that varies by market (currency symbol, country name, company name) must come from `TenantConfig`, not from a string literal or i18n key with a hardcoded value. |
-| **`St*` prefix** | Shared UI components that render copy are named `St<Name>`. |
-| **No `Co-Authored-By`** | Commit messages in this PR contain no `Co-Authored-By` trailer. |
+| **Locale** | The text is correct for the product's locale, including regional variant (e.g. `es-419` vs `es-ES`, `en-US` vs `en-GB`): spelling, vocabulary, date and number formats. |
+| **Brand voice** | Register, form of address and tone match the adopter context. |
+| **No market text in code** | No hardcoded country names, currency symbols, prices, city names or customer names. |
+| **Config source** | Any string that varies by market (currency, country, company name) comes from the product's tenant or locale config, not from a literal or an i18n value with a market baked in. |
+| **Adopter copy rules** | Every copy rule in `docs/ADOPTER-CONTEXT.md` holds. |
 
 ## Output format
 
 ```
 ## Copy review
+
+Locale: <locale> (source: <ADOPTER-CONTEXT.md | org settings | existing copy>)
 
 ### ✅ Passes
 - <rule>: <evidence>

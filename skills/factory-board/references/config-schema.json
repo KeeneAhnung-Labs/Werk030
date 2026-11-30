@@ -161,7 +161,7 @@
     // Setting this key replaces the whole default set; {} turns it off.
     // Globs: `**/` = any dirs (incl. none), `**` = anything, `*` = one segment.
     "always_human": {
-      // SoulTech: business requests and acceptance-gated PRs always need a human merge.
+      // Business requests and acceptance-gated PRs always need a human merge.
       "business": { "labels": ["dept:business", "needs:acceptance"], "paths": [], "keywords": [] },
       "money":  { "labels": ["money", "payments", "billing", "pricing"],
                   "paths": ["**/billing/**", "**/payments/**", "**/stripe/**", "**/checkout/**"],

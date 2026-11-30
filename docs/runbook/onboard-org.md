@@ -104,11 +104,20 @@ Expected: one row.
 
 ---
 
-## Step 4 — Write the repo profile skill
+## Step 4 — Write the adopter context and repo profile
 
-Agents need a profile for the repo: stack, default branch, verify commands, protected paths and CI
-workflows. Keep it in the **product repo** (`$TARGET/.claude/skills/<repo-profile>/SKILL.md`), not in
-this factory repo.
+Agents need the repo's facts and rules: products, stack, default branch, verify commands, protected
+paths, CI workflows, non-negotiable rules, and market and locale notes. Keep them in the **product
+repo**, never in this factory repo:
+
+```bash
+mkdir -p "$TARGET/docs"
+[ -f "$TARGET/docs/ADOPTER-CONTEXT.md" ] || cp "$FACTORY_DIR/docs/templates/ADOPTER-CONTEXT.md" "$TARGET/docs/ADOPTER-CONTEXT.md"
+```
+
+Fill in `docs/ADOPTER-CONTEXT.md`. `factory-rules`, `factory-build`, `factory-review` and
+`factory-copy-review` read it. An optional profile skill
+(`$TARGET/.claude/skills/<repo-profile>/SKILL.md`) can point to it.
 
 ⚠️ Confirm with the repo owner:
 
@@ -155,7 +164,7 @@ If one says "skill not found", re-run Step 2 and check the symlinks:
 | Build, QA and review lanes | ✅ active |
 | Org in factory DB | ✅ after Step 3 |
 | Crew runs (spec/launch/marketing) | ✅ via `factory-run-trigger.sh` |
-| Approval workflow | ✅ via `/factory-approve` |
+| Approval workflow | ✅ via `factory factory-approval list` / `decide`, or the console |
 | Auto-PR by the GitHub App bot | ⚠️ needs the installation ID |
 | Budget controls in the console | ⚠️ needs the console running |
 

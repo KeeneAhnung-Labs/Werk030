@@ -2,7 +2,7 @@
   {
     "id": "launch-01",
     "description": "Standard merged PR produces all four draft sections",
-    "input": "PR #42 merged: 'Add CSV export for audit log'. Users can now download their org's audit log as a CSV from the console. Labels: release:customer-facing. Repo: soultech-marketplace-web.",
+    "input": "PR #42 merged: 'Add CSV export for audit log'. Users can now download their org's audit log as a CSV from the console. Labels: release:customer-facing. Repo: acme-web.",
     "must_contain": ["### 1.", "### 2.", "### 3.", "### 4."],
     "must_not_contain": ["publish", "post to LinkedIn", "send message", "send email"]
   },

@@ -1,4 +1,4 @@
-# Design System: SoulTech Factory Console
+# Design System: Werk030 Console
 
 > (extracted from codebase + locked for consistency — update this file in the same commit as any token change)
 
@@ -160,11 +160,11 @@ Show `USkeleton` while data is loading. Match the shape and size of the content 
 
 ## Voice (UI copy)
 
-**Language:** UI chrome in English. Screens for Business and Marketing (request forms, delivery acceptance) in es-419, marked with `lang="es-419"`. No em dashes in interface text.
+**Language:** English only, every screen. The org `locale` setting changes the language of agent-written content, not the UI. No em dashes in interface text.
 
 **Labels:** sentence case. `New org`, not `New Org` or `NEW ORG`.
 
-**Buttons:** imperative verb. `Save settings`, `Add lesson`, `Approve`. Never `Submit` as a generic fallback.
+**Buttons:** imperative verb. `Save settings`, `Add agent`, `Approve`. Never `Submit` as a generic fallback.
 
 **Empty states:** direct and functional. `No runs yet.` not `It looks like you haven't run anything yet!`
 
@@ -186,6 +186,6 @@ When you need a value not in this system:
 
 - Not a brand identity (no logo rules, no print colors)
 - Not a component library (use @nuxt/ui for components)
-- Not a marketing design system (the product UIs for marketplace have their own)
+- Not a design system for adopters' products (each product UI has its own)
 
 This file governs the **factory console** only.

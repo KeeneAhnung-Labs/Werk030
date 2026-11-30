@@ -9,7 +9,7 @@
 # Requires: console/.env.prod and crews/.env.prod (never commit these files)
 # VERSION env var selects the image tag (default: latest)
 #
-# ZITADEL: runs as a separate service on the VPS (Minga-managed, not in this compose).
+# ZITADEL: runs as a separate, separately managed service (not in this compose).
 # Set ZITADEL_ISSUER, ZITADEL_CLIENT_ID, ZITADEL_CLIENT_SECRET in console/.env.prod.
 #
 # Infisical (optional, profile-gated):

@@ -10,14 +10,11 @@
 #   cp console/env.example console/.env   # fill in secrets, then:
 #   bun run dev                            # from console/
 #
-# ZITADEL runs locally on :8080 (separate DB, no TLS, v2.70.3).
-# Already configured — credentials:
-#   Admin login: zitadel-admin@zitadel.localhost / RootPassword1!
-#   Project: SoulTech Factory (ID 401438181607604230)
-#   App: console (PKCE, no client_secret) — CLIENT_ID: 401438324918648838
+# ZITADEL runs locally on :8080 (separate DB, no TLS). The first instance, org and admin
+# user come from docker/dev/zitadel.yaml. Sign-in and client setup: see console/env.example.
 # console/.env needs:
 #   ZITADEL_ISSUER=http://localhost:8080
-#   ZITADEL_CLIENT_ID=401438324918648838
+#   ZITADEL_CLIENT_ID=<client ID of the console PKCE app in your local instance>
 #   ZITADEL_CLIENT_SECRET=   ← leave empty (PKCE public client)
 #
 # Infisical (optional secrets service, profile-gated):

@@ -1,206 +1,229 @@
 ---
 id: 2026-11-28-factory-adoption
 type: guide
-title: "SoulTech Factory — Adoption guide for product repos"
+title: "Werk030 — adoption guide for product repos"
 created: 2026-11-28
+updated: 2026-11-30
 ---
 
-# Factory adoption guide
+# Adoption guide
 
-How to onboard a product repo (for example `acme-web`) into the SoulTech Factory pipeline. The factory has two separable layers; you can adopt either or both.
+How to connect a product repo (the examples use org `acme` and repo `acme-web`) to Werk030.
+For the step-by-step agent runbook with a check after every step, see
+[`runbook/onboard-org.md`](runbook/onboard-org.md).
+
+Werk030 has two layers. You can adopt either or both:
+
+| Layer | What it gives you | Needs |
+|---|---|---|
+| 1 · Pipeline | Guard hooks, `factory-*` skills, board automation | the `factory` binary, a GitHub Project board |
+| 2 · Agent runs | Spec, launch and marketing crews, the console | the factory stack running (`docker compose up -d`) |
 
 ---
 
-## Layer 1 — Pipeline (available now, no VPS needed)
+## Prerequisites
 
-Guard hooks + factory skills + factory-board board automation. Works on any developer machine today.
-
-**Prerequisite:** factory-board must already be set up in the target repo. Run `/factory-board onboard` there first if it isn't.
-
-### Quick start
+### Build the `factory` binary
 
 ```bash
-# From the factory repo:
+cd <factory-repo>/factory-cli
+cargo build --release            # binary: target/release/factory
+export PATH="$PATH:$(pwd)/target/release"
+factory --help
+```
+
+Prebuilt binaries for other platforms (FNFR-74) are not wired yet; build from source.
+
+### Write the adopter context
+
+Each adopter keeps its own company facts in its own repo, never in this one. Copy
+[`templates/ADOPTER-CONTEXT.md`](templates/ADOPTER-CONTEXT.md) into the product repo as
+`docs/ADOPTER-CONTEXT.md` and fill it in: products, verify commands, protected paths,
+non-negotiable rules, and market and locale notes. `factory-rules`, `factory-build`,
+`factory-review` and `factory-copy-review` read it.
+
+---
+
+## Layer 1 — Pipeline
+
+**Prerequisite:** the board must be set up in the target repo. Open a session there and run
+`/factory-board onboard` first if `.claude/factory-board/configs/` is empty. The wizard asks for the
+GitHub owner and repo, the Project number, the base branch, the columns and the merge policy, and
+writes `.claude/factory-board/configs/<repo>.json`.
+
+### Adopt
+
+```bash
+# Interactive wizard, from a session in the factory repo:
 /factory-adopt ../acme-web
+
+# Or the CLI directly:
+factory factory-adopt ../acme-web --factory-dir <factory-repo>   # or set FACTORY_DIR
+factory factory-adopt ../acme-web --dry-run                     # show changes only
 ```
 
-The `/factory-adopt` wizard (5 steps) handles everything:
+`factory factory-adopt`:
 
-| Step | What happens |
+- creates the shared `.agents/{bin,skills,workflows,hooks}` tree in the target repo;
+- symlinks the factory scripts into `.agents/bin/` and the factory skills into `.agents/skills/`;
+- links `.claude/{bin,skills}` (and `.codex/`, `.opencode/` when those folders exist) to `.agents/`;
+- merges the guard hooks into `.claude/settings.json`, keeping a backup of the old file.
+
+```
+factory repo
+    ↓ absolute symlinks
+.agents/
+  ├── bin/factory-*            → <factory-repo>/scripts/
+  └── skills/factory-*/        → <factory-repo>/skills/
+    ↓ relative symlinks
+.claude/  .codex/  .opencode/
+  ├── bin/factory-*            → ../../.agents/bin/
+  └── skills/factory-*/        → ../../.agents/skills/
+```
+
+One source of truth: changes in the factory repo reach every adopted repo through the links.
+
+### Verify
+
+```bash
+cd ../acme-web
+ls -la .claude/skills/ | grep factory
+ls -la .claude/bin/ | grep factory | head -5
+```
+
+Then, in a Claude Code session in the product repo: `/factory-board status`.
+
+### What you get
+
+| Skill | What it does |
 |---|---|
-| 1 Checks | Verifies factory-board is set up, factory postgres is running |
-| 2 Skills | Symlinks 16 factory skills into `<repo>/.claude/skills/` |
-| 3 Guard hooks | Merges factory guard rules into `<repo>/.claude/settings.json` |
-| 4 Org | Creates the org in the factory DB via `scripts/factory-org-bootstrap.sh` |
-| 5 Review | Lists what works and what still needs the CTO |
+| `/factory-board` | Runs the board: picks Ready cards and drives build → QA → review → merge gate |
+| `/factory-build` | Build lane: takes a card, implements it, opens a PR |
+| `/factory-qa` | QA lane: tests a PR |
+| `/factory-review` | Review lane and merge gate |
+| `/factory-collect` | Triage: finds problems and files them on the board |
+| `/factory-spec` | Turns a business request into proposed dev cards |
+| `/factory-launch` | Launch drafts for a merged customer-facing PR, in the org's locale |
+| `/factory-copy-review` | Reviews UI copy against the org's locale, market settings and brand voice |
+| `/factory-rules` | Generic factory rules plus the rules in `docs/ADOPTER-CONTEXT.md` |
 
-#### Manual alternative
+Guard hooks (all run as `factory hook <name>`):
 
-If you prefer to run the steps individually:
-
-```bash
-# 1. Link skills + merge guard hooks
-FACTORY_DIR="$(pwd)" factory factory-adopt ../acme-web
-
-# 2. Create the org in the factory DB
-bash scripts/factory-org-bootstrap.sh acme "Acme" \
-  --repo-url "https://github.com/<owner>/acme-web"
-
-# 3. Add installation ID when CTO provides it
-bash scripts/factory-org-bootstrap.sh acme "Acme" \
-  --repo-url "https://github.com/<owner>/acme-web" \
-  --installation-id <id>
-```
-
-### What you get after Layer 1
-
-Slash commands available in the product repo:
-
-| Command | What it does |
+| Hook | Blocks |
 |---|---|
-| `/factory-spec` | Business spec wizard — turns a request into GitHub cards |
-| `/factory-launch` | Launch content via crewAI |
-| `/factory-copy-review` | Reviews copy and market text against brand rules |
-| `/factory-rules` | Factory operating rules for agents working in this repo |
-| `/factory-build` | Build lane — takes a card, implements it, opens a PR |
-| `/factory-qa` | QA lane — tests a PR |
-| `/factory-review` | Review lane + merge gate |
-| `/factory-collect` | Triage — finds problems and files them on the board |
+| `guard-secrets` | Committing `.env`, credentials, PEM keys |
+| `guard-key-literals` | Hardcoded API keys and tokens |
+| `guard-worktree-path` | Writes outside the agent's worktree |
+| `guard-delete-outside` | Deletes outside the project |
+| `guard-protected-push` | Pushes to protected branches |
 
-Guard hooks active in the repo:
-- `factory hook guard-secrets` — blocks commits with potential secrets
-- `factory hook guard-key-literals` — blocks hardcoded API key patterns
-- `factory hook guard-worktree-path` — blocks agents escaping their worktree
-- `factory hook guard-protected-push` — blocks force-pushes to main
+The hooks run inside the agent's own process and fail open on their own errors
+(see `docs/RENAME-PLAN.md` §8.2). Treat them as guard rails, not as a security boundary.
 
----
+### Repo profile
 
-## Layer 2 — Agent runs (needs factory stack running locally)
-
-Spec generation, launch content, marketing crews. Runs against the factory's local `docker compose` stack.
-
-### Start the factory stack
-
-```bash
-# In the factory repo:
-docker compose up -d
-
-# Verify everything is up:
-docker compose ps
-curl http://localhost:3000/api/health     # → {"ok":true}
-curl http://localhost:8001/health          # → {"status":"ok","service":"crews"}
-```
-
-### Trigger a crew run from CLI
-
-```bash
-# Trigger a spec run for the acme org
-bash scripts/factory-run-trigger.sh acme spec \
-  --repo-url "https://github.com/<owner>/acme-web"
-
-# Watch the crew process it:
-docker logs factory-crews-1 --follow
-```
-
-Crew types: `spec` | `launch` | `marketing-content` | `marketing-seo`
-
-### View results in the console
-
-After starting the factory stack, open `http://localhost:3000` and log in with:
-- Email: `zitadel-admin@zitadel.localhost`
-- Password: `RootPassword1!`
-
-Navigate to the org at `/orgs/acme`.
-
----
-
-## Repo-specific profile skill
-
-Each product repo should have a skill profile in the factory that documents its stack, verify commands, lane defaults, and trust ladder position. These live in `skills/<repo-name>/SKILL.md`.
-
-Existing profiles:
-- `skills/<repo-profile>/SKILL.md` — the adopted repo's profile (stack, verify commands, protected paths), kept in the adopter's own repo
-- `archive/skills/soultech-marketplace-web/SKILL.md`
-- `archive/skills/soultech-marketplace-agents/SKILL.md`
-
-If your repo doesn't have one, create it:
+Agents need a profile of the repo: stack, default branch, verify commands, protected paths, lane
+defaults. Keep it in the product repo, as `docs/ADOPTER-CONTEXT.md` and, if you want a slash command,
+`.claude/skills/<repo>/SKILL.md`:
 
 ```markdown
 ---
-name: <repo-name>
-description: Repo profile for <name>. Load before making any changes to this repo.
+name: <repo>
+description: Repo profile for <repo>. Load before making any changes to this repo.
 ---
 
-# <name> — repo profile
+# <repo> — repo profile
 
 **Stack:** <frontend>, <backend>
 **Verify commands:** <list>
 **Lane defaults:** UI only → Green; new features → Yellow; DB/auth → Red
-**Trust ladder:** Step 1 (profile exists)
+**Rules:** see docs/ADOPTER-CONTEXT.md
 ```
 
 ---
 
-## factory binary
+## Layer 2 — Agent runs
 
-The `factory` binary must be available in PATH or at `$FACTORY_DIR/factory-cli/target/debug/factory`.
+### Start the stack
 
-Build it from source (takes ~30s):
 ```bash
-cd /path/to/soultech-factory/factory-cli && cargo build
-# Binary at: target/debug/factory-cli
+cd <factory-repo>
+cp console/env.example console/.env     # first time; fill the secrets it lists
+docker compose up -d
+docker compose ps
+curl http://localhost:3000/api/health   # console (after `cd console && bun run dev`)
+curl http://localhost:8001/health       # → {"status":"ok","service":"crews"}
 ```
 
-Add to PATH for the current shell:
+Sign in to the console at `http://localhost:3000` with the dev ZITADEL admin. The dev instance,
+project and client settings are in `console/env.example`.
+
+### Create the org
+
 ```bash
-export PATH="$PATH:/path/to/soultech-factory/factory-cli/target/debug"
+bash scripts/factory-org-bootstrap.sh acme "Acme" \
+  --repo-url "https://github.com/<owner>/acme-web"
+# add --installation-id <id> once the GitHub App is installed on the repo
 ```
 
-Add to PATH permanently (zsh):
+Set the org's `locale` (the language agents write content in, default `en`) and market settings in
+the console under the org's settings. The console UI itself is English only.
+
+### Trigger a crew run
+
 ```bash
-echo 'export PATH="$PATH:/path/to/soultech-factory/factory-cli/target/debug"' >> ~/.zshrc
+bash scripts/factory-run-trigger.sh acme spec \
+  --repo-url "https://github.com/<owner>/acme-web"
+docker logs factory-crews-1 --follow
 ```
 
-**FNFR-74** (cross-compile CI matrix for macOS arm64 + Linux arm64) is not yet wired — this is a future automation. For now, build from source.
+Crew types: `spec` · `launch` · `marketing-content` · `marketing-seo`.
+Pending approvals: `factory factory-approval list acme`.
 
 ---
 
-## Fresh init checklist (after ZITADEL wipe)
+## Updating an adopted repo
 
-If you wipe the ZITADEL DB (e.g. version migration), re-apply these two SQL patches:
+Skill and script changes arrive through the symlinks. After a structural change (new skills,
+renamed paths, new hooks) run:
 
-```sql
--- 1. Force v1 login UI (v2 not in v4.20.6 image)
-UPDATE projections.instance_features5
-SET value = '{"required": false}'
-WHERE key = 'login_v2';
-
--- 2. Register the Factory Console PKCE app
-INSERT INTO projections.apps7 (id, name, project_id, creation_date, change_date, resource_owner, instance_id, state, sequence)
-SELECT '401438324918583808','Factory Console',id,NOW(),NOW(),resource_owner,instance_id,1,100
-FROM projections.apps7 WHERE name = 'Management Console';
-
-INSERT INTO projections.apps7_oidc_configs
-  (app_id, instance_id, version, client_id, redirect_uris, response_types, grant_types, application_type, auth_method_type, is_dev_mode, access_token_type, access_token_role_assertion, id_token_role_assertion, id_token_userinfo_assertion, clock_skew, skip_native_app_success_page)
-VALUES
-  ('401438324918583808',
-   (SELECT instance_id FROM projections.apps7 WHERE name='Management Console'),
-   0,'401438324918648838',
-   '{http://localhost:3000/api/auth/callback}','{0}','{0}',
-   1,2,true,0,false,false,false,0,false);
+```bash
+factory factory-update ../acme-web --dry-run    # show what would change
+factory factory-update ../acme-web
 ```
 
-Run via: `docker exec factory-zitadel-db-1 psql -U zitadel -d zitadel`
-
-See `memory/feedback-zitadel-dev.md` for the full list of ZITADEL v4.20.6 quirks.
+`factory-update` also migrates repos adopted under the old names: it moves board state to
+`.claude/factory-board/` and `docs/factory-board/`, parks the originals in `.factory-archive/`,
+removes dead old-name links and rewrites old hook commands to `factory hook …`.
 
 ---
 
-## What still needs the CTO
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `factory: command not found` | Build it (see Prerequisites) and add `factory-cli/target/release` to `PATH` |
+| `cannot determine factory root` | Pass `--factory-dir <factory-repo>` or set `FACTORY_DIR` |
+| `/factory-board` not found | `ls -la .claude/skills/factory-board`; it should point to `../../.agents/skills/factory-board`. Re-run `factory factory-adopt .` |
+| Scripts not found | `ls -la .agents/bin/ \| grep factory`; re-run `factory factory-adopt .` |
+| Board not connecting | `jq '.project' .claude/factory-board/configs/*.json`, then `gh project field-list <number> --owner <owner>` |
+| `postgres not running` | `cd <factory-repo> && docker compose up -d` |
+
+## Board state
+
+```bash
+cat .claude/factory-board/active          # current config slug
+ls .claude/factory-board/configs/         # configs (commit these)
+ls .claude/factory-board/inflight/        # cards in progress (don't commit)
+```
+
+Keep the configs in git; keep `active`, `inflight/` and `cache/` out of it. Mark every PR with
+`Lane: green/yellow/red`.
+
+## Open items before production use
 
 | Item | Needed for |
 |---|---|
-| GitHub App installation ID per repo | Workers opening PRs automatically in product repos |
-| Minga (Hetzner VPS) confirmation | Phase 4.1 — VPS deploy, production stack |
-| AWS Bedrock `eu-central-1` access | Phase 4.1 — LLM migration from direct Anthropic |
-| Gate G1 decision (D2, D5, Paperclip pilot) | Phase 4.2 — second-org onboarding |
+| GitHub App installation ID per repo | Workers opening PRs in product repos |
+| A hosting target for the stack | Running the console and crews outside a laptop |
+| The known gaps in `docs/RENAME-PLAN.md` §8 | End-to-end console runs, enforced isolation |

@@ -6,7 +6,7 @@ Date-only strings (`2026-09-01`) are parsed as UTC midnight and read back with l
 - **Boundary:** both callers convert a date-only value through UTC midnight and local month getters. Each PR fixed its own call site; the conversion remains available to the next caller.
 
 ## Evidence
-- PR #21 · factory-review R1 `src/reports/monthly.ts:42` · thread by eric (America/Vancouver)
+- PR #21 · factory-review R1 `src/reports/monthly.ts:42` · thread by octo (America/Vancouver)
 - PR #24 · factory-review R1 `src/budgets/alerts.ts:18` · coderabbitai thread
 
 ## Fix

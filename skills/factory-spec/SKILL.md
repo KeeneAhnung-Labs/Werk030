@@ -1,6 +1,6 @@
 ---
 name: factory-spec
-description: SoulTech spec agent (FBR-12) — turns a business or marketing request into proposed dev cards. Each card has Problem, Context, Fix, Acceptance Criteria and Risk, citing BRD/NFR/UC IDs. Cards land in Backlog as sub-issues linked to the request. Never starts implementation. Use when a card has label lane:spec or when user says "spec this", "turn this into cards", "factory-spec".
+description: Spec agent (FBR-12) — turns a business or marketing request into proposed dev cards. Each card has Problem, Context, Fix, Acceptance Criteria and Risk, citing BRD/NFR/UC IDs. Cards land in Backlog as sub-issues linked to the request. Never starts implementation. Use when a card has label lane:spec or when user says "spec this", "turn this into cards", "factory-spec".
 ---
 
 # factory-spec — Request → proposed dev cards
@@ -54,4 +54,4 @@ Spec: #<request issue number> — proposed by spec agent, needs human approval b
 - One card = one PR. Never combine unrelated changes.
 - Do not write code or create branches.
 - Cite BRD/NFR/UC IDs; if no ID applies, write "no matching ID — new requirement".
-- All card text in English. The request issue body may be in es-419; translate to English in the card.
+- All card text in English. The request issue body may be in another language; translate to English in the card.
