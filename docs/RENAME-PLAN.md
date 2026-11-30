@@ -313,10 +313,20 @@ risk. They are reported from reading the code; none was confirmed by running it.
    - `scripts/factory-setup.py` compared by order, so it would have skipped the upgrade steps for
      existing `3.3.0` installs. It now uses the same "different = upgrade" rule.
    - `test-install.sh`, `test-setup.sh` and the safety suite pass (except `test-release`).
-6. Four skill links point to `docs/factory-board/README.md` and `routing.md`, upstream docs that
-   were never imported (already broken at baseline as `docs/super-board/…`):
-   `skills/factory-board/{README,SKILL}.md`, `skills/factory-collect/{README,SKILL}.md`.
-7. Over 500 lines and not split: `skills/factory-board/references/run.md` (822) and
-   `skills/visual/scripts/visual.py` (905).
+6. **Done 30 Nov 2026.** The four skill links to never-imported upstream docs now point to:
+   - a new `skills/factory-board/references/routing.md`, written from `collect_handoff.py`
+   - the skill's own `SKILL.md` and `references/`
+7. **Done 30 Nov 2026.**
+   - `run.md` (822 lines) split into `run.md` (443), `run-lanes.md` (274, lane lifecycles) and
+     `run-halts.md` (130, halt gates and known issues). The workflow, lane prompt and skill
+     references now name the file that holds each section.
+   - `visual.py` (905) split into `visual.py` (404), `visual_skillmap.py`, `visual_chrome.py` and
+     `visual_common.py`. Old and new output are byte-identical for `detect`, `facts`, `skillmap`
+     and `render`.
+9. Still over 500 lines: `skills/visual/assets/template.html` (2505), `scripts/factory-setup.py`
+   (1057), `skills/factory-qa/references/iteration-preamble.md` (824), `scripts/factory-status.py`
+   (766) and its copy `factory-cli/src/cmd/impl/status.py` (755), `skills/factory-qa/SKILL.md` (722),
+   `hooks/cleanup-wt.py` (549), `tests/test-merge-gate.sh` (548),
+   `skills/factory-board/references/onboard.md` (512), `scripts/factory-skills-ready.py` (502).
 8. Not verified: a fresh ZITADEL init with the renamed dev instance, and
    `factory-run-trigger.sh` reaching the crews end to end.
