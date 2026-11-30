@@ -49,6 +49,7 @@ static USAGE: &str = include_str!("impl/usage.sh");
 static SKILLS_READY: &str = include_str!("impl/skills_ready.py");
 static APPROVAL: &str = include_str!("impl/approval.py");
 static STATUS: &str = include_str!("impl/status.py");
+static STATUS_RENDER: &str = include_str!("impl/status_render.py");
 static CALIBRATION: &str = include_str!("impl/calibration.py");
 static COLLECT_STATE: &str = include_str!("impl/collect_state.py");
 static PROJECT_VERIFIER: &str = include_str!("impl/project_verifier.py");
@@ -62,7 +63,9 @@ pub fn skills_ready(args: Vec<String>) -> i32 { exec_python_script(SKILLS_READY,
 pub fn approval(args: Vec<String>) -> i32 {
     exec_python_script(APPROVAL, &args, Some(("factory-github-read.py", GITHUB_READ)))
 }
-pub fn status(args: Vec<String>) -> i32 { exec_python_script(STATUS, &args, None) }
+pub fn status(args: Vec<String>) -> i32 {
+    exec_python_script(STATUS, &args, Some(("factory-status-render.py", STATUS_RENDER)))
+}
 pub fn calibration(args: Vec<String>) -> i32 { exec_python_script(CALIBRATION, &args, None) }
 pub fn collect_state(args: Vec<String>) -> i32 {
     exec_python_script(COLLECT_STATE, &args, Some(("factory-github-read.py", GITHUB_READ)))

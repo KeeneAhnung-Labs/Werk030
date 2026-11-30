@@ -184,7 +184,7 @@ cat > "$T/.claude/settings.json" <<'JSON'
 {"permissions":{"allow":["Bash(ls:*)"]},"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"echo mine"}]}],"Stop":[{"hooks":[{"type":"command","command":"echo stop"}]}]}}
 JSON
 "$INSTALL" "$T" >/dev/null 2>&1
-for h in guard-worktree-path.py guard-secrets.py guard-key-literals.py guard-delete-outside.py guard-protected-push.py cleanup-wt.py; do
+for h in guard-worktree-path.py guard-secrets.py guard-key-literals.py guard-delete-outside.py guard-protected-push.py cleanup-wt.py _cleanup_wt_policy.py; do
   [ -f "$T/.claude/hooks/$h" ] || fail "hook $h was not installed"
 done
 [ ! -e "$T/.claude/skills/cleanup-wt" ] || fail "cleanup-wt is a hook now, not a skill"
@@ -288,7 +288,7 @@ rm -rf "$T"
 T=$(mktemp -d); printf '# AGENTS.md\n- mine\n' > "$T/AGENTS.md"
 "$INSTALL" --no-hooks "$T" >/dev/null 2>&1
 [ "$(cat "$T/AGENTS.md")" = "$(printf '# AGENTS.md\n- mine')" ] || fail "install must not add a block uninvited"
-for s in factory-skills-ready.py factory-env-check.sh factory-merge-policy.py factory-agents-md.py factory-settings.py factory-setup.py; do
+for s in factory-skills-ready.py factory-skills-ready-codex.py factory-status-render.py factory-env-check.sh factory-merge-policy.py factory-agents-md.py factory-settings.py factory-setup.py factory-setup-common.py factory-setup-board.py; do
   [ -x "$T/.claude/bin/$s" ] || fail "$s was not installed"
 done
 rm -rf "$T"

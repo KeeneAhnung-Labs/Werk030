@@ -226,7 +226,7 @@ for skill in $PRIMARY_SKILLS $SECONDARY_SKILLS; do
   install_skill "$skill" "$SHARED/skills/$skill" || true
 done
 
-SCRIPTS="factory-project-verifier.py factory-skills-ready.py factory-calibration.py factory-verification-ready.py factory-github-read.py factory-collect-state.py factory-gh-guard.sh factory-card.sh factory-status.py factory-wave-plan.sh factory-lane.sh factory-deps.sh factory-preflight.sh factory-merge-gate.sh factory-merge-policy.py factory-approval.py factory-env-check.sh factory-agents-md.py factory-settings.py factory-setup.py factory-usage.sh factory-throttle.sh factory-pr-body.sh factory-review-file-refactor.sh factory-qa-file-bug.sh factory-stop.sh factory"
+SCRIPTS="factory-project-verifier.py factory-skills-ready.py factory-skills-ready-codex.py factory-calibration.py factory-verification-ready.py factory-github-read.py factory-collect-state.py factory-gh-guard.sh factory-card.sh factory-status.py factory-status-render.py factory-wave-plan.sh factory-lane.sh factory-deps.sh factory-preflight.sh factory-merge-gate.sh factory-merge-policy.py factory-approval.py factory-env-check.sh factory-agents-md.py factory-settings.py factory-setup.py factory-setup-common.py factory-setup-board.py factory-usage.sh factory-throttle.sh factory-pr-body.sh factory-review-file-refactor.sh factory-qa-file-bug.sh factory-stop.sh factory"
 for script in $SCRIPTS; do
   if [ -f "$REPO_ROOT/scripts/$script" ]; then
     copy_file "$REPO_ROOT/scripts/$script" "$SHARED/bin/$script"
@@ -299,7 +299,8 @@ merge_settings() {
 }
 
 if [ "$HOOKS" -eq 1 ]; then
-  set -- $HOOK_FILES; n=$#
+  # hooks/_*.py are helper modules a hook loads (copied above), not guards to count.
+  n=0; for h in $HOOK_FILES; do case "$h" in _*) ;; *) n=$((n + 1)) ;; esac; done
   SNIPPETS="$REPO_ROOT/hooks/settings-snippet.json"
   if [ "$PROTECT" -eq 1 ]; then SNIPPETS="$SNIPPETS $REPO_ROOT/hooks/settings-protect-main.json"; fi
   # shellcheck disable=SC2086

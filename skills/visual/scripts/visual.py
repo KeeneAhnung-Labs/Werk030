@@ -32,6 +32,8 @@ from visual_skillmap import cmd_skillmap, embed_avatars, load_map, validate_map 
 from visual_chrome import chrome, cmd_check, find_chrome, run_check  # noqa: E402
 
 TEMPLATE = SKILL / "assets" / "template.html"
+# The page CSS/JS live in sibling assets so each file stays small; render inlines them back.
+INCLUDE = re.compile(r"^<!-- include: ([\w.-]+) -->\n", re.M)
 PLACEHOLDER = "/*__VISUAL_DATA__*/null"
 PLAN_NAME = re.compile(r"(plan|prd|spec|design|rfc|proposal)", re.I)
 MAX_HUNK_LINES = 80
@@ -349,9 +351,15 @@ def link_sources(data: dict, repo: Path, src_root: Path, base: str) -> int:
     return n
 
 
+def read_template() -> str:
+    """template.html with each include line replaced by that asset file, so the page stays one file."""
+    html = TEMPLATE.read_text(encoding="utf8")
+    return INCLUDE.sub(lambda m: (TEMPLATE.parent / m[1]).read_text(encoding="utf8"), html)
+
+
 def write_page(out: Path, data: dict) -> None:
     blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
-    html = TEMPLATE.read_text(encoding="utf8")
+    html = read_template()
     if PLACEHOLDER not in html:
         sys.exit("template placeholder missing")
     html = html.replace(PLACEHOLDER, blob).replace("__VISUAL_TITLE__", escape(data.get("title", "Visual")))

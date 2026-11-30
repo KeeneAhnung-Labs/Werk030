@@ -8,6 +8,8 @@ No directory, lockfile, or plugin cache is evidence of an available skill.
 """
 from __future__ import annotations
 import argparse
+import functools
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -178,77 +180,20 @@ def readable(path):
         return None
 
 
-def codex_disabled(config_path, root, home):
-    """Read only native skill activation records, without a Python 3.11 TOML dependency.
+@functools.lru_cache(maxsize=None)
+def _codex_part():
+    # Loaded on first use: claude-host callers (and copies made without the sibling) never need it.
+    sys.dont_write_bytecode = True  # no __pycache__ beside the installed copies
+    spec = importlib.util.spec_from_file_location('factory_skills_ready_codex',
+                                                  Path(__file__).with_name('factory-skills-ready-codex.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
-    Accept the documented [[skills.config]] path/enabled form, including literal
-    strings and comments. Unsupported skill config fails closed for an explicit
-    authoritative catalog; unrelated model/provider settings are never returned.
-    """
-    if not config_path.exists():
-        return set(), False
-    records, current, section = [], None, ''
-    def uncomment(line):
-        quote, escaped = None, False
-        for index, char in enumerate(line):
-            if quote == '"' and escaped:
-                escaped = False
-                continue
-            if quote == '"' and char == '\\':
-                escaped = True
-            elif quote and char == quote:
-                quote = None
-            elif not quote and char in ('"', "'"):
-                quote = char
-            elif not quote and char == '#':
-                return line[:index].strip()
-        return line.strip()
-    for raw in config_path.read_text().splitlines():
-        line = uncomment(raw)
-        if not line:
-            continue
-        if line.startswith('['):
-            current = None
-            if line == '[[skills.config]]':
-                current = {}; records.append(current); section = 'skills.config'
-            else:
-                section = line.strip('[]').strip().replace(chr(34), '').replace(chr(39), '')
-                if 'skills' in section and 'config' in section:
-                    raise ValueError('unsupported Codex skills configuration; supply an authoritative --catalog')
-            continue
-        if current is not None:
-            match = re.fullmatch(r'(path|enabled)\s*=\s*(.+)', line)
-            if not match or match[1] in current:
-                raise ValueError('unsupported Codex skill record; supply an authoritative --catalog')
-            key, value = match.groups()
-            if key == 'enabled':
-                if value not in ('true', 'false'):
-                    raise ValueError('invalid Codex skill enabled value')
-                current[key] = value == 'true'
-            else:
-                try:
-                    if re.fullmatch(r"'[^']*'", value):
-                        value = value[1:-1]
-                    else:
-                        value = json.loads(value)
-                except ValueError:
-                    raise ValueError('unsupported Codex skill path string; supply an authoritative --catalog')
-                if not isinstance(value, str):
-                    raise ValueError('Codex skill path must be a string')
-                if value.startswith('~/'):
-                    value = str(home / value[2:])
-                if not Path(value).is_absolute():
-                    raise ValueError('Codex skill path must be absolute')
-                current[key] = str(Path(value).resolve())
-        elif (section == 'skills' and re.match(r'''(?:config|["']config["'])\s*(?:=|\.)''', line)) or re.match(r'''(?:skills|["']skills["'])\s*\.\s*(?:config|["']config["'])\s*(?:=|\.)''', line) or (not section and re.match(r'''(?:skills|["']skills["'])\s*=''', line)):
-            raise ValueError('unsupported Codex inline skills configuration; supply an authoritative --catalog')
-    disabled = set()
-    for record in records:
-        if 'path' not in record:
-            raise ValueError('Codex skill record needs path')
-        if record.get('enabled', True) is False:
-            disabled.add(record['path'])
-    return disabled, bool(records)
+
+def codex_disabled(config_path, root, home):
+    """Disabled skill paths and whether any record exists; see factory-skills-ready-codex.py."""
+    return _codex_part().codex_disabled(config_path, root, home)
 
 
 class Inventory:

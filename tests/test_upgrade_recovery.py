@@ -163,7 +163,8 @@ class UpgradeRecoveryTests(unittest.TestCase):
         self.assertFalse(self.mutations())
 
     def test_unwritable_recovery_record_cannot_change_github(self):
-        with patch.object(setup, 'durable_json', side_effect=OSError('disk full')):
+        # The board half lives in factory-setup-board.py; patch it where board_migrate looks it up.
+        with patch.object(setup.board, 'durable_json', side_effect=OSError('disk full')):
             code, result = self.invoke()
         self.assertEqual(code, 2, result)
         self.assertFalse(self.mutations())
