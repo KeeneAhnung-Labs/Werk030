@@ -39,7 +39,7 @@ and proposes FADRs where a decision follows. Output: `docs/research/<topic>.md`,
 
 ### Security and governance (brief §23 phase D)
 
-- [ ] **SEC-01**: A threat model (`docs/11-THREAT-MODEL.md`) draws the trust boundaries between console, workers, crews, lanes, the GitHub App and agent runs, and maps every threat to an existing control, an M2 fix, or an accepted risk with an owner
+- [ ] **SEC-01**: A threat model (`docs/12-THREAT-MODEL.md`) draws the trust boundaries between console, workers, crews, lanes, the GitHub App and agent runs, and maps every threat to an existing control, an M2 fix, or an accepted risk with an owner
 - [ ] **SEC-02**: The agent permission model states what each agent role (BRD §4.2) may do and where that is enforced (FBR-54, FRN-08), and specifies the M2 fixes: owner check on agent edits, tenant-scope audit of every route
 - [ ] **SEC-03**: The execution isolation and credential strategy is decided for M2 and M3: what runs where, which credentials an agent run can reach (GitHub App tokens, model access, secrets), and how the owner stops everything in one action (FBR-44)
 - [ ] **SEC-04**: The audit and evidence strategy specifies how the activity log becomes append-only in the database (FNFR-38), how evidence links to each action (FBR-52), and how worker→crews signing becomes canonical (FNFR-34)
@@ -47,7 +47,7 @@ and proposes FADRs where a decision follows. Output: `docs/research/<topic>.md`,
 
 ### Implementation strategy (brief §23 phase E)
 
-- [ ] **IMPL-01**: A gap analysis (`docs/12-GAP-ANALYSIS.md`) lists every AGENTS.md hard rule and every MVP FBR with its status in code — works, partial or missing — and the evidence (file:line or test)
+- [ ] **IMPL-01**: A gap analysis (`docs/13-GAP-ANALYSIS.md`) lists every AGENTS.md hard rule and every MVP FBR with its status in code — works, partial or missing — and the evidence (file:line or test)
 - [ ] **IMPL-02**: The testing and CI strategy is written: which suites run where, how Playwright specs stay out of `bun test`, how crews gets real tests, and the GitHub Actions design M2 builds
 - [ ] **IMPL-03**: A fresh clone reaches a running console, workers and crews by following the docs alone (docker compose, ZITADEL init, migrations), and every step that failed is fixed in the docs or listed as M2 work
 - [ ] **IMPL-04**: The M2 scope is ready for `/gsd-new-milestone`: its requirements carry IDs in `docs/` and acceptance criteria, and it includes the end-to-end flow, CI and the four security fixes
@@ -91,15 +91,40 @@ Tracked here so they aren't lost; each gets IDs in `docs/` during M1 (IMPL-04) o
 
 ## Traceability
 
-Filled in by the roadmap.
+Which phase covers which requirement. Phases are in `.planning/ROADMAP.md`.
 
 | Requirement | Phase | Status |
 |---|---|---|
+| PROD-01 | Phase 1 | Pending |
+| PROD-02 | Phase 1 | Pending |
+| PROD-03 | Phase 1 | Pending |
+| RSCH-01 | Phase 3 | Pending |
+| RSCH-02 | Phase 3 | Pending |
+| RSCH-03 | Phase 3 | Pending |
+| RSCH-04 | Phase 3 | Pending |
+| RSCH-05 | Phase 3 | Pending |
+| RSCH-06 | Phase 3 | Pending |
+| ARCH-01 | Phase 2 | Pending |
+| ARCH-02 | Phase 2 | Pending |
+| ARCH-03 | Phase 2 | Pending |
+| ARCH-04 | Phase 2 | Pending |
+| ARCH-05 | Phase 4 | Pending |
+| SEC-01 | Phase 4 | Pending |
+| SEC-02 | Phase 4 | Pending |
+| SEC-03 | Phase 4 | Pending |
+| SEC-04 | Phase 4 | Pending |
+| SEC-05 | Phase 4 | Pending |
+| IMPL-01 | Phase 2 | Pending |
+| IMPL-02 | Phase 5 | Pending |
+| IMPL-03 | Phase 5 | Pending |
+| IMPL-04 | Phase 5 | Pending |
+| DOCS-01 | Phase 5 | Pending |
 
 **Coverage:**
 - v1 requirements: 24 total
-- Mapped to phases: 0 (roadmap pending)
+- Mapped to phases: 24 (Phase 1: 3, Phase 2: 5, Phase 3: 6, Phase 4: 6, Phase 5: 4)
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-01*
-*Last updated: 2026-12-01 after initialization*
+*Last updated: 2026-12-01 after roadmap creation*
