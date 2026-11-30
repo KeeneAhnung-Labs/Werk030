@@ -47,7 +47,7 @@ pub fn run(args: Vec<String>) -> i32 {
     let settings_path = target.join(".claude").join("settings.json");
     let repo_name = target.file_name().and_then(|n| n.to_str()).unwrap_or("unknown");
 
-    println!("SoulTech Factory adoption for: {}", target_str);
+    println!("Factory adoption for: {}", target_str);
     println!("  Factory root:  {}", factory_root.display());
     println!("  Multi-host pattern: .agents/ shared tree");
     println!();
@@ -237,7 +237,7 @@ pub fn run(args: Vec<String>) -> i32 {
         println!("  ⚠ Create skills/{}/SKILL.md in the factory for repo-specific rules", repo_name);
     }
     println!("  ⚠ Run: scripts/factory-org-bootstrap.sh {} \"<Display Name>\"", repo_name);
-    println!("  ⚠ Provide GitHub App installation ID to CTO for auto-PR capability");
+    println!("  ⚠ Give the factory owner the GitHub App installation ID to enable auto-PRs");
 
     0
 }

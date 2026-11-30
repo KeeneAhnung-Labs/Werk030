@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# factory-labels.sh — create SoulTech factory labels on a repo.
+# factory-labels.sh — create factory labels on a repo.
 # Usage: factory-labels.sh --repo owner/name [--dry-run]
 set -euo pipefail
 

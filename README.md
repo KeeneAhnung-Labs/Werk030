@@ -9,7 +9,7 @@ matters, and an audit record.
 
 ## Status
 
-Werk030 is early (`0.1.0`). It was one company's internal factory and is being made
+Werk030 is early. It was one company's internal factory and is being made
 company-neutral (`docs/RENAME-PLAN.md`).
 
 **Works today:**

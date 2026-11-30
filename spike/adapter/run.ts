@@ -51,7 +51,7 @@ try {
   // Adjust field names if the package uses different names.
   const usage = { inputTokens: 0, outputTokens: 0, cost: 0 };
   const ctx = {
-    task: "Create a file hello.ts that exports: export function hello() { return 'Hello, SoulTech!'; }",
+    task: "Create a file hello.ts that exports: export function hello() { return 'Hello, factory!'; }",
     workdir,
     model: "claude-haiku-4-5-20251001",
     onUsage: (tokens: { input?: number; output?: number; cost?: number }) => {

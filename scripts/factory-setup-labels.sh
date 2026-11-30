@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# factory-setup-labels.sh — create SoulTech Factory labels on a GitHub repo
+# factory-setup-labels.sh — create factory labels on a GitHub repo
 # Usage: scripts/factory-setup-labels.sh <owner/repo>
 set -euo pipefail
 

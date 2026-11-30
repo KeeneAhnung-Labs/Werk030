@@ -3,7 +3,7 @@ id: 2026-11-30-rename-plan
 type: plan
 title: "Rename plan: SoulTech Factory → Werk030 (generic repo)"
 created: 2026-11-30
-status: proposed — nothing renamed yet
+status: done 30 Nov 2026 — steps 0–6 committed; open items in §8
 ---
 
 # Rename plan: SoulTech Factory → Werk030
@@ -209,8 +209,26 @@ Each step is one commit. Run the checks before and after each one.
    yet (crew dispatch is still a stub, §8.1.6).
 5. **Docs.**
    - Apply §5, and run the ID check from `CLAUDE.md` (it must print nothing).
+
+   **Done 30 Nov 2026** by two agents in separate worktrees, then merged.
+   - **README, CLAUDE.md, AGENTS.md:** rewritten. The Ruflo section in CLAUDE.md is deleted.
+   - **BRD, NFR and delivery plan:** made generic. Withdrawn: FNFR-20, FNFR-73. Revised, keeping
+     their IDs: FRN-03, FNFR-44, FNFR-75, FNFR-80, FNFR-94, FBR-10, FBR-11, FBR-22, FBR-23,
+     FBR-30, FBR-33, FADR-08.
+   - **New files:** `docs/templates/ADOPTER-CONTEXT.md` (adopters keep their copy at
+     `docs/ADOPTER-CONTEXT.md`, which `factory-rules` loads) and `NOTICE`.
+   - **Archived to `archive/docs/`:** 04, 07 and the second adoption guide, merged into 09.
+   - **Ops docs, skills, evals and config comments:** company-neutral.
+   - **Checks:**
+     - ID check prints nothing.
+     - `cargo test` 67/67; safety suite 56/57 (only `test-release`).
+     - Console 37 pass (the 3 Playwright files as before); crews ruff 7 (baseline).
+
+   `VERSION` is still `3.3.0`: R6 is open (see §8.3.5).
 6. **Final scan.**
    - §7 returns zero hits outside the allowlist.
+
+   **Done 30 Nov 2026.** The only hits left are on the allowlist in §7.
 
 **Adopted product repos break when this lands.** They have symlinks to `soultech-*` skills and
 `stf hook …` in `.claude/settings.json`. After step 3, run `factory update` in each adopted repo.
@@ -219,13 +237,24 @@ A dev database named `soultech_factory` must be recreated (`docker compose down 
 
 ## 7 · Done when
 
-- This scan prints only allowlisted hits (`LICENSE`, `NOTICE`, `docs/RENAME-PLAN.md` itself):
+- This scan prints only allowlisted hits:
 
 ```bash
 grep -rIniE 'soul[ -_]?tech|buy[ -_]?bolivia|\bbolivia|\btat[uú]\b|es-419|minga|hetzner|bridge-latam|discover-stc|super[-_]?board|SUPER_BOARD_|\bstf\b|~/Consulting|RootPassword1|40143[0-9]{10}' . \
-  --exclude-dir={node_modules,.nuxt,.output,target,__pycache__,test-results,.git} \
-  --exclude={'*.lock',.env,LICENSE,NOTICE,RENAME-PLAN.md}
+  --exclude-dir={node_modules,.nuxt,.output,target,__pycache__,test-results,.git,archive,worktrees} \
+  --exclude={'*.lock',.env,RENAME-PLAN.md}
 ```
+
+  Allowlist (30 Nov 2026):
+  - **Upstream credit:** `super-board` in `NOTICE`, `README.md` and three history lines in
+    `docs/03-DELIVERY-PLAN.md`.
+  - **Old names on purpose:** `factory-cli/src/cmd/legacy.rs` and
+    `tests/test-factory-update-migrate.sh` match old names, because that's what migrating means.
+  - **`es-419` as a locale value:** the settings option, one eval case, the copy-review example and
+    the adopter template.
+  - **The dev-only ZITADEL bootstrap password:** in `docker/dev/zitadel.yaml` (mounted by compose)
+    and `docker/dev/zitadel-steps.yaml`.
+  - **`archive/`:** skipped entirely, kept until deleted.
 
 - The same checks as step 0 pass, with no new failures.
 - A fresh `docker compose up`, migrate, org bootstrap and `factory adopt` into an empty scratch repo all work.
@@ -278,3 +307,14 @@ risk. They are reported from reading the code; none was confirmed by running it.
    `package.json` and the worker always falls back to `claude -p`. Decide this in discovery (the
    agent-adapter contract), then remove the spike.
 4. No CI (`.github/` absent). The checks in §6 should run in CI once the repo is on a forge.
+5. **`VERSION` reset (R6) is open.** Setting the root `VERSION` to `0.1.0` breaks
+   `tests/test-install.sh` and `tests/test-setup.sh`, because the installer compares it with
+   `skills/factory-board/VERSION` (`3.3.0`). Changing both may make existing installs see a
+   downgrade. Owner decision needed.
+6. Four skill links point to `docs/factory-board/README.md` and `routing.md`, upstream docs that
+   were never imported (already broken at baseline as `docs/super-board/…`):
+   `skills/factory-board/{README,SKILL}.md`, `skills/factory-collect/{README,SKILL}.md`.
+7. Over 500 lines and not split: `skills/factory-board/references/run.md` (822) and
+   `skills/visual/scripts/visual.py` (905).
+8. Not verified: a fresh ZITADEL init with the renamed dev instance, and
+   `factory-run-trigger.sh` reaching the crews end to end.
