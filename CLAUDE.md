@@ -37,6 +37,10 @@ cd docs && comm -13 <(grep -hoE '^\| (FBR|FNFR|FRN|FADR)-[0-9]+' *.md | sed 's/^
 
 It prints nothing when every ID resolves.
 
+**GSD planning** lives in `.planning/` (`PROJECT.md`, `REQUIREMENTS.md`, `ROADMAP.md`, `STATE.md`,
+the codebase map). It plans; `docs/` decides. Every planning item cites the `docs/` IDs, and a new
+requirement or decision gets its ID in `docs/` first. Run `/gsd-progress` to see where it stands.
+
 ## Architecture (docs/03-DELIVERY-PLAN.md §3)
 
 A modular monolith in this one repo:
