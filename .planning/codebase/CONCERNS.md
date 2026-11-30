@@ -68,7 +68,7 @@ Sections 1–6 verify gaps already listed in `docs/RENAME-PLAN.md` §8 and `docs
 **HMAC canonical JSON mismatch between workers and crews (High, RENAME-PLAN §8.1.5, FNFR-34):**
 - Files: `console/workers/adapter.ts:39`, `crews/auth.py:8-9`
 - Risk: Python `json.dumps` escapes non-ASCII (`ensure_ascii=True`); TS doesn't. Any accented text fails verification.
-- Also: `JSON.stringify(obj, keysArray)` uses the key array as an allow-list at **every** depth — nested keys not in the top-level list are silently dropped from the signed string, and nested keys are not sorted. Python sorts all depths. Any nested task payload will fail verification (new detail, see §7).
+- Also: `JSON.stringify(obj, keysArray)` uses the key array as an allow-list at **every** depth — nested keys not in the top-level list are silently dropped from the signed string, and nested keys are not sorted. Python sorts all depths. Any nested task payload will fail verification (new detail, see §7). Latent today: the payload built at `adapter.ts:38` is flat (`description`, `run_id`), so it breaks only once a nested field is added.
 - Fix: One canonicalizer spec with shared test vectors in both languages (`ensure_ascii=False`, recursive key sort).
 
 **No replay store and unsigned subject (High, RENAME-PLAN §8.1.5):**
