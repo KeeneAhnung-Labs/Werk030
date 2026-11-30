@@ -224,7 +224,7 @@ Each step is one commit. Run the checks before and after each one.
      - `cargo test` 67/67; safety suite 56/57 (only `test-release`).
      - Console 37 pass (the 3 Playwright files as before); crews ruff 7 (baseline).
 
-   `VERSION` is still `3.3.0`: R6 is open (see §8.3.5).
+   `VERSION` reset to `0.1.0` afterwards (see §8.3.5).
 6. **Final scan.**
    - §7 returns zero hits outside the allowlist.
 
@@ -307,10 +307,12 @@ risk. They are reported from reading the code; none was confirmed by running it.
    `package.json` and the worker always falls back to `claude -p`. Decide this in discovery (the
    agent-adapter contract), then remove the spike.
 4. No CI (`.github/` absent). The checks in §6 should run in CI once the repo is on a forge.
-5. **`VERSION` reset (R6) is open.** Setting the root `VERSION` to `0.1.0` breaks
-   `tests/test-install.sh` and `tests/test-setup.sh`, because the installer compares it with
-   `skills/factory-board/VERSION` (`3.3.0`). Changing both may make existing installs see a
-   downgrade. Owner decision needed.
+5. **`VERSION` reset (R6): done 30 Nov 2026.** Both `VERSION` and `skills/factory-board/VERSION`
+   are `0.1.0`.
+   - `install.sh` already treated any different version as an upgrade.
+   - `scripts/factory-setup.py` compared by order, so it would have skipped the upgrade steps for
+     existing `3.3.0` installs. It now uses the same "different = upgrade" rule.
+   - `test-install.sh`, `test-setup.sh` and the safety suite pass (except `test-release`).
 6. Four skill links point to `docs/factory-board/README.md` and `routing.md`, upstream docs that
    were never imported (already broken at baseline as `docs/super-board/…`):
    `skills/factory-board/{README,SKILL}.md`, `skills/factory-collect/{README,SKILL}.md`.

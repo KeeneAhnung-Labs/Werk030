@@ -129,13 +129,6 @@ def os_family():
     return "apt"
 
 
-def vtuple(v):
-    try:
-        return tuple(int(x) for x in re.findall(r"\d+", v or "")[:3]) or (0,)
-    except ValueError:
-        return (0,)
-
-
 def read(path, default=""):
     try:
         with open(path) as f:
@@ -331,9 +324,12 @@ def check(root, pack, host="claude", home=None, catalog=None):
                 configs[os.path.relpath(p, root)] = ch
     older = bool(upgrade_rec.get("from")) or bool(old_dirs) or any(
         "variant" in " ".join(ch) or "Skipped" in " ".join(ch) or "collect:" in " ".join(ch) for ch in configs.values())
-    if have_v and pack_version and vtuple(have_v) < vtuple(pack_version):
+    # Any version other than the pack's needs the upgrade steps (same rule as install.sh): the
+    # Werk030 rename reset 3.3.0 to 0.1.0, so "lower" no longer means "older".
+    stale = bool(have_v and pack_version and have_v != pack_version)
+    if stale:
         older = True
-    from_v = upgrade_rec.get("from") or (have_v if have_v and pack_version and vtuple(have_v) < vtuple(pack_version) else None)
+    from_v = upgrade_rec.get("from") or (have_v if stale else None)
     fam = os_family()
     needs = []
     for t in ("git", "gh", "jq", "node"):
