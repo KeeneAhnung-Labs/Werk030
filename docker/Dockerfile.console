@@ -1,0 +1,42 @@
+# Build context: ./console
+# docker build -f docker/Dockerfile.console -t soultech-factory-console ./console
+
+ARG BUN_VERSION=1.2
+
+# ── 1. Install dependencies ───────────────────────────────────────────────────
+FROM oven/bun:${BUN_VERSION} AS deps
+WORKDIR /app
+COPY package.json bun.lockb* ./
+RUN bun install --frozen-lockfile
+
+# ── 2. Build Nuxt app ─────────────────────────────────────────────────────────
+FROM oven/bun:${BUN_VERSION} AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+# Bun preset: Nitro outputs a Bun-compatible server (no Node.js needed in runner)
+ENV NITRO_PRESET=bun
+RUN bun run build
+
+# ── 3. Production runner ──────────────────────────────────────────────────────
+FROM oven/bun:${BUN_VERSION}-slim AS runner
+LABEL org.opencontainers.image.title="SoulTech Factory — Console" \
+      org.opencontainers.image.vendor="SoulTech UG" \
+      org.opencontainers.image.source="https://github.com/soultech-os/soultech-factory"
+
+WORKDIR /app
+ENV NODE_ENV=production PORT=3000
+
+# Non-root user (Debian-based slim image)
+RUN groupadd --system --gid 1001 app \
+ && useradd  --system --uid 1001 --gid app app
+
+COPY --from=builder --chown=app:app /app/.output ./.output
+
+USER app
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+  CMD bun -e "fetch('http://localhost:3000/api/health').then(r=>r.ok?process.exit(0):process.exit(1)).catch(()=>process.exit(1))"
+
+CMD ["bun", ".output/server/index.mjs"]

@@ -1,0 +1,134 @@
+# Production compose — uses pre-built images, no build step.
+# Run with: docker compose -f docker-compose.prod.yml up -d
+#
+# Build images first (CI or manual):
+#   docker build -f docker/Dockerfile.console -t soultech-factory-console:$VERSION ./console
+#   docker build -f docker/Dockerfile.workers -t soultech-factory-workers:$VERSION ./console
+#   docker build -f docker/Dockerfile.crews   -t soultech-factory-crews:$VERSION   ./crews
+#
+# Requires: console/.env.prod and crews/.env.prod (never commit these files)
+# VERSION env var selects the image tag (default: latest)
+#
+# ZITADEL: runs as a separate service on the VPS (Minga-managed, not in this compose).
+# Set ZITADEL_ISSUER, ZITADEL_CLIENT_ID, ZITADEL_CLIENT_SECRET in console/.env.prod.
+#
+# Infisical (optional, profile-gated):
+#   docker compose -f docker-compose.prod.yml --profile infisical up -d
+#   This runs the Infisical agent that pulls secrets from the prod project into env files.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_DB: ${POSTGRES_DB:-soultech_factory}
+    volumes:
+      - postgres_prod:/var/lib/postgresql/data
+    # No external port — Postgres is only accessible to other containers
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  nats:
+    image: nats:2-alpine
+    restart: always
+    # No external ports — only accessible to console and workers
+    command: ["--http_port", "8222"]
+
+  console:
+    image: soultech-factory-console:${VERSION:-latest}
+    restart: always
+    ports:
+      - "3000:3000"
+    env_file: ./console/.env.prod
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-soultech_factory}
+      NATS_URL: nats://nats:4222
+      NODE_ENV: production
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+        reservations:
+          memory: 128m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  workers:
+    image: soultech-factory-workers:${VERSION:-latest}
+    restart: always
+    env_file: ./console/.env.prod
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-soultech_factory}
+      NATS_URL: nats://nats:4222
+      NODE_ENV: production
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+        reservations:
+          memory: 64m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  crews:
+    image: soultech-factory-crews:${VERSION:-latest}
+    restart: always
+    env_file: ./crews/.env.prod
+    environment:
+      NATS_URL: nats://nats:4222
+      PYTHONUNBUFFERED: "1"
+    depends_on:
+      nats:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+        reservations:
+          memory: 128m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # ── Infisical secrets agent (profile-gated) ─────────────────────────────────
+  infisical-agent:
+    image: infisical/cli:latest
+    container_name: soultech_factory_infisical_agent_prod
+    profiles: [infisical]
+    restart: always
+    command: agent --config /etc/infisical/agent.yaml
+    volumes:
+      - ./infisical/agent.prod.yaml:/etc/infisical/agent.yaml:ro
+      - infisical_prod_secrets:/opt/secrets
+    environment:
+      INFISICAL_TOKEN: ${INFISICAL_TOKEN:?required when using infisical profile}
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
+
+volumes:
+  postgres_prod:
+  infisical_prod_secrets:

@@ -1,0 +1,107 @@
+# Factory definition file. One per product repo, reviewed like code.
+# Commit it at the repo root as factory.yaml.
+# Nothing enforces this file yet — Phase 4.4 wires it into CI.
+
+version: 1
+product: <name>                    # e.g. tatu, soultech-marketplace
+company: SoulTech UG
+maturity: demo                     # demo | pilot | live
+
+owners:
+  business: <role>                 # e.g. commercial lead, CEO
+  auditor: <role>                  # e.g. CTO, engineer
+  backup_reviewer: null            # named when auditor is away
+
+queue:
+  source: github_issues
+  max_in_progress: 2
+
+stages:
+  - triage
+  - plan
+  - build
+  - verify
+  - review
+  - release
+  - observe
+  - done
+
+gates:
+  plan:
+    approver: business
+    when: "new feature, money, personal data or a customer promise"
+  review:
+    approver: auditor_or_backup
+    when: "any red lane change"
+    author_may_approve: false
+  release:
+    approver: business
+    requires:
+      - tested_commit
+      - backup_verified
+      - rollback_documented
+
+# Glob patterns that classify a change as Red lane
+risk_paths:
+  - "db/**"
+  - "**/migrations/**"
+  - "**/auth/**"
+  - "**/payments/**"
+  - "deploy/**"
+  - ".github/workflows/**"
+  - "docker-compose.prod.yml"
+  - "infisical/**"
+
+checks:
+  - guards          # bash tests/run-safety.sh
+  - types           # bun run typecheck / cargo check
+  - unit            # bun test tests / cargo test
+  - secrets         # gitleaks
+  - e2e             # playwright test (when available)
+
+verification:
+  actors: user-testing
+  devices:
+    - phone
+    - desktop
+  environment: staging
+
+agents:
+  builder:
+    secrets: []
+    network:
+      - package-registry
+      - github
+    may_merge: false
+  reviewer:
+    secrets: []
+    network:
+      - github
+    may_merge: false
+    different_model: true
+  release:
+    secrets:
+      - via_ci_environment
+    may_deploy:
+      - staging
+
+limits:
+  attempts_before_escalation: 2
+  cost_cap_per_item_usd: null      # set a number to enforce (e.g. 5.00)
+
+scoring:
+  sample: 0.25                     # fraction of agent runs to score manually
+  labels:
+    - task_met
+    - rules_followed
+    - evidence_real
+    - scope_kept
+    - simple_enough
+
+emergency:
+  override_by: business
+  record: required
+  review_within_hours: 48
+
+technology:
+  register: docs/08-TECHNOLOGY-REGISTER.md

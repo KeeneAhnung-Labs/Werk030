@@ -1,0 +1,13 @@
+# docker/dev/zitadel-steps.yaml — ZITADEL v2 instance setup steps.
+# Passed via --steps to start-from-init. DEV ONLY.
+Org:
+  Name: SoulTech
+  Human:
+    FirstName: Factory
+    LastName: Admin
+    UserName: factory-admin
+    Password: "RootPassword1!"
+    PasswordChangeRequired: false
+    Email:
+      Address: admin@soultech.dev
+      Verified: true

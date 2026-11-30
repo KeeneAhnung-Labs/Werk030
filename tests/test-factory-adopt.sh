@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Tests stf factory-adopt against a fresh target repo directory.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+FACTORY_ROOT="$(pwd)"
+STF="$FACTORY_ROOT/stf/target/debug/stf"
+
+fail() { echo "FAIL: $1" >&2; exit 1; }
+pass() { echo "ok  — $1"; }
+
+# Build stf if needed
+if [ ! -f "$STF" ]; then
+  echo "Building stf..."
+  (cd stf && cargo build -q) || fail "cargo build failed"
+fi
+
+EXPECTED_SKILLS="$(ls skills/ | grep -v families.json)"
+HOOK_EVENTS="PreToolUse PostToolUse"
+
+# 1 — fresh empty dir: skills symlinked, settings.json created with hooks
+T=$(mktemp -d)
+SOULTECH_FACTORY_DIR="$FACTORY_ROOT" "$STF" factory-adopt "$T" >/dev/null 2>&1 \
+  || fail "factory-adopt exited non-zero on fresh dir"
+
+for s in $EXPECTED_SKILLS; do
+  [ -L "$T/.claude/skills/$s" ] || fail "fresh: $s not symlinked"
+  [ -e "$T/.claude/skills/$s" ] || fail "fresh: $s symlink is broken"
+done
+pass "fresh: all $(echo "$EXPECTED_SKILLS" | wc -w | tr -d ' ') skills symlinked"
+
+for ev in $HOOK_EVENTS; do
+  python3 -c "
+import json, sys
+d = json.load(open('$T/.claude/settings.json'))
+hooks = d.get('hooks', {})
+assert '$ev' in hooks, 'missing $ev'
+" || fail "fresh: hook event $ev missing from settings.json"
+done
+pass "fresh: hook events present in settings.json"
+
+# 2 — idempotent: running again adds no duplicate hooks
+SOULTECH_FACTORY_DIR="$FACTORY_ROOT" "$STF" factory-adopt "$T" >/dev/null 2>&1 \
+  || fail "second run exited non-zero"
+
+HOOK_COUNT=$(python3 -c "
+import json
+d = json.load(open('$T/.claude/settings.json'))
+count = sum(len(e.get('hooks',[])) for ev in d.get('hooks',{}).values() for e in ev)
+print(count)
+")
+EXPECTED_COUNT=$(python3 -c "
+import json
+d = json.load(open('$FACTORY_ROOT/hooks/settings-lean-snippet.json'))
+count = sum(len(e.get('hooks',[])) for ev in d.get('hooks',{}).values() for e in ev)
+print(count)
+")
+[ "$HOOK_COUNT" -eq "$EXPECTED_COUNT" ] \
+  || fail "idempotent: hook count $HOOK_COUNT != expected $EXPECTED_COUNT (duplicate hooks added?)"
+pass "idempotent: second run does not duplicate hooks"
+
+# 3 — dry-run: no files created
+T2=$(mktemp -d)
+SOULTECH_FACTORY_DIR="$FACTORY_ROOT" "$STF" factory-adopt "$T2" --dry-run >/dev/null 2>&1 \
+  || fail "dry-run exited non-zero"
+[ ! -d "$T2/.claude" ] || fail "dry-run: .claude dir was created (should not be)"
+pass "dry-run: no files written"
+
+# 4 — target doesn't exist: exits non-zero
+SOULTECH_FACTORY_DIR="$FACTORY_ROOT" "$STF" factory-adopt /nonexistent/path 2>/dev/null \
+  && fail "non-existent target: should exit non-zero" || true
+pass "non-existent target: exits non-zero"
+
+# 5 — auto-detect factory root from binary path (no env var)
+T3=$(mktemp -d)
+"$STF" factory-adopt "$T3" >/dev/null 2>&1 \
+  || fail "auto-detect: factory-adopt failed without SOULTECH_FACTORY_DIR"
+[ -L "$T3/.claude/skills/soultech-spec" ] || fail "auto-detect: soultech-spec not linked"
+pass "auto-detect: factory root resolved from binary path"
+
+rm -rf "$T" "$T2" "$T3"
+echo ""
+echo "test-factory-adopt.sh: all tests passed"

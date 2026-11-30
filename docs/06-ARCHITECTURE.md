@@ -1,0 +1,343 @@
+---
+id: 2026-11-27-architecture-reference
+type: reference
+title: "SoulTech Factory — Architecture reference"
+created: 2026-11-27
+status: current
+---
+
+# SoulTech Factory — Architecture reference
+
+Practical guide to the stack, conventions, and patterns used in this repo.
+For the rationale and ADRs see `03-DELIVERY-PLAN.md §4`. For roles and rules see `04-SOULTECH-CONTEXT.md`.
+
+## 1 · System map
+
+```
+Browser (English UI)
+  ↕ HTTPS
+console/ server  Nuxt 4 / Nitro BFF — API routes, auth, webhooks          :3000
+  ↕ Drizzle / Postgres                 ↕ NATS subjects
+console/ workers  Bun process — queue, runs, routines, budgets, metrics
+crews/            FastAPI + crewAI — spec, launch, marketing, SEO crews    :8001
+  ↕ Anthropic API
+Agent runs        @paperclipai/adapter-claude-local — code work, isolated worktrees
+stf               Rust binary — merge-gate guard hooks, board scripts
+```
+
+Three long-running processes (console server, workers, crews) plus on-demand agent runs.
+They share one Postgres database and one NATS server. ZITADEL handles human auth at :8080.
+
+---
+
+## 2 · Stack
+
+### console/ — Nuxt 4 + Bun
+
+| Concern | Library / tool |
+|---|---|
+| Framework | Nuxt 4 (`future.compatibilityVersion: 4`) |
+| Runtime | Bun 1.2+ (Nuxt 4 requires `util.parseEnv` from Node 22 / Bun 1.2) |
+| BFF / API | Nitro (built into Nuxt) |
+| ORM | Drizzle ORM (`drizzle-orm` + `drizzle-kit`) |
+| DB driver | `postgres` (pure-JS, no libpq) |
+| Auth | `openid-client` v5 — PKCE flow with ZITADEL |
+| UI components | `@nuxt/ui` v3 (Reka UI / Radix Vue) |
+| Icons | `lucide-vue-next` |
+| Class utilities | `clsx` + `tailwind-merge` |
+| NATS | `nuxt-nats` module + `@nats-io/transport-node` |
+| Validation | `zod` |
+| Email | `nodemailer` |
+| Tests | `bun test` (unit) + `testcontainers` (integration) + `@playwright/test` (e2e) |
+
+### crews/ — FastAPI + Python
+
+| Concern | Library / tool |
+|---|---|
+| Framework | FastAPI + uvicorn |
+| Agent framework | crewAI |
+| Package manager | `uv` |
+| NATS | `nats-py` |
+| Env | `python-dotenv` |
+
+### stf/ — Rust
+
+| Concern | Detail |
+|---|---|
+| CLI | `clap` |
+| Serialisation | `serde` / `serde_json` |
+| Error handling | `anyhow` |
+| Text matching | `regex`, `globset` |
+| External calls | shells out to `gh` and `git` — no GitHub SDK, no tokio |
+
+---
+
+## 3 · Console conventions
+
+### Directory layout
+
+```
+console/
+  server/
+    api/            Nitro route handlers (file-based routing)
+    db/
+      index.ts      exports useDb()
+      schema.ts     all Drizzle tables + inferred types
+    middleware/
+      auth.ts       session guard — sets event.context.session
+    utils/
+      rbac.ts       requireOrgMember(event, orgId, role?)
+      email.ts      sendEmail(to, subject, html)
+      github-token.ts  getInstallationToken(installationId)
+    routes/
+      _ws/runs.ts   WebSocket handler (nuxt-nats, Bun native WS)
+  workers/          Bun process — imported by workers/index.ts
+  app/
+    pages/          Vue pages (file-based routing)
+    components/     Vue components
+```
+
+### API route pattern
+
+Every route handler follows this shape:
+
+```ts
+export default defineEventHandler(async (event) => {
+  const session = event.context.session
+  if (!session) throw createError({ status: 401 })
+  try {
+    const db = useDb()
+    // ... logic ...
+    return result
+  } catch (err: unknown) {
+    if ((err as { status?: number }).status) throw err  // re-throw HTTP errors
+    return { _degraded: true }                          // FNFR-04: never return null on 5xx
+  }
+})
+```
+
+Rules:
+- File name encodes method: `index.get.ts`, `index.post.ts`, `[id].patch.ts`, `[id].delete.ts`
+- Org-scoped routes live under `api/orgs/[slug]/…`
+- Resolve the org by slug first; return 404 if not found
+- Call `requireOrgMember(event, org.id)` before writing any org-scoped resource
+- Never pass the user JWT downstream — use HMAC-signed service calls (see §6)
+
+### Database conventions
+
+All tables are defined in `server/db/schema.ts` — one file, no splitting.
+
+```ts
+// All tables use uuid primary keys with defaultRandom()
+export const things = pgTable('things', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  orgId: uuid('org_id').notNull().references(() => orgs.id),
+  // ...
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+// Always export inferred types
+export type Thing = typeof things.$inferSelect
+```
+
+Rules:
+- Column names: `snake_case` in Postgres, `camelCase` in TS (Drizzle maps automatically)
+- Every table has `orgId` (tenant isolation) and `createdAt`
+- Mutable tables add `updatedAt`; the `activity` table is append-only (FNFR-38)
+- Unique constraints declared in the table's second argument (`(t) => [unique().on(...)]`)
+- Enums as `text(..., { enum: [...] })` — no Postgres enum type (easier migrations)
+- `numeric` for money (`{ precision: 10, scale: 6 }` for cost, `scale: 4` for limits)
+- Migrations: `bun run db:generate` → `bun run db:migrate`
+
+### Auth — session cookie
+
+`middleware/auth.ts` reads `session` cookie (base64 JSON), populates `event.context.session`.
+
+```ts
+export interface Session {
+  principalId: string   // empty until first org request resolves it from zitadelId
+  zitadelId: string
+  email: string
+  name: string
+  orgs: string[]
+  idToken: string
+  accessToken: string
+  expiresAt: number     // Unix timestamp (seconds)
+}
+```
+
+Public paths bypassed: `/api/auth/callback`, `/api/auth/login`, `/api/health`, `/api/github/webhook`.
+
+Cookie flags: `httpOnly: true`, `sameSite: 'lax'`, `secure: true` in prod only (dev runs HTTP).
+
+### RBAC utility
+
+```ts
+await requireOrgMember(event, org.id)           // any member
+await requireOrgMember(event, org.id, 'owner')  // specific role
+```
+
+Roles: `owner`, `engineer`, `approver`, `marketing`, `viewer`, agent roles.
+
+---
+
+## 4 · Workers conventions
+
+Workers run as a separate `bun workers/index.ts` process (same codebase, different entry).
+
+| File | Responsibility |
+|---|---|
+| `queue.ts` | claim → admission → execute → finish; `FOR UPDATE SKIP LOCKED` |
+| `adapter.ts` | `runWithAdapter()` — shells out to `@paperclipai/adapter-claude-local` or `claude -p` |
+| `budget.ts` | `checkBudget()`, `recordBudgetSpend()` |
+| `run-token.ts` | short-lived HMAC tokens agents present for mid-run callbacks |
+| `nats-pub.ts` | `publishRunStatus(orgId, runId, status, costUsd)` → `factory.run.status.{orgId}.{runId}` |
+| `routines.ts` | `fireRoutines()` — cron check, idempotency guard |
+| `github-sync.ts` | `syncOrg()` — polls GitHub App for card updates |
+| `metrics.ts` | `computeWeeklyMetrics()` — Sundays, writes `agent_metrics` rows |
+
+### Concurrency rules (FNFR-08)
+
+- Max 4 runs total running simultaneously
+- Max 2 `opus` runs simultaneously
+- Admission check runs after claim; re-queues if caps exceeded
+
+### NATS subjects
+
+| Subject pattern | Publisher | Consumer |
+|---|---|---|
+| `factory.run.status.{orgId}.{runId}` | `nats-pub.ts` | `_ws/runs.ts` → browser WS |
+| `factory.crew.spec` | `adapter.ts` dispatchToCrew | `crews/main.py` |
+| `factory.crew.launch` | `adapter.ts` dispatchToCrew | `crews/main.py` |
+| `factory.crew.marketing-content` | `adapter.ts` dispatchToCrew | `crews/main.py` |
+| `factory.crew.marketing-seo` | `workers/routines.ts` | `crews/main.py` |
+
+JetStream is enabled on the NATS server (`--jetstream` flag in compose). Pub/sub is used today; JetStream durable consumers are available for future at-least-once delivery.
+
+---
+
+## 5 · Crews conventions
+
+```
+crews/
+  main.py     FastAPI app + NATS subscriber
+  auth.py     sign_message / verify_message (HMAC-SHA256)
+  crews/
+    spec.py   run_spec_crew(task)
+    launch.py run_launch_crew(task)
+    marketing.py  run_content_calendar_crew(task)
+    seo.py    run_seo_check_crew(task)
+```
+
+### HMAC message format (FNFR-34)
+
+Every inbound message must carry:
+
+```json
+{
+  "run_id": "uuid",
+  "timestamp": 1234567890,
+  "signature": "sha256=<hex>",
+  "task": { "description": "..." }
+}
+```
+
+Signature: `HMAC-SHA256(secret, "{timestamp}:{run_id}:{canonical_task_json}")` where canonical = `json.dumps(task, sort_keys=True, separators=(',', ':'))`.
+
+Replay window: 300 s. Comparison: `hmac.compare_digest` (timing-safe).
+
+### Language policy for crew outputs
+
+- Spec drafts, task titles, card bodies → English (operator-facing)
+- Launch drafts, marketing content, SEO findings → es-419 (commercial lead / marketing team)
+- Error messages in logs → English
+
+---
+
+## 6 · stf conventions
+
+`stf` is the single Rust binary for all hooks and board/GitHub scripts. Each old script is a one-line shim:
+
+```bash
+exec stf <subcommand> "$@"
+```
+
+Exit codes match super-board semantics: `7` human merge, `8` needs-you, `9` verify config, `64` bad read, `78`/`79` halt.
+
+Adding a command: implement in `stf/src/cmd/`, add to the match in `stf/src/cmd/run.rs`, add shim, add test in `tests/`.
+
+Allowed dependencies: `clap`, `serde`/`serde_json`, `anyhow`, `regex`, `globset`. Ask CTO before adding anything else.
+
+---
+
+## 7 · Error handling
+
+| Layer | Rule |
+|---|---|
+| API route | Catch unknown errors, return `{ _degraded: true }` (never `null`) |
+| Auth errors | Re-throw `createError({ status: 401/403 })` |
+| Workers | Log and mark run `failed`; never crash the process |
+| Crews | Return `{ "error": "...", "run_id": "..." }` JSON — never 500 |
+| stf | Use `anyhow::Result`; print error to stderr, exit non-zero |
+
+---
+
+## 8 · Testing
+
+| Level | Tool | Location | Run with |
+|---|---|---|---|
+| Unit | `bun test` | `console/tests/` | `cd console && bun test tests` |
+| Integration | `testcontainers` (GenericContainer postgres:16, nats:2) | `console/tests/integration/` | `cd console && bun test tests/integration` |
+| E2E | Playwright | `console/tests/e2e/` | `cd console && playwright test` |
+| Hook safety | bash | `tests/run-safety.sh` | `bash tests/run-safety.sh` |
+| stf unit | `cargo test` | `stf/src/` | `cd stf && cargo test` |
+| crews | pytest | `crews/tests/` | `cd crews && uv run pytest -m "not live"` |
+
+Integration tests use real containers — no mocks for Postgres or NATS. Start containers with `Wait.forLogMessage('ready', 2)` for Postgres (second occurrence = fully ready).
+
+---
+
+## 9 · Dev environment
+
+```bash
+# 1. Start infrastructure (postgres, nats, zitadel, crews, mailpit)
+docker compose up -d
+
+# 2. First-time setup
+cp console/env.example console/.env
+# Fill: SESSION_SECRET, RUN_TOKEN_SECRET (32-byte random hex)
+# ZITADEL_ISSUER and ZITADEL_CLIENT_ID are pre-filled for dev
+
+# 3. Migrate DB
+cd console && bun run db:migrate
+
+# 4. Run console (port 3000)
+bun run dev
+
+# 5. Run workers (separate terminal)
+bun run workers:dev
+```
+
+ZITADEL dev credentials:
+- Admin: `zitadel-admin@zitadel.localhost` / `RootPassword1!`
+- Project: SoulTech Factory (ID `401438181607604230`)
+- App: console (PKCE, no client_secret), `CLIENT_ID: 401438324918648838`
+
+Infisical (optional secrets service): `docker compose --profile infisical up -d` → `http://localhost:8085`
+
+Mailpit (dev email): `http://localhost:8025`
+
+---
+
+## 10 · Cross-cutting rules
+
+1. **One home per fact.** GitHub owns code, dev cards, PRs. Postgres owns orgs, agents, approvals, budgets, audit log.
+2. **No JWT downstream.** The BFF uses HMAC-signed service calls; never forwards the user's ZITADEL token.
+3. **Agents are principals.** `principals.kind = 'human' | 'agent'`. An approval requiring a human checks `kind`.
+4. **Tenant isolation.** Every table has `orgId`. Every query filters by it. Never cross tenants.
+5. **Market text in settings.** No "Bolivia", "Bs", "tú" in source. All market text lives in `orgs.settings` (TenantConfig).
+6. **Console UI: English.** Operator-facing pages (console) are English. Agent outputs for end-users are es-419.
+7. **No Co-Authored-By** in commits.
+8. **At most 2 Opus agents at a time** (FNFR-08; 3+ hit rate limits).
+9. **Files under 500 lines.**
+10. **Run verify commands before every push:** `bash tests/run-safety.sh` + `cd stf && cargo test`.

@@ -1,0 +1,33 @@
+# Build context: ./crews
+# docker build -f docker/Dockerfile.crews -t soultech-factory-crews ./crews
+
+ARG PYTHON_VERSION=3.12
+
+# ── 1. Install dependencies ───────────────────────────────────────────────────
+FROM python:${PYTHON_VERSION}-slim AS builder
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+# ── 2. Production runner ──────────────────────────────────────────────────────
+FROM python:${PYTHON_VERSION}-slim AS runner
+LABEL org.opencontainers.image.title="SoulTech Factory — Crews" \
+      org.opencontainers.image.vendor="SoulTech UG" \
+      org.opencontainers.image.source="https://github.com/soultech-os/soultech-factory"
+
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1 PORT=8001
+
+RUN groupadd --system --gid 1001 app \
+ && useradd  --system --uid 1001 --gid app app
+
+COPY --from=builder /install /usr/local
+COPY --chown=app:app . .
+
+USER app
+EXPOSE 8001
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:$PORT/health')"
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8001"]

@@ -1,0 +1,63 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "stf hook guard-worktree-path",
+            "timeout": 5000,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "command": "stf hook guard-delete-outside",
+            "timeout": 5000,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "command": "stf hook guard-protected-push",
+            "timeout": 5000,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "stf hook guard-secrets",
+            "timeout": 5000,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|MultiEdit|Write|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "stf hook guard-key-literals",
+            "timeout": 5000,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "stf hook guard-key-literals",
+            "timeout": 5000
+          }
+        ]
+      }
+    ]
+  }
+}

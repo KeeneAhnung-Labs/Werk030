@@ -1,0 +1,87 @@
+<script setup lang="ts">
+import { CircleDot, RefreshCw } from 'lucide-vue-next'
+
+const slug = useRoute().params.slug as string
+useHead({ title: 'Runs' })
+
+interface Run {
+  id: string; status: string; agentName: string | null; cardTitle: string | null; cardNumber: number | null
+  costUsd: string | null; startedAt: string | null; finishedAt: string | null; createdAt: string
+}
+const { data, failed, pending, refresh } = await useApi<Run[]>(`/api/orgs/${slug}/runs`)
+const runs = computed(() => data.value ?? [])
+
+function duration(start: string | null, end: string | null): string {
+  if (!start) return NONE
+  const s = Math.floor(((end ? new Date(end) : new Date()).getTime() - new Date(start).getTime()) / 1000)
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`
+}
+
+const { busy, run: act } = useAction()
+const stopping = ref<Run | null>(null)
+const confirmOpen = computed({ get: () => !!stopping.value, set: (open) => { if (!open) stopping.value = null } })
+async function stop() {
+  const target = stopping.value
+  if (!target) return
+  if (await act(() => $fetch(`/api/orgs/${slug}/runs/${target.id}/stop`, { method: 'POST' }), 'Could not stop the run', 'Run stopped')) {
+    stopping.value = null
+    await refresh()
+  }
+}
+
+// Live updates over WebSocket
+let ws: WebSocket | null = null
+onMounted(() => {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
+  ws = new WebSocket(`${proto}//${location.host}/_ws/runs?orgSlug=${slug}`)
+  // useFetch data is shallow, so reload the list instead of mutating a row in place
+  ws.onmessage = () => { refresh() }
+})
+onUnmounted(() => { ws?.close(); ws = null })
+</script>
+
+<template>
+  <div class="px-4 py-6 md:px-6 space-y-6">
+    <div class="flex items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-semibold tracking-tight">Runs</h1>
+        <p class="mt-0.5 text-xs text-muted-foreground">The 50 most recent runs.</p>
+      </div>
+      <UButton variant="outline" size="sm" :loading="pending" @click="refresh"><RefreshCw class="size-3.5" aria-hidden="true" /> Reload list</UButton>
+    </div>
+
+    <USkeleton v-if="pending && !runs.length" class="h-40 w-full rounded-xl" aria-label="Loading runs" />
+    <StLoadError v-else-if="failed" what="runs" @retry="refresh" />
+    <StState v-else-if="!runs.length" :icon="CircleDot" title="No runs yet" hint="Runs appear when an agent starts a task." />
+
+    <div v-else class="relative overflow-x-auto rounded-xl border border-border bg-card">
+      <table class="w-full text-left text-sm" aria-label="Runs">
+        <thead class="text-xs text-muted-foreground">
+          <tr class="[&_th]:px-3 [&_th]:py-3 [&_th]:font-normal">
+            <th scope="col">Status</th><th scope="col">Task</th><th scope="col">Agent</th><th scope="col">Started</th>
+            <th scope="col">Duration</th><th scope="col">Cost</th><th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="r in runs" :key="r.id" class="border-t border-border hover:bg-accent/40 [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-middle">
+            <td><UBadge :color="RUN_COLOR[r.status] ?? 'gray'" size="xs" variant="soft" :class="r.status === 'running' ? 'animate-pulse' : ''">{{ r.status }}</UBadge></td>
+            <td class="max-w-[16rem]">
+              <span v-if="r.cardTitle" class="block truncate" :title="r.cardTitle"><span class="font-mono text-muted-foreground">#{{ r.cardNumber }}</span> {{ r.cardTitle }}</span>
+              <span v-else class="text-muted-foreground">No linked card</span>
+            </td>
+            <td class="text-xs text-muted-foreground">{{ r.agentName ?? NONE }}</td>
+            <td class="text-xs text-muted-foreground" data-allow-mismatch="text">{{ timeAgo(r.startedAt) }}</td>
+            <td class="font-mono text-xs text-muted-foreground" data-allow-mismatch="text">{{ duration(r.startedAt, r.finishedAt) }}</td>
+            <td class="font-mono text-xs text-muted-foreground">{{ r.costUsd ? `$${parseFloat(r.costUsd).toFixed(4)}` : NONE }}</td>
+            <td>
+              <UButton v-if="r.status === 'running' || r.status === 'queued'" size="xs" color="error" variant="ghost" @click="stopping = r">Stop</UButton>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <StConfirm v-model="confirmOpen" title="Stop this run?" message="The run is cancelled. Its worktree and branch are kept."
+      confirm-label="Stop run" :loading="busy" @confirm="stop" />
+  </div>
+</template>

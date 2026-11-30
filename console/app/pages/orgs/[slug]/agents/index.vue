@@ -1,0 +1,128 @@
+<script setup lang="ts">
+import { Bot, Trash2, PauseCircle, PlayCircle } from 'lucide-vue-next'
+
+const slug = useRoute().params.slug as string
+useHead({ title: 'Agents' })
+
+const ROLE_LABELS: Record<string, string> = {
+  'spec-agent': 'Spec', 'build-agent': 'Build', 'qa-agent': 'QA',
+  'review-agent': 'Review', 'launch-agent': 'Launch', 'marketing-agent': 'Marketing',
+}
+interface Agent { id: string; name: string; agentRole: string; model: string | null; pausedAt: string | null; latestRunStatus: string | null }
+
+const { data, failed, pending, refresh } = await useApi<Agent[]>(`/api/orgs/${slug}/agents`)
+const agents = computed(() => data.value ?? [])
+
+const tabs = ['all', 'active', 'paused'] as const
+const filter = ref<(typeof tabs)[number]>('all')
+const inTab = (tab: (typeof tabs)[number]) =>
+  agents.value.filter(a => tab === 'all' || (tab === 'paused') === !!a.pausedAt)
+const visible = computed(() => inTab(filter.value))
+
+const showHire = ref(false)
+const form = reactive({ name: '', agentRole: 'build-agent', model: 'claude-sonnet-4-6' })
+const roleOptions = Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }))
+
+const { busy, run } = useAction()
+
+async function hire() {
+  if (await run(() => $fetch(`/api/orgs/${slug}/agents`, { method: 'POST', body: form }), 'Could not hire the agent', `${form.name} hired`)) {
+    showHire.value = false
+    form.name = ''
+    await refresh()
+  }
+}
+
+async function togglePause(agent: Agent) {
+  const action = agent.pausedAt ? 'resume' : 'pause'
+  await run(() => $fetch(`/api/orgs/${slug}/agents/${agent.id}/${action}`, { method: 'POST' }), `Could not ${action} ${agent.name}`)
+  await refresh()
+}
+
+const retiring = ref<Agent | null>(null)
+const confirmOpen = computed({ get: () => !!retiring.value, set: (open) => { if (!open) retiring.value = null } })
+async function retire() {
+  const agent = retiring.value
+  if (!agent) return
+  if (await run(() => $fetch(`/api/orgs/${slug}/agents/${agent.id}`, { method: 'DELETE' }), `Could not retire ${agent.name}`, `${agent.name} retired`)) {
+    retiring.value = null
+    await refresh()
+  }
+}
+</script>
+
+<template>
+  <div class="px-4 py-6 md:px-6 space-y-6">
+    <div class="flex items-center justify-between">
+      <h1 class="text-xl font-semibold tracking-tight">Agents</h1>
+      <UButton size="sm" @click="showHire = true">Hire agent</UButton>
+    </div>
+
+    <div class="flex gap-1 border-b border-border" role="group" aria-label="Filter agents">
+      <button v-for="tab in tabs" :key="tab" type="button" :aria-pressed="filter === tab" @click="filter = tab"
+        :class="['px-3 py-2 text-sm font-medium capitalize border-b-2 -mb-px rounded-t-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+          filter === tab ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground']">
+        {{ tab }} <span class="ml-1 text-xs text-muted-foreground tabular-nums">{{ failed ? NONE : inTab(tab).length }}</span>
+      </button>
+    </div>
+
+    <USkeleton v-if="pending" class="h-40 w-full rounded-xl" aria-label="Loading agents" />
+    <StLoadError v-else-if="failed" what="agents" @retry="refresh" />
+    <StState v-else-if="!visible.length" :icon="Bot"
+      :title="agents.length ? `No ${filter} agents` : 'No agents yet'"
+      :hint="agents.length ? 'Choose another filter.' : 'Hire your first agent to start running tasks.'">
+      <UButton v-if="!agents.length" size="sm" variant="outline" @click="showHire = true">Hire your first agent</UButton>
+    </StState>
+
+    <div v-else class="relative overflow-x-auto rounded-xl border border-border bg-card">
+      <table class="w-full text-left text-sm" aria-label="Agent roster">
+        <thead class="text-xs text-muted-foreground">
+          <tr class="[&_th]:px-3 [&_th]:py-3 [&_th]:font-normal">
+            <th scope="col">Name</th><th scope="col">Status</th><th scope="col">Latest run</th>
+            <th scope="col">Role</th><th scope="col">Model</th><th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="agent in visible" :key="agent.id" class="border-t border-border hover:bg-accent/40 [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-middle">
+            <td class="min-w-40 font-medium">
+              <NuxtLink :to="`/orgs/${slug}/agents/${agent.id}/metrics`" class="inline-flex items-center hover:underline">{{ agent.name }}</NuxtLink>
+            </td>
+            <td><UBadge :color="agent.pausedAt ? 'warning' : 'success'" size="xs" variant="soft">{{ agent.pausedAt ? 'Paused' : 'Active' }}</UBadge></td>
+            <td class="text-xs text-muted-foreground">{{ agent.latestRunStatus ?? NONE }}</td>
+            <td class="text-xs text-muted-foreground">{{ ROLE_LABELS[agent.agentRole] ?? agent.agentRole }}</td>
+            <td class="text-xs text-muted-foreground font-mono">{{ agent.model ?? NONE }}</td>
+            <td>
+              <div class="flex justify-end gap-1">
+                <UButton size="xs" variant="ghost" color="gray" :disabled="busy" @click="togglePause(agent)">
+                  <component :is="agent.pausedAt ? PlayCircle : PauseCircle" class="size-3.5" aria-hidden="true" />
+                  {{ agent.pausedAt ? 'Resume' : 'Pause' }}<span class="sr-only"> {{ agent.name }}</span>
+                </UButton>
+                <UButton size="xs" variant="ghost" color="error" :aria-label="`Retire ${agent.name}`" @click="retiring = agent">
+                  <Trash2 class="size-3.5" aria-hidden="true" />
+                </UButton>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <UModal v-model="showHire">
+      <UCard>
+        <template #header><h2 class="font-semibold">Hire agent</h2></template>
+        <form class="space-y-4" @submit.prevent="hire">
+          <UFormGroup label="Name" required><UInput v-model="form.name" required /></UFormGroup>
+          <UFormGroup label="Role"><USelect v-model="form.agentRole" :options="roleOptions" /></UFormGroup>
+          <UFormGroup label="Model"><UInput v-model="form.model" class="font-mono" /></UFormGroup>
+          <div class="flex justify-end gap-2">
+            <UButton color="gray" variant="ghost" @click="showHire = false">Cancel</UButton>
+            <UButton type="submit" :loading="busy" :disabled="!form.name">Hire</UButton>
+          </div>
+        </form>
+      </UCard>
+    </UModal>
+
+    <StConfirm v-model="confirmOpen" :title="`Retire ${retiring?.name ?? 'agent'}?`"
+      message="The agent stops taking work and stays in the list as paused." confirm-label="Retire agent" :loading="busy" @confirm="retire" />
+  </div>
+</template>

@@ -1,0 +1,25 @@
+# secrets (env.example files stay tracked)
+.env
+.env.*
+!*.env.example
+!env.example
+*.pem
+*.key
+
+# dependencies and build output
+node_modules/
+.nuxt/
+.output/
+dist/
+target/
+__pycache__/
+*.pyc
+.venv/
+
+# test and tool output
+test-results/
+playwright-report/
+coverage/
+
+# OS
+.DS_Store

@@ -1,0 +1,321 @@
+---
+name: factory-adopt
+description: Interactive wizard that fully onboards a product repo into the SoulTech Factory pipeline — equivalent to /factory-board onboard but for the factory layer. 7 steps: checks, factory-board, skills+hooks, labels, AGENTS.md, org DB, review. Use when the user says "/factory-adopt", "onboard this repo to the factory", "set up factory for <repo>", "factory installation", or "adopt <repo>".
+---
+
+# factory-adopt — SoulTech Factory onboarding wizard
+
+7 numbered steps. Each opens with the agenda strip and `N of 7 · <emoji> <Name> — <one short why>`. Run all checks first, fix silently what can be fixed, ask only when a decision is genuinely needed.
+
+## Start screen
+
+Print this before step 1 (nothing asked yet):
+
+```
+⏺ SoulTech Factory setup — 7 steps. Enter takes the recommended answer.
+  1 🔍 Checks        verify prerequisites
+  2 🔧 Super-board   set up the delivery board
+  3 🔗 Skills        link factory skills + guard hooks
+  4 🏷️  Labels        factory lane and request labels on GitHub
+  5 📜 AGENTS.md     add factory rules block
+  6 🏢 Org           register in factory DB
+  7 ✅ Review        confirm everything, print what's left
+  Stop any time; re-run continues from last step.
+```
+
+Save progress to `<target-repo>/.claude/factory-onboard-answers.json` after each step so re-runs resume.
+
+## Agenda strip (prefix every step heading)
+
+```
+✓ 1 Checks · ✓ 2 Super-board · 3 Skills · 4 Labels · 5 AGENTS.md · 6 Org · 7 Review
+⏺ 3 of 7 · 🔗 Skills — factory slash commands land here.
+```
+
+---
+
+## Step 1 · 🔍 Checks
+
+Run all in parallel, report one line each:
+
+```bash
+# stf in PATH?
+which stf 2>/dev/null && echo "✓ stf: $(which stf)" || echo "✗ stf not found"
+
+# Factory root
+FACTORY=~/Consulting/SoulTech/soultech-factory
+[ -d "$FACTORY/skills" ] && echo "✓ factory: $FACTORY" || echo "✗ factory not found at $FACTORY"
+
+# Factory postgres
+docker exec soultech-factory-postgres-1 true 2>/dev/null && echo "✓ postgres: running" || echo "✗ postgres: not running"
+
+# gh CLI auth
+gh auth status 2>&1 | grep -q "Logged in" && echo "✓ gh: authenticated" || echo "✗ gh: not authenticated"
+
+# Target repo
+ls <target-repo>/package.json 2>/dev/null && echo "✓ target: found" || ls <target-repo>/*/package.json 2>/dev/null | head -1
+```
+
+**Blockers — stop and instruct:**
+- `stf not found` → `cd ~/Consulting/SoulTech/soultech-factory/stf && cargo build`, then symlink to `/usr/local/bin/stf`
+- `postgres not running` → `cd ~/Consulting/SoulTech/soultech-factory && docker compose up -d`
+- `gh not authenticated` → `gh auth login`
+
+**Non-blockers — note and continue:**
+- Target repo path unknown → ask via `AskUserQuestion`
+
+---
+
+## Step 2 · 🔧 Super-board
+
+Check if factory-board is configured in the target repo:
+
+```bash
+ls <target-repo>/.claude/super-board/configs/ 2>/dev/null | head -3
+```
+
+**If configs exist:** `✓ Super-board already configured` — skip to Step 3.
+
+**If not configured:**
+
+```
+AskUserQuestion:
+  question: "Super-board is not set up in <repo-name>. Set it up now?"
+  options:
+    - Run /factory-board onboard now (Recommended)
+    - Skip — I'll set it up later
+```
+
+If "Run now": load the `factory-board` skill and invoke `factory-board onboard` for the target repo. Wait for it to complete, then continue to Step 3.
+
+If "Skip": note it as pending, continue. Factory skills will work but `super-build`/`super-qa`/`super-review` won't have a board to operate on.
+
+---
+
+## Step 3 · 🔗 Skills + Guard Hooks
+
+**Fixed for you — no question needed:**
+
+```bash
+SOULTECH_FACTORY_DIR=~/Consulting/SoulTech/soultech-factory \
+  stf factory-adopt <target-repo-path>
+```
+
+This symlinks all factory skills into `<target-repo>/.claude/skills/` and merges guard hooks into `<target-repo>/.claude/settings.json`.
+
+Print result:
+```
+Fixed for you:
+  ✓ 18 factory skills linked in .claude/skills/
+  ✓ 6 guard hooks added to .claude/settings.json
+     guard-secrets · guard-key-literals · guard-worktree-path
+     guard-delete-outside · guard-protected-push
+```
+
+Then list available slash commands:
+```
+Now available in <repo-name>:
+  /soultech-spec        /soultech-launch      /soultech-copy-review
+  /soultech-rules       /tatu (or /<repo>)
+  /super-build          /super-qa             /super-review
+  /super-collect        /factory-adopt        /factory-approve
+  /ub-mode
+```
+
+---
+
+## Step 4 · 🏷️ Labels
+
+**Fixed for you — no question needed:**
+
+```bash
+# Determine GitHub repo (from git remote or ask)
+GH_REPO=$(git -C <target-repo> remote get-url origin | sed 's/.*github.com[:/]//' | sed 's/\.git$//')
+
+bash ~/Consulting/SoulTech/soultech-factory/scripts/factory-setup-labels.sh "$GH_REPO"
+```
+
+Print which labels were created vs already existed.
+
+If `gh` is not authenticated or the repo doesn't exist on GitHub: note it as pending.
+
+---
+
+## Step 5 · 📜 AGENTS.md
+
+Check if the target repo has an AGENTS.md:
+
+```bash
+ls <target-repo>/AGENTS.md 2>/dev/null && head -5 <target-repo>/AGENTS.md
+```
+
+**If AGENTS.md exists and already has a factory block** (`grep "SoulTech Factory" AGENTS.md`): skip.
+
+**If AGENTS.md exists but no factory block:**
+
+```
+AskUserQuestion:
+  question: "Add a SoulTech Factory rules block to AGENTS.md?"
+  options:
+    - Add factory block (Recommended)
+    - Skip
+```
+
+**Factory block to append:**
+
+```markdown
+---
+
+## SoulTech Factory
+
+This repo is connected to the SoulTech Factory pipeline.
+
+**Load before any change:** `/soultech-rules` (factory non-negotiable rules) and `/<repo-name>` (this repo's profile).
+
+**Change lanes:** every PR must include `Lane: green/yellow/red` in the description.
+- 🟢 Green — screens, text, tests
+- 🟡 Yellow — new features, no money/personal data
+- 🔴 Red — DB, access control, money, secrets, infra — review before production
+
+**Agent runs:** triggered by factory workers via GitHub App bot. Never direct pushes.
+See `docs/runbook/tatu-onboard.md` in the factory repo for the full process.
+```
+
+**If no AGENTS.md:** create a minimal one with just the factory block.
+
+---
+
+## Step 6 · 🏢 Org
+
+Ask:
+
+```
+AskUserQuestion:
+  question: "Register this repo in the factory DB?"
+  options:
+    - Register now (Recommended)
+    - Already registered — skip
+    - Skip for now
+```
+
+If "Register now":
+
+```
+AskUserQuestion (up to 3 questions in one call):
+  - Org slug (e.g. "tatu") — default: inferred from repo name
+  - Display name (e.g. "Tatú")
+  - GitHub App installation ID (from CTO — press Enter to skip)
+```
+
+Then run:
+```bash
+bash ~/Consulting/SoulTech/soultech-factory/scripts/factory-org-bootstrap.sh \
+  <slug> "<Name>" \
+  --repo-url "https://github.com/<GH_REPO>" \
+  [--installation-id <id>]
+```
+
+---
+
+## Step 7 · ✅ Review
+
+Print a full checklist:
+
+```
+⏺ SoulTech Factory adoption complete
+
+Repo:          <repo-name>  (<GH_REPO>)
+Factory root:  ~/Consulting/SoulTech/soultech-factory
+
+✓ Super-board  <configured / skipped>
+✓ Skills       18 linked → .claude/skills/
+✓ Guard hooks  6 rules → .claude/settings.json
+✓ Labels       8 factory labels on GitHub
+✓ AGENTS.md    factory block added
+✓ Org in DB    '<slug>' → http://localhost:3000/orgs/<slug>
+
+Slash commands ready:
+  /soultech-spec · /soultech-launch · /soultech-copy-review
+  /soultech-rules · /super-build · /super-qa · /super-review · /ub-mode
+
+Still needs CTO:
+  ⚠ GitHub App installation ID → enables auto-PR by factory bot
+    re-run: bash scripts/factory-org-bootstrap.sh <slug> "<Name>" --installation-id <id>
+
+Test the pipeline:
+  bash ~/Consulting/SoulTech/soultech-factory/scripts/factory-run-trigger.sh <slug> spec
+```
+
+---
+
+## Argument parsing
+
+```
+/factory-adopt [<target-repo-path>]
+```
+
+If no path given: check for sibling repos (`../tatu`, `../soultech-marketplace-web`, `../soultech-marketplace-agents`) and ask:
+
+```
+AskUserQuestion:
+  question: "Which repo should I onboard into the factory?"
+  options:
+    - tatu  (~/Consulting/SoulTech/tatu)
+    - soultech-marketplace-web
+    - soultech-marketplace-agents
+    - Other (enter path)
+```
+
+## Resume
+
+If `.claude/factory-onboard-answers.json` exists in the target repo, read `last_step` and resume from there. Print:
+
+```
+⏺ Resuming factory setup — last completed step: <N>
+```
+
+## Optional: GSD setup (planning framework)
+
+After the core adoption steps, ask:
+
+```
+AskUserQuestion:
+  question: "Set up GSD planning in <repo-name>?"
+  description: "GSD stores phase plans, goals, and requirements in .planning/ — the factory reads these to generate spec cards automatically."
+  options:
+    - Set up GSD now (Recommended if doing architecture work)
+    - Skip — already set up
+    - Skip — will set up later
+```
+
+**If "Set up GSD now":**
+
+Check if GSD is already initialized:
+```bash
+ls <target-repo>/.planning/PROJECT.md 2>/dev/null && echo "already initialized" || echo "not yet"
+```
+
+If not initialized: load the `gsd` skill (if available) and run `/gsd-onboard` in the target repo.  
+If already initialized: `✓ GSD already set up — run /gsd-bridge to sync plans to factory cards.`
+
+**What GSD + Factory gives you:**
+```
+/gsd-plan-phase   → writes .planning/phases/NN-PP-PLAN.md
+/gsd-bridge       → reads that plan → creates factory spec cards
+super-build/qa    → executes the cards
+/gsd-ship         → creates the PR
+```
+
+---
+
+## Error recovery
+
+| Error | Fix |
+|---|---|
+| `stf not found` | `cd ~/Consulting/SoulTech/soultech-factory/stf && cargo build && sudo ln -sf $(pwd)/target/debug/stf /usr/local/bin/stf` |
+| `postgres not running` | `cd ~/Consulting/SoulTech/soultech-factory && docker compose up -d` |
+| `gh not authenticated` | `gh auth login` |
+| `org slug already exists` | Safe to re-run — bootstrap uses `ON CONFLICT DO NOTHING` |
+| No installation ID | Org still created; re-run `factory-org-bootstrap.sh --installation-id <id>` when CTO provides it |
+| Labels fail (no gh access) | Note as pending; run `scripts/factory-setup-labels.sh <owner/repo>` when access is available |
+| GSD not initialized | `/gsd-onboard` in target repo (brownfield) or `/gsd-new-project` (greenfield) |
