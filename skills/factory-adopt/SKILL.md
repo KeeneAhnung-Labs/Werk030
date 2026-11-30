@@ -116,7 +116,7 @@ Then list available slash commands:
 ```
 Now available in <repo-name>:
   /soultech-spec        /soultech-launch      /soultech-copy-review
-  /soultech-rules       /tatu (or /<repo>)
+  /soultech-rules       /<repo>
   /super-build          /super-qa             /super-review
   /super-collect        /factory-adopt        /factory-approve
   /ub-mode
@@ -178,7 +178,7 @@ This repo is connected to the SoulTech Factory pipeline.
 - 🔴 Red — DB, access control, money, secrets, infra — review before production
 
 **Agent runs:** triggered by factory workers via GitHub App bot. Never direct pushes.
-See `docs/runbook/tatu-onboard.md` in the factory repo for the full process.
+See `docs/runbook/onboard-org.md` in the factory repo for the full process.
 ```
 
 **If no AGENTS.md:** create a minimal one with just the factory block.
@@ -202,8 +202,8 @@ If "Register now":
 
 ```
 AskUserQuestion (up to 3 questions in one call):
-  - Org slug (e.g. "tatu") — default: inferred from repo name
-  - Display name (e.g. "Tatú")
+  - Org slug (e.g. "acme") — default: inferred from repo name
+  - Display name (e.g. "Acme")
   - GitHub App installation ID (from CTO — press Enter to skip)
 ```
 
@@ -254,13 +254,13 @@ Test the pipeline:
 /factory-adopt [<target-repo-path>]
 ```
 
-If no path given: check for sibling repos (`../tatu`, `../soultech-marketplace-web`, `../soultech-marketplace-agents`) and ask:
+If no path given: check for sibling repos (`../acme-web`, `../soultech-marketplace-web`, `../soultech-marketplace-agents`) and ask:
 
 ```
 AskUserQuestion:
   question: "Which repo should I onboard into the factory?"
   options:
-    - tatu  (~/Consulting/SoulTech/tatu)
+    - acme-web  (../acme-web)
     - soultech-marketplace-web
     - soultech-marketplace-agents
     - Other (enter path)

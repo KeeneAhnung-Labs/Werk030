@@ -205,7 +205,7 @@ Each becomes an ADR file once accepted.
 
 ## 5 · Phases
 
-Dates assume BuyBolivia's post-launch stabilization runs until 31 Dec (framework decision 12 Dec),
+Dates assume the first product's post-launch stabilization runs until 31 Dec (framework decision 12 Dec),
 so the factory's Phases 0–1 run mostly as agent work, and hands-on console work starts in January.
 
 ### Phase 0 · Engineering lanes on Rust: 26 Nov → 11 Dec
@@ -309,9 +309,9 @@ MVP `FNFR`s in §§2–4, 6, 7 and 9 pass, and the commercial lead has used it f
 **Exit:** the full flow in §3.4 runs on the VPS, the crews pass their evals, the first restore drill
 is done, and every agent role has had one performance review.
 
-### Phase 4 · Tatú onboarding + full governance: 22 Mar → 30 Apr
+### Phase 4 · Second-org onboarding + full governance: 22 Mar → 30 Apr
 
-**D6 resolved (27 Nov 2026): Tatú is the second org.**
+**D6 resolved (27 Nov 2026): the second org is chosen.**
 
 Sub-phases:
 
@@ -320,7 +320,7 @@ Sub-phases:
 - Work-item + audit-report templates ✓
 - Technology register ✓
 - `factory.yaml` template ✓
-- `skills/tatu/SKILL.md` ✓
+- Repo profile skill for the second org ✓ (now kept in that product's repo)
 - D6 confirmed in docs ✓
 
 **4.0b · Factory pipeline for product repos (unblocked, now)**
@@ -340,18 +340,18 @@ Sub-phases:
 - Migrate LLM: crews direct Anthropic → AWS Bedrock `eu-central-1` `eu.` prefix (ADR-0004)
 - Infisical agent config files for staging + prod
 
-**4.2 · Tatú onboarding (after Gate G1)**
-- `factory.yaml` validated on soultech-marketplace; then applied to Tatú
-- Tatú org created in console; repo link added; agents hired
-- Trust ladder assessment: advance Tatú from step 1 → step 2 (CI) → step 3 (gate)
-- First spec run end-to-end: business request → spec crew → proposed Tatú cards
+**4.2 · Second-org onboarding (after Gate G1)**
+- `factory.yaml` validated on soultech-marketplace; then applied to the second org
+- Second org created in console; repo link added; agents hired
+- Trust ladder assessment: advance the second org from step 1 → step 2 (CI) → step 3 (gate)
+- First spec run end-to-end: business request → spec crew → proposed cards for the second org
 
 **4.3 · Full governance**
 - OPA deployment + migrate `requireOrgMember()` to Rego policies (bridge-latam pattern)
 - Scoring pipeline: sample 25% of agent runs against 5 labels
 - Lessons register in console
 - `factory.yaml` enforced in CI
-- BuyBolivia as Org 3
+- A third org
 
 **F2 features (alongside 4.2–4.3)**
 - Org dashboard (FBR-61)
@@ -361,7 +361,7 @@ Sub-phases:
 - Quarterly upstream upgrade drill (FNFR-73)
 - One-action undo of agent config changes (FBR-47, FNFR-97)
 
-**Exit:** two orgs (Tatú + soultech-marketplace) run side by side, one spec run end-to-end on Tatú, G1 metrics reported, `factory.yaml` enforced in CI.
+**Exit:** two orgs run side by side, one spec run end-to-end on the second org, G1 metrics reported, `factory.yaml` enforced in CI.
 
 ## 6 · Workstreams and ownership
 
@@ -379,7 +379,7 @@ work. At most 1–2 Opus agents run at once. Each writer gets its own worktree.
 
 | # | Risk | L | I | Mitigation |
 |---|---|---|---|---|
-| R1 | Factory work starves BuyBolivia's post-launch stabilization | H | H | Phases 0–1 are mostly agent-run; hands-on console work starts 4 Jan; Gate G1 can delay it |
+| R1 | Factory work starves the first product's post-launch stabilization | H | H | Phases 0–1 are mostly agent-run; hands-on console work starts 4 Jan; Gate G1 can delay it |
 | R2 | Paperclip adapter depends on Paperclip server internals, or churns | M | M | Spike before committing; pin the exact version; contract test; `claude -p` fallback (§3.5) |
 | R3 | Model terms or pricing don't fit unattended runs | M | H | Decision D5 before Phase 2 |
 | R4 | Agent cost runaway | M | H | Run caps from Phase 0; global daily spend cap in W3; budgets in W5 |
@@ -428,8 +428,8 @@ Constraints discovered during the port that Phase 1+ should know:
 - [x] 4.0 Wave 1 additions: lanes, templates, tech register, factory.yaml template, D6 confirmed
 - [x] 4.0b Factory pipeline for product repos: stf factory-adopt, /factory-adopt wizard, org bootstrap, run trigger, adoption guide, UI pages (814546f, 78aeef7)
 - [ ] 4.1 Phase 3.2 completion: VPS, observability, Bedrock, Resend (blocked on Minga)
-- [ ] 4.2 Tatú onboarding: factory.yaml validated, org created, trust ladder, first spec run
-- [ ] 4.3 Full governance: OPA, scoring, lessons register, BuyBolivia as Org 3
+- [ ] 4.2 Second-org onboarding: factory.yaml validated, org created, trust ladder, first spec run
+- [ ] 4.3 Full governance: OPA, scoring, lessons register, a third org
 
 ## 9 · Current work (28 Nov 2026)
 
@@ -437,7 +437,7 @@ Constraints discovered during the port that Phase 1+ should know:
 
 **Phase 4.0 + 4.0b complete (28 Nov 2026):**
 
-4.0: AGENTS.md lanes, templates, tech register, factory.yaml, Tatú skill, D6 confirmed.
+4.0: AGENTS.md lanes, templates, tech register, factory.yaml, repo profile skill, D6 confirmed.
 
 4.0b (factory pipeline for product repos):
 - `stf factory-adopt` — symlinks skills + merges guard hooks into a product repo
@@ -454,7 +454,7 @@ Constraints discovered during the port that Phase 1+ should know:
 - 1.3 Paperclip pilot results
 - 1.4 Adapter spike result
 - 1.5 Gate G1 decision; D2 and D5 answers
-- GitHub App installation ID per repo (Tatú, marketplace) → auto-PR capability
+- GitHub App installation ID per adopted repo → auto-PR capability
 
 **How to orient a new session:** run `git log --oneline -10` to see what landed since you last
 worked here, then read this section before assuming any box is pending.

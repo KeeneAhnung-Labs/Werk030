@@ -39,18 +39,17 @@ crewAI crews. A one-week Paperclip pilot (Gate G1, 16 Dec) can flip this to adop
 | 3.2 | VPS deploy — Hetzner CAX21, Minga, backup scripts, runbook | ⏳ Blocked — CTO confirms Minga |
 | 3.3 | Marketing routines — content-calendar crew, SEO crew, marketing-agent role | ✅ Done |
 | 3.4 | Agent performance metrics — weekly computation, 12-week UI | ✅ Done |
-| 4.0 | Wave 1: lanes, templates, tech register, factory.yaml, Tatú skill, D6 confirmed | ✅ Done (27 Nov) |
+| 4.0 | Wave 1: lanes, templates, tech register, factory.yaml, repo profile skill, D6 confirmed | ✅ Done (27 Nov) |
 | 4.0b | Factory pipeline for product repos: `/factory-adopt` wizard, org bootstrap, run trigger | ✅ Done (28 Nov) |
 | 4.1 | Phase 3.2 completion: VPS, observability, Bedrock, Resend | ⏳ Blocked — Minga + AWS Bedrock |
-| 4.2 | Tatú onboarding: factory.yaml live, org in console, trust ladder, first spec run | ⬜ After Gate G1 (22 Mar) |
-| 4.3 | Full governance: OPA, scoring, lessons register, BuyBolivia as Org 3 | ⬜ Planned |
+| 4.2 | Second-org onboarding: factory.yaml live, org in console, trust ladder, first spec run | ⬜ After Gate G1 (22 Mar) |
+| 4.3 | Full governance: OPA, scoring, lessons register, a third org | ⬜ Planned |
 
 ## Planned orgs
 
 | Org | Repos | Phase |
 |---|---|---|
 | SoulTech Marketplace | `soultech-marketplace-web`, `soultech-marketplace-agents` | Active from Phase 2 |
-| Tatú | `tatu` (React + Vite, Fastify → Nitro pending) | Phase 4 — decision D6 |
 
 See `04-SOULTECH-CONTEXT.md` for the full org onboarding checklist and VPS infrastructure plan.
 
@@ -59,7 +58,7 @@ See `04-SOULTECH-CONTEXT.md` for the full org onboarding checklist and VPS infra
 - **D2** GitHub accounts for the commercial team (CTO) — console-only recommended
 - **D3** Paperclip pilot result — CTO runs 30 Nov → 4 Dec
 - **D5** Model access: subscription seats or API keys?
-- **D6** Which product goes second (Tatú confirmed verbally, pending formal decision)
+- **D6** Which product goes second (resolved 27 Nov 2026)
 - **Gate G1** 16 Dec — confirms Option A (Paperclip) or stays on Option C (hybrid)
 
 See `01-BRD.md` §9 for full decision log.

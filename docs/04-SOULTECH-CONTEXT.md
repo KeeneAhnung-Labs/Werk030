@@ -57,24 +57,9 @@ The factory is multi-tenant from day one. Each org is an isolated tenant with it
 
 Skills already written: `skills/soultech-marketplace-web/SKILL.md`, `skills/soultech-marketplace-agents/SKILL.md`.
 
-### Org 2 — Tatú (Phase 4, confirmed — D6 resolved 27 Nov 2026)
+### Further orgs
 
-| Repo | Stack | Verify commands |
-|---|---|---|
-| `tatu` | React + Vite, Fastify → Nitro migration pending | `bun run typecheck`, `bun run test` (confirm with CTO before onboarding) |
-
-Tatú is a separate product: no shared code, database or server with the marketplace. Its docs are in Spanish.
-
-**D6 decision (27 Nov 2026):** Tatú is confirmed as the second org. It goes live in Phase 4 (target: 22 Mar 2027), ahead of BuyBolivia.
-
-**Important**: the factory **never commits to `tatu` directly** from this repo. Agents open PRs in the `tatu` worktree through the GitHub App bot — the same as any other org.
-
-Pre-work for Tatú (Phase 4.0, unblocked):
-1. ✅ Create `skills/tatu/SKILL.md` profile
-2. ✅ Trust ladder assessment: Tatú is at step 1 (agents know the repo via skill profile; CI is next)
-3. Add repo link in the console (`POST /api/orgs` + `POST /api/orgs/:slug/repos`)
-4. Hire agents (spec-agent + build-agent minimum)
-5. Verify by running one spec task end-to-end
+Each further product becomes its own org through `docs/runbook/onboard-org.md`. The factory **never commits to a product repo directly**: agents open PRs through the GitHub App bot.
 
 ### Org onboarding checklist
 
@@ -139,7 +124,7 @@ From `~/Consulting/SoulTech/docs/04-launch-plan/10-github-projects-v2-proposal.m
 - Commits are short: what changed and why.
 - **Console UI** (operator-facing): English. The console is used by the CTO, engineers and the commercial lead who all work in English.
 - **Agent outputs for end-users**: es-419. Launch drafts, marketing content, approval messages, and Friday summaries that the commercial lead or marketing team reads are in Latin American Spanish.
-- **Product user-facing copy** (marketplace, tatu): es-419, via `TenantConfig`. Never hardcoded in source.
+- **Product user-facing copy** (marketplace and later products): es-419, via `TenantConfig`. Never hardcoded in source.
 
 ## Phrases the CTO uses
 

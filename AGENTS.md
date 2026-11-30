@@ -15,7 +15,7 @@ This is the factory's own repo. It is **not** a product repo. It builds and oper
 infrastructure that runs agents in product repos (`soultech-marketplace-web`,
 `soultech-marketplace-agents`, and future orgs).
 
-**Current state (27 Nov 2026):** Phase 4.0 done (PR #4 open on `phase-3-crews`). Console login via ZITADEL OIDC (PKCE) is working locally — full flow tested. Phase 4.1 blocked on Minga + AWS Bedrock. Phase 4.2 (Tatú) starts after Gate G1.
+**Current state (27 Nov 2026):** Phase 4.0 done (PR #4 open on `phase-3-crews`). Console login via ZITADEL OIDC (PKCE) is working locally — full flow tested. Phase 4.1 blocked on Minga + AWS Bedrock. Phase 4.2 (second org) starts after Gate G1.
 
 ---
 
@@ -65,13 +65,13 @@ minimum for every code change.
 
 ### 0 · This repo never touches product repos directly
 
-Never commit to `soultech-marketplace-web`, `soultech-marketplace-agents`, `tatu`, `discover-stc-*`, or any
+Never commit to `soultech-marketplace-web`, `soultech-marketplace-agents`, `discover-stc-*`, or any
 product repo from here. Agents open PRs in product worktrees through the GitHub App bot — no direct pushes.
 **Ask the CTO before any GitHub write outside this repo, including creating repos or Projects.**
 
 ### 1 · No market text in code
 
-No hardcoded "Bolivia," "Bs," "tú," "BuyBolivia," or any customer name in code, routes, or prompts.
+No hardcoded country names, currency symbols, forms of address, or customer or product names in code, routes, or prompts.
 All market text lives in `orgs.settings` (TenantConfig). The factory is multi-tenant from day one.
 
 ### 2 · The BFF never passes the user's JWT downstream
@@ -359,6 +359,6 @@ Skills in `.claude/skills/` that are relevant to this repo. Load before starting
 
 - **Not a product.** It doesn't serve end-users. It serves the CTO, engineers, the commercial lead and the marketing team.
 - **Not a Paperclip clone.** The adapter is an npm package. This repo owns the console, workers, crews and stf.
-- **Not the product repos.** Never commit to marketplace, tatu or discover-stc from here.
+- **Not the product repos.** Never commit to marketplace or discover-stc from here.
 - **Not a Fastify app.** The BFF is Nitro. There is no Fastify anywhere in this repo.
 - **Not a monorepo.** One repo; each product lives in its own repo.

@@ -126,6 +126,18 @@ Each step is one commit. Run the checks before and after each one.
    - Add a root `.gitignore` (`.env`, `node_modules`, `.nuxt`, `.output`, `target`, `__pycache__`, `test-results`, `.DS_Store`). Check that `console/.env` stays untracked.
    - Run `git init` and commit the current state as-is.
    - Run the checks once and record what already fails: `bash tests/run-safety.sh`, `cd stf && cargo test`, `cd console && bun test tests`, `cd crews && uv run pytest -m "not live"`. The last Playwright run shows `failed`.
+   **Done 30 Nov 2026, commit `a3d76f4`.** 571 files tracked, gitleaks clean on the staged set. Baseline
+   (Docker was down):
+
+   | Check | Result | Failing |
+   |---|---|---|
+   | `bash tests/run-safety.sh` | 50/57 suites pass | `test-collect-file`, `test-file-bug`, `test-merge-gate` ("a hold must emit a pinned request"); `test-release` (missing `.github/scripts/publish-release.sh`); `test-stf-guards` (`env-check --file dotenv` now denied); `test_approval.py` ("current approval resumes even after an outsider fake block", see §8.2.4); `test_verification_readiness.py` (exit 66 vs 9 when the items file is absent) |
+   | `cd stf && cargo test` | 67/67 pass | — |
+   | `cd console && bun test tests` | 28 pass, 9 fail, 3 errors | all in `tests/integration/{budget,queue,rbac}.test.ts`: no container runtime (testcontainers) |
+   | `cd crews && uv run ruff check .` | 7 errors | import order, unused import, unused `noqa`, blind `except`, env default type |
+   | `cd crews && uv run pytest -m "not live"` | no tests collected (exit 5) | `crews/` has no pytest tests |
+
+   A later step passes if it adds no new failures to this table.
 1. **Infra names.**
    - Add compose `name: factory`.
    - Rename the DB and user.

@@ -24,7 +24,7 @@ How to work:
 - Dependencies for stf: only clap, serde/serde_json, anyhow, regex, globset. Shell out to `gh` and `git`. No tokio and no GitHub SDK. Ask me before adding anything else.
 - Measure FNFR-01 and FNFR-02 the way docs/02-NFR.md describes, and record the numbers with the commit SHA.
 - Phase 1 skills and process: write in English, except what Business or Marketing reads (issue templates, launch drafts, acceptance requests), which is es-419. Encode the rules from docs/04-SOULTECH-CONTEXT.md. Don't restate upstream skills.
-- Never touch discover-stc-*, the BuyBolivia board, the staging VPS or any product repo. Ask me before any GitHub write, including creating a repo or the sandbox repo and Project for the Phase 1 exit test.
+- Never touch discover-stc-*, other products' boards, the staging VPS or any product repo. Ask me before any GitHub write, including creating a repo or the sandbox repo and Project for the Phase 1 exit test.
 - Don't install or run Paperclip: I run the pilot myself.
 - Max 1–2 Opus subagents at a time. If you split work, give each writer its own worktree and non-overlapping files. Stream A (Rust) and stream B (skills/process) don't share files.
 - Commits are short (what changed and why), with no Co-Authored-By.

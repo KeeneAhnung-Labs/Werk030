@@ -6,7 +6,7 @@ const error = ref('')
 const form = reactive({ name: '', slug: '' })
 
 function autoSlug() {
-  // strip accents first, so "Tatú" becomes "tatu"
+  // strip accents first, so "Café Niño" becomes "cafe-nino"
   form.slug = form.name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }
 watch(() => form.name, autoSlug)

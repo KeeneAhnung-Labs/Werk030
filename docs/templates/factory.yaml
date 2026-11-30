@@ -3,7 +3,7 @@
 # Nothing enforces this file yet — Phase 4.4 wires it into CI.
 
 version: 1
-product: <name>                    # e.g. tatu, soultech-marketplace
+product: <name>                    # e.g. acme-web
 company: SoulTech UG
 maturity: demo                     # demo | pilot | live
 

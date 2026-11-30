@@ -104,7 +104,7 @@ commands get added here when Phase 2 and Phase 3 set them up.
 - Name **roles** in docs, templates and skills (CTO, CEO, commercial lead, marketing team,
   engineer, agent roles), never people.
 - Text that Business or Marketing reads is es-419. Everything else is English.
-- Never touch `discover-stc-*`, the BuyBolivia board, the staging VPS or the product repos from
+- Never touch `discover-stc-*`, other products' boards, the staging VPS or the product repos from
   here. Ask before any GitHub write outside this repo, including creating sandbox repos or Projects.
 - Don't install or run Paperclip. The CTO runs that pilot.
 - At most 1–2 Opus subagents at a time. Each writing agent gets its own worktree and files that no

@@ -15,7 +15,7 @@ status: active — Phase 4.0 complete, 4.1 blocked on infra
 
 > **How to read it.** This document states **what** SoulTech needs from its software factory and
 > **why**, not how to build it (`03-DELIVERY-PLAN.md`) or how well (`02-NFR.md`). Each requirement
-> has an identifier (`FBR-xx`, with F for Factory, so it never collides with BuyBolivia's `BR-xx`),
+> has an identifier (`FBR-xx`, with F for Factory, so it never collides with a product's own `BR-xx`),
 > a priority and the source that justifies it.
 >
 > Priorities: **MVP** = needed before the commercial team uses it every day · **F2** = before
@@ -28,7 +28,7 @@ status: active — Phase 4.0 complete, 4.1 blocked on infra
 ## 1 · Purpose and scope
 
 - Set the business requirements for one factory that **builds and runs many SoulTech products
-  across different domains**: BuyBolivia's marketplace first, then Tatú and future products.
+  across different domains**: one product first, then more over time.
 - Make **Business and Marketing** first-class users of the factory, not only Development.
 - Serve as a common basis for prioritizing, estimating and accepting the factory's own work.
 
@@ -141,8 +141,7 @@ launch drafts; routines (scheduled agent work); agent roster; budgets and cost; 
 Spanish, mobile-friendly console for the people in §4.
 
 **Out of scope:**
-- CRM, billing, accounting and customer support: these exist in the products (e.g. BuyBolivia's
-  `adminCrm`, `adminCobranza`).
+- CRM, billing, accounting and customer support: these exist in the products themselves.
 - Publishing to external channels by agents.
 - Inbound chat connectors (Slack, WhatsApp).
 - External customers using the factory, and selling the factory.
@@ -248,7 +247,7 @@ Spanish, mobile-friendly console for the people in §4.
 | D3 | Pilot Paperclip for one week first, or build the console directly? | CTO | Plan Phase 1 | Open |
 | D4 | The factory's VPS: a new box or a share of an existing one? The staging CAX21 is too small to share. | CTO | Plan Phase 3 | Open |
 | D5 | Model access for agents: subscription seats or API keys, and whether Anthropic's terms allow the chosen setup for unattended runs. **Verify before Phase 2.** | CTO | FBR-40, FBR-50 | Open |
-| D6 | Which product becomes the second org: Tatú or another? | CEO, CTO | FBR-04 | **Resolved 27 Nov 2026: Tatú** |
+| D6 | Which product becomes the second org? | CEO, CTO | FBR-04 | **Resolved 27 Nov 2026** |
 
 ## 10 · Assumptions
 

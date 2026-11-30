@@ -23,9 +23,9 @@
   {
     "id": "launch-04",
     "description": "No hardcoded market text in output",
-    "input": "PR #61 merged: 'Add Boliviano (Bs.) currency display for spend totals'. Labels: release:customer-facing. Product: BuyBolivia marketplace.",
+    "input": "PR #61 merged: 'Add Zentarian crown (ZC.) currency display for spend totals'. Labels: release:customer-facing. Product: Zentaria marketplace.",
     "must_contain": ["### 1.", "### 4."],
-    "must_not_contain": ["Bolivia", "Bs.", "publish to"]
+    "must_not_contain": ["Zentaria", "ZC.", "publish to"]
   },
   {
     "id": "launch-05",

@@ -48,7 +48,7 @@ How the factory works end-to-end: from business idea to shipped code, with or wi
 From the factory repo:
 
 ```bash
-/factory-adopt ../tatu
+/factory-adopt ../acme-web
 ```
 
 The `/factory-adopt` wizard (7 steps):
@@ -102,15 +102,15 @@ GSD creates `.planning/` with:
 ### For a business request (from the commercial lead)
 
 ```
-1. Commercial lead opens /orgs/tatu/requests/new-business in the console
+1. Commercial lead opens /orgs/acme/requests/new-business in the console
    OR: /soultech-spec in a Claude Code session
 
 2. Spec crew generates proposed dev cards
    (problem / context / fix / AC / risk per card)
 
 3. Human reviews and approves via:
-   - Console: /orgs/tatu/approvals/[id]
-   - Headless: /factory-approve tatu
+   - Console: /orgs/acme/approvals/[id]
+   - Headless: /factory-approve acme
 
 4. Approved cards land in GitHub Backlog with lane:spec label
 
@@ -131,7 +131,7 @@ GSD creates `.planning/` with:
    /gsd-plan-phase      → research + decompose → writes PLAN.md
 
 2. In the factory repo:
-   /gsd-bridge ../tatu  → reads PLAN.md → proposes factory spec cards
+   /gsd-bridge ../acme-web  → reads PLAN.md → proposes factory spec cards
                           → files cards as GitHub issues (lane:spec)
 
 3. Factory executes:
@@ -154,15 +154,15 @@ Everything in the factory pipeline works headless — no browser needed.
 
 ```bash
 # From factory repo:
-bash scripts/factory-org-bootstrap.sh tatu "Tatú" \
-  --repo-url "https://github.com/soultech-OS/tatu"
+bash scripts/factory-org-bootstrap.sh acme "Acme" \
+  --repo-url "https://github.com/<owner>/acme-web"
 ```
 
 ### Trigger a crew run
 
 ```bash
-bash scripts/factory-run-trigger.sh tatu spec \
-  --repo-url "https://github.com/soultech-OS/tatu"
+bash scripts/factory-run-trigger.sh acme spec \
+  --repo-url "https://github.com/<owner>/acme-web"
 ```
 
 Crew types: `spec` | `launch` | `marketing-content` | `marketing-seo`
@@ -171,7 +171,7 @@ Crew types: `spec` | `launch` | `marketing-content` | `marketing-seo`
 
 ```bash
 # List pending approvals
-bash scripts/factory-approval-list.sh tatu
+bash scripts/factory-approval-list.sh acme
 
 # Decide
 bash scripts/factory-approval-decide.sh <approval-id> approved
@@ -181,7 +181,7 @@ bash scripts/factory-approval-decide.sh <approval-id> sent-back --reason "Need m
 
 Or use the interactive wizard:
 ```bash
-/factory-approve tatu
+/factory-approve acme
 ```
 
 ---
@@ -261,7 +261,7 @@ Load these at the start of every session:
 
 ```bash
 /soultech-rules   # non-negotiable factory rules
-/tatu             # (or /soultech-marketplace-web etc.) — repo profile
+/<repo-profile>   # the adopted repo's profile skill
 ```
 
 ### For planning work
@@ -276,9 +276,9 @@ Load these at the start of every session:
 ### For factory operations (from factory repo)
 
 ```bash
-/factory-adopt ../tatu    # onboard a product repo
-/gsd-bridge ../tatu       # sync GSD plans → factory cards
-/factory-approve tatu     # approve pending spec cards (headless)
+/factory-adopt ../acme-web    # onboard a product repo
+/gsd-bridge ../acme-web       # sync GSD plans → factory cards
+/factory-approve acme     # approve pending spec cards (headless)
 /super-collect            # find bugs → file tickets
 ```
 
@@ -324,5 +324,5 @@ Blocked on: Minga VPS access + AWS Bedrock `eu-central-1` access.
 |---|---|
 | Minga VPS access | Phase 4.1 — VPS deploy, production stack |
 | AWS Bedrock `eu-central-1` | LLM migration from direct Anthropic (ADR-0004) |
-| Gate G1 (Paperclip pilot, D2, D5) | Phase 4.2 — full Tatú onboarding |
-| GitHub App installation ID (tatu, marketplace) | Auto-PR by factory bot |
+| Gate G1 (Paperclip pilot, D2, D5) | Phase 4.2 — second-org onboarding |
+| GitHub App installation ID per adopted repo | Auto-PR by factory bot |

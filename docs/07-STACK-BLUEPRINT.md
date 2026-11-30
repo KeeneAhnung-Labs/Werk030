@@ -126,7 +126,7 @@ flowchart TB
 | Framework | **FastAPI** + **uvicorn** | marketplace-agents, factory/crews |
 | Package manager | **uv** | marketplace-agents |
 | Agent framework | **crewAI** | marketplace-agents, factory/crews |
-| LLM provider | **Anthropic via AWS Bedrock** in `eu-central-1` | marketplace-agents, BuyBolivia ADR-0004 |
+| LLM provider | **Anthropic via AWS Bedrock** in `eu-central-1` | marketplace-agents, product ADR-0004 |
 | Model prefix | Always `eu.anthropic.*` — never `global.*`, never direct Anthropic | ADR-0004 (hard rule) |
 | Models | Haiku 4.5 for conversation; Sonnet 4.5 for structured output | ADR-0004 |
 | Secrets in-process | **infisicalsdk** | marketplace-agents |
@@ -148,7 +148,7 @@ flowchart TB
 | ORM (TypeScript) | **Drizzle ORM** (`drizzle-orm` + `drizzle-kit`) | factory |
 | Driver (TypeScript) | **`postgres`** (pure JS, no libpq) | factory |
 | Migrations | `drizzle-kit generate` → `drizzle-kit migrate` | factory |
-| Queue | **Postgres `FOR UPDATE SKIP LOCKED`** (no extra queue service) | factory, BuyBolivia ADR-0003 |
+| Queue | **Postgres `FOR UPDATE SKIP LOCKED`** (no extra queue service) | factory, product ADR-0003 |
 | Backups | Daily `pg_dump` → S3-compatible storage, 14-day retention | FNFR-23 |
 | S3 client | **boto3** (Python) or MinIO SDK | marketplace-agents |
 
@@ -196,7 +196,7 @@ Schema conventions:
 | Dev secrets | `.env` file from `env.example` (never committed) | all repos |
 | Secret rotation policy | Rotate after every departure of anyone with access | FNFR-23 |
 
-> **BuyBolivia exception**: uses sops+age (ADR-0005) — single server, different threat model. Factory and marketplace align on Infisical.
+> **Single-server product exception**: uses sops+age (ADR-0005) — single server, different threat model. Factory and marketplace align on Infisical.
 
 ---
 
@@ -220,7 +220,7 @@ Schema conventions:
 |---|---|---|
 | VPS | **Hetzner CAX21** (4 vCPU / 8 GB / arm64) | factory FNFR, bridge-latam |
 | Orchestration | **Docker Compose** (not Swarm/K8s at this scale) | all repos |
-| Reverse proxy / TLS | **Traefik** (factory) or **nginx** (BuyBolivia) | factory plan, bridge-latam |
+| Reverse proxy / TLS | **Traefik** (factory) or **nginx** (single-server product) | factory plan, bridge-latam |
 | Container registry | `ghcr.io/soultech-os/*` | marketplace-agents |
 | Compose structure | `docker-compose.yml` (dev, infra-only) · `docker-compose.staging.yml` · `docker-compose.prod.yml` | factory |
 
@@ -245,10 +245,10 @@ Schema conventions:
 |---|---|---|
 | **Go** | Not used in any SoulTech repo | No Go files found in any reference repo. Would need a CTO ADR to introduce. |
 | **Fastify** | Being strangled out | marketplace-web is migrating away (strangler-fig). Factory never used it. |
-| **OpenAI / Gemini / Mistral** | Rejected | ADR-0004 (BuyBolivia): only Anthropic via Bedrock `eu.`. Not evaluated. |
+| **OpenAI / Gemini / Mistral** | Rejected | Product ADR-0004: only Anthropic via Bedrock `eu.`. Not evaluated. |
 | **Redis** | Not used by factory | Infisical uses it internally; factory has no direct Redis dependency. |
 | **Kubernetes** | Not planned | Docker Compose at this scale; revisit at Phase 4+ if multi-region. |
-| **GraphQL** | Not used | REST + typed contracts. BuyBolivia uses GraphQL only for GitHub API (stf). |
+| **GraphQL** | Not used | REST + typed contracts. One product uses GraphQL only for the GitHub API (stf). |
 
 ---
 

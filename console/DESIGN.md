@@ -186,6 +186,6 @@ When you need a value not in this system:
 
 - Not a brand identity (no logo rules, no print colors)
 - Not a component library (use @nuxt/ui for components)
-- Not a marketing design system (the product UIs for marketplace/tatu have their own)
+- Not a marketing design system (the product UIs for marketplace have their own)
 
 This file governs the **factory console** only.

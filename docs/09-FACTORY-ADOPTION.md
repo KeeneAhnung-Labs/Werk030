@@ -7,7 +7,7 @@ created: 2026-11-28
 
 # Factory adoption guide
 
-How to onboard a product repo (Tatú, soultech-marketplace-web, etc.) into the SoulTech Factory pipeline. The factory has two separable layers; you can adopt either or both.
+How to onboard a product repo (for example `acme-web`) into the SoulTech Factory pipeline. The factory has two separable layers; you can adopt either or both.
 
 ---
 
@@ -21,7 +21,7 @@ Guard hooks + factory skills + super-board board automation. Works on any develo
 
 ```bash
 # From the factory repo:
-/factory-adopt ../tatu
+/factory-adopt ../acme-web
 ```
 
 The `/factory-adopt` wizard (5 steps) handles everything:
@@ -40,15 +40,15 @@ If you prefer to run the steps individually:
 
 ```bash
 # 1. Link skills + merge guard hooks
-SOULTECH_FACTORY_DIR="$(pwd)" stf factory-adopt ../tatu
+SOULTECH_FACTORY_DIR="$(pwd)" stf factory-adopt ../acme-web
 
 # 2. Create the org in the factory DB
-bash scripts/factory-org-bootstrap.sh tatu "Tatú" \
-  --repo-url "https://github.com/soultech-OS/tatu"
+bash scripts/factory-org-bootstrap.sh acme "Acme" \
+  --repo-url "https://github.com/<owner>/acme-web"
 
 # 3. Add installation ID when CTO provides it
-bash scripts/factory-org-bootstrap.sh tatu "Tatú" \
-  --repo-url "https://github.com/soultech-OS/tatu" \
+bash scripts/factory-org-bootstrap.sh acme "Acme" \
+  --repo-url "https://github.com/<owner>/acme-web" \
   --installation-id <id>
 ```
 
@@ -94,9 +94,9 @@ curl http://localhost:8001/health          # → {"status":"ok","service":"crews
 ### Trigger a crew run from CLI
 
 ```bash
-# Trigger a spec run for the tatu org
-bash scripts/factory-run-trigger.sh tatu spec \
-  --repo-url "https://github.com/soultech-OS/tatu"
+# Trigger a spec run for the acme org
+bash scripts/factory-run-trigger.sh acme spec \
+  --repo-url "https://github.com/<owner>/acme-web"
 
 # Watch the crew process it:
 docker logs soultech-factory-crews-1 --follow
@@ -110,7 +110,7 @@ After starting the factory stack, open `http://localhost:3000` and log in with:
 - Email: `zitadel-admin@zitadel.localhost`
 - Password: `RootPassword1!`
 
-Navigate to the org at `/orgs/tatu`.
+Navigate to the org at `/orgs/acme`.
 
 ---
 
@@ -119,7 +119,7 @@ Navigate to the org at `/orgs/tatu`.
 Each product repo should have a skill profile in the factory that documents its stack, verify commands, lane defaults, and trust ladder position. These live in `skills/<repo-name>/SKILL.md`.
 
 Existing profiles:
-- `skills/tatu/SKILL.md` — React + Vite, Fastify → Nitro migration
+- `skills/<repo-profile>/SKILL.md` — the adopted repo's profile (stack, verify commands, protected paths), kept in the adopter's own repo
 - `skills/soultech-marketplace-web/SKILL.md`
 - `skills/soultech-marketplace-agents/SKILL.md`
 
@@ -203,4 +203,4 @@ See `memory/feedback-zitadel-dev.md` for the full list of ZITADEL v4.20.6 quirks
 | GitHub App installation ID per repo | Workers opening PRs automatically in product repos |
 | Minga (Hetzner VPS) confirmation | Phase 4.1 — VPS deploy, production stack |
 | AWS Bedrock `eu-central-1` access | Phase 4.1 — LLM migration from direct Anthropic |
-| Gate G1 decision (D2, D5, Paperclip pilot) | Phase 4.2 — Tatú full onboarding |
+| Gate G1 decision (D2, D5, Paperclip pilot) | Phase 4.2 — second-org onboarding |
