@@ -302,7 +302,7 @@ When invoked by factory-board (env `FACTORY_RUN=1` or invocation contains "facto
 - **`qa` card:** review the QA report quality and any test diff; there is no product-code diff.
 
 ### Lifecycle (Reviewer)
-See `.claude/skills/factory-board/references/run.md` → Reviewer. Summary of the sub-steps:
+See `.claude/skills/factory-board/references/run-lanes.md` → Reviewer. Summary of the sub-steps:
 
 1. Worktree from current state of `issue-<N>-<slug>`.
 2. **Gate 1 — thread scan.** Read threads and replies. [PR author notes](../factory-board/references/pr-author-notes.md)

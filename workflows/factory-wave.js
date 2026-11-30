@@ -3,7 +3,7 @@ export const meta = {
   description: 'Drain one factory-board wave: classify, then build → qa → review per card (lifecycles per run.md)',
   whenToUse: 'Launched by the factory-board run-workflow backend with args from factory-wave-plan.sh. Not for direct ad-hoc use.',
   phases: [
-    { title: 'Pre-flight', detail: 'per Ready card: already done? in progress? file overlap? unclear? (run.md → Builder pre-flight)' },
+    { title: 'Pre-flight', detail: 'per Ready card: already done? in progress? file overlap? unclear? (run-lanes.md → Builder pre-flight)' },
     { title: 'Classify', detail: 'haiku router: kind (feature | bug | qa) + complexity per Ready card' },
     { title: 'Build', detail: 'Builder lifecycle (run.md): worktree, branch, draft PR' },
     { title: 'QA', detail: 'Tester lifecycle (run.md): test plan, evidence, screenshots' },
@@ -114,23 +114,23 @@ const LANE = {
 // The mutex now sits at the merge step itself, in factory-merge-gate.sh, as
 // an atomic mkdir lock the Reviewer takes for the seconds it needs — and the
 // freshness check runs INSIDE that lock, so nothing can move the base between
-// the proof and the merge. See run.md → Reviewer lifecycle step 5.
+// the proof and the merge. See run-lanes.md → Reviewer lifecycle step 5.
 
 // Review remembers: a card back in Review after a bounce is graded against the
-// last Reviewer report first (run.md → Reviewer step 3b). The lookup is one gh
+// last Reviewer report first (run-lanes.md → Reviewer step 3b). The lookup is one gh
 // call by marker, so the lane does it — this script never sees PR comments.
 const REVIEW_MEMORY = [
-  `Before reviewing, load prior_report: the newest PR comment containing "<!-- factory-review:report -->" (run.md → Reviewer step 3b).`,
+  `Before reviewing, load prior_report: the newest PR comment containing "<!-- factory-review:report -->" (run-lanes.md → Reviewer step 3b).`,
   `None → first review, behave as usual. Found → round 1 marks each prior finding fixed / not fixed / no longer applies;`,
   `any not fixed → bounce again listing them. Edit that report comment in place (keep R-ids), never post a second one. Report the counts as priorFindings.`,
-  // Independent pass (run.md → Reviewer step 3): hypotheses before the builder's account.
+  // Independent pass (run-lanes.md → Reviewer step 3): hypotheses before the builder's account.
   `Read the issue ACs and the diff before the builder's PR summary; form your own hypotheses, then check their claims.`,
   `Class every finding Gap / Bug / Verification miss / Scope drift / Over-engineering, and list what you verified correct.`,
   // Simplest-solution pass (factory-review step 3): Should fix at most, never a bounce on its own.
   `Run ponytail:ponytail-review on the merge-base diff (inline ladder if the plugin is absent); Over-engineering never blocks merge alone.`,
   // Truth-check brief is fixed (factory-review → Adversarial mode); a hand-written one once made over-building blocking.
   `Truth-check sub-agents get the fixed brief from factory-review → "Adversarial mode", verbatim. After collecting, reclass any Over-engineering Blocker to Should fix; it never decides merge or bounce.`,
-  // Merge policy + migrations live in the gate (run.md → Merge protocol step 5).
+  // Merge policy + migrations live in the gate (run-lanes.md → Merge protocol step 5).
   `Merge only via factory-merge-gate.sh. Exit 7 = merge_policy says a human merges (money/auth/schema/size): Blocked with the 🙋 template quoting its human-gate lines; To unblock = merge it yourself, or comment done to approve.`,
   `Exit 8 = 🙋 needs you (migration for a DB the robot may not touch, failed migrate, declared human step): Blocked with the 🙋 template, exact commands from its needs-you lines, label needs-you.`,
 ]
@@ -156,7 +156,7 @@ const lanePrompt = (lane, card) => [
   SKILLS_CHECK([card], lane),
   READ_FAILURE,
   `Run ${LANE[lane].skill} on issue #${card.number} ("${card.title}") for a factory-board workflow wave.`,
-  `Read .claude/skills/factory-board/references/run.md → "${LANE[lane].section}" lifecycle and follow it EXACTLY:`,
+  `Read .claude/skills/factory-board/references/run-lanes.md → "${LANE[lane].section}" lifecycle and follow it EXACTLY:`,
   `create your own worktree under .claude/worktrees/, work on the issue branch, post the required PR/issue comments,`,
   `move the project card yourself, clean up the worktree on exit. Config: ${input.configPath}.`,
   BOARD_IO(),
@@ -210,7 +210,7 @@ const runLane = async (lane, card, model, history) => {
   return result
 }
 
-// Builder pre-flight (run.md → "Builder pre-flight"). Before ANY Ready card
+// Builder pre-flight (run-lanes.md → "Builder pre-flight"). Before ANY Ready card
 // reaches runLane('build'), a fresh cheap agent asks: already merged? already
 // being built (open PR or another card)? same files as an open PR? unclear?
 // One agent per batch of PREFLIGHT_BATCH cards, so the three gh list calls in
@@ -246,7 +246,7 @@ const preflightPrompt = (batch) => [
   SKILLS_CHECK(batch),
   READ_FAILURE,
   `Builder pre-flight for issues ${batch.map((c) => `#${c.number} ("${c.title}")`).join(', ')}. Config: ${input.configPath}.`,
-  `Read .claude/skills/factory-board/references/run.md → "Builder pre-flight" and follow it EXACTLY. You write no code.`,
+  `Read .claude/skills/factory-board/references/run-lanes.md → "Builder pre-flight" and follow it EXACTLY. You write no code.`,
   `Other cards in this wave: ${JSON.stringify(input.cards.map(({ number, status, title }) => ({ number, status, title })))}`,
   `Run .claude/bin/factory-preflight.sh once for the whole batch, then judge its candidates semantically.`,
   `hold / sequence-behind → post the Block template (block-template.md) and move the card to Blocked yourself.`,

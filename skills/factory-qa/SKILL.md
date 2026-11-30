@@ -654,7 +654,7 @@ When invoked by factory-board (env `FACTORY_RUN=1` or invocation contains "facto
 - **A live URL with no repo** is not a board card: `/factory-qa <url>` runs standalone.
 
 ### Lifecycle (Tester, first pass)
-See `.claude/skills/factory-board/references/run.md` → Tester (first pass — repo-backed). Summary:
+See `.claude/skills/factory-board/references/run-lanes.md` → Tester (first pass — repo-backed). Summary:
 1. Pull latest of base; checkout `issue-<N>-<slug>` into worktree (a `qa` card: create it from the base).
 2. Read issue + PR + Builder's handoff.
 3. Build issue-scoped test plan: ONE observable test per AC.
@@ -696,7 +696,7 @@ This is non-optional. Reviewer re-runs this command; red → bounce back to QA.
 
 The Tester's issue comment is the user's primary visibility into "is this actually fixed." A bare directory path is not sufficient — the user wants to *see* the proof on the issue page.
 
-**The canonical template lives in `.claude/skills/factory-board/references/run.md` → "Screenshot embed format" (right after Tester first pass).** Do not duplicate it here; both lanes (factory-board Tester + standalone factory-qa) follow that exact format. Summary of rules workers must obey:
+**The canonical template lives in `.claude/skills/factory-board/references/run-lanes.md` → "Screenshot embed format" (right after Tester first pass).** Do not duplicate it here; both lanes (factory-board Tester + standalone factory-qa) follow that exact format. Summary of rules workers must obey:
 
 - Capture screenshots at the standard viewports for UI ACs: **desktop 1920×1080, tablet 1024×768, mobile 375×667**.
 - Commit the screenshots to the issue branch and push *before* writing the comment — inline image URLs won't render unless the file is on GitHub.

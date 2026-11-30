@@ -2,7 +2,7 @@
 
 Finds problems in one project, checks each one, and writes one findings doc. Matt Pocock's
 `/to-spec` turns that doc into a spec and `/to-tickets` turns the spec into tickets. Then 1–5
-tickets go to `/implement-spec`; 6+ go to the factory-board Backlog. See [routing](../../docs/factory-board/routing.md).
+tickets go to `/implement-spec`; 6+ go to the factory-board Backlog. See [routing](../factory-board/references/routing.md).
 
 ## What It Does
 

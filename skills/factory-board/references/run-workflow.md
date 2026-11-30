@@ -197,7 +197,7 @@ Repeat until a done condition or halt gate fires:
    any proposed new label chain before writing that label.
 
    The planner returns `cards`, `sweep`, `resume`, `refreshApproval`, `flag` and `stranded`. **Act on
-   `sweep`, `resume`, `refreshApproval`, `flag` and `stranded` BEFORE launching** (run.md → "The wave-start
+   `sweep`, `resume`, `refreshApproval`, `flag` and `stranded` BEFORE launching** (run-halts.md → "The wave-start
    sweep"): move every swept card to `Ready` with a comment naming what cleared
    it, move every `resume` card (verified human approval of the current pinned
    request) to `Review`; `needs-you:done` is display-only. Move `refreshApproval`
@@ -224,7 +224,7 @@ Repeat until a done condition or halt gate fires:
    (`Pre-flight` in `factory-wave.js`, before `runLane('build')`) runs one cheap sub-agent per
    batch of up to 5 Ready cards: already merged? already in progress (open PR or another card)?
    same files as an open PR? unclear? It runs `factory-preflight.sh`, posts the Block template
-   and moves held/sequenced cards to Blocked itself (run.md → "Builder pre-flight"). The summary
+   and moves held/sequenced cards to Blocked itself (run-lanes.md → "Builder pre-flight"). The summary
    reports those as `preflight:blocked`; `preflight:failed` means pre-flight was blind and the card
    stays in Ready for the next wave. Sequenced cards carry a `blocked-by:` line, so this same sweep
    frees them when the overlapping PR's issue closes.
@@ -400,7 +400,7 @@ the policy. Pair auto-merge with a non-production `base_branch`.
 > Row 2 is the only combination that lands code with nobody watching, and it
 > requires a non-production `base_branch` — the run script's production-merge
 > guard refuses to start otherwise. Whichever row you pick, the Reviewer still
-> owes the full merge protocol in `run.md` → "Merge protocol": mark the draft PR
+> owes the full merge protocol in `run-lanes.md` → "Merge protocol": mark the draft PR
 > ready, merge, **verify the merge commit is an ancestor of the base branch**,
 > and only then move the card to Done. A merge-blocked PR goes to Blocked, not
 > back to Review.

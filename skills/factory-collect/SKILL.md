@@ -19,7 +19,7 @@ No `/to-spec` or `/to-tickets` in this project → file each finding straight in
 (today's path, "Filing" below) and print why. factory-collect never edits app code and never
 moves a card to `Ready`. Per project only: it reads the active project's factory-board config and
 files onto that project's board. The whole rule in plain words:
-[routing](../../docs/factory-board/routing.md).
+[routing](../factory-board/references/routing.md).
 
 ## Invocation
 

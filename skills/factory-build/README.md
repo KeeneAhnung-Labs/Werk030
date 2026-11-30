@@ -26,4 +26,4 @@ The Builder: turns a `Ready` card into a branch, the smallest safe change, tests
 
 ## Install
 
-Part of the factory-board pack: `./install.sh /path/to/project`. Lane details: `skills/factory-board/references/run.md` → Builder.
+Part of the factory-board pack: `./install.sh /path/to/project`. Lane details: `skills/factory-board/references/run-lanes.md` → Builder.

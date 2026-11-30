@@ -180,7 +180,7 @@ First operation: recheck .claude/bin/factory-skills-ready.py --root {root} --hos
 Resolved skill report: {json.dumps(skills)}
 Config: {config_path}
 Card: {json.dumps(card)}
-Read .claude/skills/{skill}/SKILL.md and .claude/skills/factory-board/references/run.md → {section} lifecycle; follow all its board, branch, worktree, comments, test and merge requirements.
+Read .claude/skills/{skill}/SKILL.md and .claude/skills/factory-board/references/run-lanes.md → {section} lifecycle; follow all its board, branch, worktree, comments, test and merge requirements.
 Source .claude/bin/factory-gh-guard.sh and use its quota checks. Required GitHub reads go through .claude/bin/factory-github-read.py; a read that misses its --kind shape exits 64 for that call only and prints the valid form, so fix the read. A --kind diff read needs --meta <file> from a --kind metadata read first. Check --check before new writes, migrations and merges; exit 79 means status=halted, no more GitHub calls, preserve claims/worktree/card/approval. Never retry a mutation.
 Use .claude/bin/factory-card.sh for board reads/moves and .claude/bin/factory-pr-body.sh for owned PR blocks; follow writing-standard.md and pr-author-notes.md.
 Use your own worktree under .claude/worktrees/; never edit the main checkout. Clean up on ordinary exit, preserve work on halt/interruption.

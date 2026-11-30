@@ -237,7 +237,7 @@ When invoked by factory-board (env `FACTORY_RUN=1` set by the runner, or invocat
 - Respect the single branch factory-board hands you (`issue-<N>-<slug>`). Don't create alternate branches.
 
 ### Lifecycle (Builder, first pass)
-Follow spec `.claude/skills/factory-board/references/run.md` → Builder (first pass). Summary:
+Follow spec `.claude/skills/factory-board/references/run-lanes.md` → Builder (first pass). Summary:
 1. Worktree off `config.base_branch`.
 2. Branch `issue-<N>-<slug>` from `config.base_branch`.
 3. Docs check (section below) — if the ticket touches a third-party surface, an upgrade, or auth/billing, read the current official docs first.
@@ -294,7 +294,7 @@ On any failure-handoff comment, include:
 ```
 root-cause-hash: <sha256 first 12 hex chars>
 ```
-Hash inputs (joined with `|`): lane (`build`) | error class | first 3 unique normalized file:line frames. See `.claude/skills/factory-board/references/run.md` → Root-cause hash.
+Hash inputs (joined with `|`): lane (`build`) | error class | first 3 unique normalized file:line frames. See `.claude/skills/factory-board/references/run-halts.md` → Root-cause hash.
 
 ### Never merge
 Builder NEVER squash-merges. Reviewer owns merge.
