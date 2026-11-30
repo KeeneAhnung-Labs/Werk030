@@ -6,6 +6,9 @@ installed into. A host repo with its own commit style keeps that style outside t
 
 Every template in this pack points here. Change the format here first, then the templates.
 
+**Contents:** Rules · §1 Commit · §2 PR · §3 Ticket · §4 Comment · §5 AGENTS.md section ·
+Plain-words rules · Human approval evidence
+
 ## Rules
 
 - ALWAYS run prose through the `humanizer` skill when it is installed. Without it, use the

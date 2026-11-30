@@ -14,7 +14,7 @@ if [ ! -f "$FACTORY_CLI" ]; then
   (cd factory-cli && cargo build -q) || fail "cargo build failed"
 fi
 
-EXPECTED_SKILLS="$(ls skills/ | grep -v families.json)"
+EXPECTED_SKILLS="$(cd skills && ls -d */ | tr -d /)"  # skill dirs only; skills/REVIEW.md is a doc
 HOOK_EVENTS="PreToolUse PostToolUse"
 
 # 1 — fresh empty dir: skills symlinked, settings.json created with hooks

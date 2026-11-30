@@ -1,6 +1,6 @@
 ---
 name: factory-copy-review
-description: UI copy review for an adopted product — checks user-visible text against the org's locale, market settings and brand voice, and that no market text is hardcoded. factory-qa loads it on PRs that touch *.vue files, i18n files, or copy. Use when user says "factory-copy-review", "check copy", or "review UI text".
+description: UI copy review for an adopted product — checks user-visible text against the org's locale, market settings and brand voice, and that no market text is hardcoded. Run it on any PR or diff that touches *.vue files with user-visible strings, i18n/locale files, or marketing copy, even when nobody asks for a copy check. Use when the user says "factory-copy-review", "check copy", "review UI text", "review the wording", or asks whether strings are hardcoded or match the locale.
 ---
 
 # factory-copy-review

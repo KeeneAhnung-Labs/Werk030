@@ -15,6 +15,7 @@ CALLERS = [
     ROOT / "workflows/factory-wave.js",
     ROOT / "skills/factory-build/SKILL.md",
     ROOT / "skills/factory-qa/SKILL.md",
+    ROOT / "skills/factory-qa/references/board-tester.md",
     ROOT / "skills/factory-review/SKILL.md",
 ]
 EXEMPT = set()

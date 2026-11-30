@@ -1,6 +1,6 @@
 ---
 name: factory-adopt
-description: Interactive wizard that fully onboards a product repo into the Werk030 factory pipeline — equivalent to /factory-board onboard but for the factory layer. 7 steps: checks, factory-board, skills+hooks, labels, AGENTS.md, org DB, review. Use when the user says "/factory-adopt", "onboard this repo to the factory", "set up factory for <repo>", "factory installation", or "adopt <repo>".
+description: Interactive wizard that fully onboards a product repo into the Werk030 factory pipeline — equivalent to /factory-board onboard but for the factory layer. 7 steps — checks, factory-board, skills+hooks, labels, AGENTS.md, org DB, review. Use when the user says "/factory-adopt", "onboard this repo to the factory", "set up factory for <repo>", "factory installation", or "adopt <repo>".
 ---
 
 # factory-adopt — factory onboarding wizard
