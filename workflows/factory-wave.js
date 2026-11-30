@@ -96,8 +96,8 @@ const LANE = {
   build:  { skill: 'super-build',      section: 'Builder',      phase: 'Build' },
   qa:     { skill: 'super-qa',         section: 'Tester',       phase: 'QA' },
   review: { skill: 'super-review',     section: 'Reviewer',     phase: 'Review' },
-  spec:   { skill: 'soultech-spec',    section: 'Spec agent',   phase: 'Spec' },
-  launch: { skill: 'soultech-launch',  section: 'Launch agent', phase: 'Launch' },
+  spec:   { skill: 'factory-spec',    section: 'Spec agent',   phase: 'Spec' },
+  launch: { skill: 'factory-launch',  section: 'Launch agent', phase: 'Launch' },
 }
 
 // The merge-race guard used to live here, as a promise chain around the whole

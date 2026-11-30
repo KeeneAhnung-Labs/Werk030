@@ -245,11 +245,11 @@ stay in `docs/`.
 ### Phase 1 · SoulTech skills, GitHub process, pilot: 30 Nov → 18 Dec (runs alongside Phase 0)
 
 1. **Skills**:
-   - **`soultech-rules`**: `04-SOULTECH-CONTEXT.md` rules as checks. super-build loads it,
+   - **`factory-rules`**: `04-SOULTECH-CONTEXT.md` rules as checks. super-build loads it,
      super-review grades against it and `skills-ready` requires it.
-   - **`soultech-copy-review`**: es-419 and TenantConfig checks. super-qa runs it on PRs that touch UI text.
-   - **`soultech-spec`** (FBR-12).
-   - **`soultech-launch`** (FBR-30, never publishes).
+   - **`factory-copy-review`**: es-419 and TenantConfig checks. super-qa runs it on PRs that touch UI text.
+   - **`factory-spec`** (FBR-12).
+   - **`factory-launch`** (FBR-30, never publishes).
    - **Repo profiles** for the three products.
    - **Agent identity in the lanes** (FBR-45, FNFR-39): each lane maps to an agent role in BRD §4.2.
      super-board already prefixes comments with `[builder]`, `[qa]` and `[reviewer]`. Add a

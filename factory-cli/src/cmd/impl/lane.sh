@@ -173,7 +173,7 @@ if not skills['ready']:
     result('halted', 'skills-readiness: missing ' + ', '.join(dict.fromkeys(e['name'] for e in skills['entries'] if e['status'] == 'missing')))
     sys.exit(10)
 
-skill = {'build': 'super-build', 'qa': 'super-qa', 'review': 'super-review', 'spec': 'soultech-spec', 'launch': 'soultech-launch'}[args.lane]
+skill = {'build': 'super-build', 'qa': 'super-qa', 'review': 'super-review', 'spec': 'factory-spec', 'launch': 'factory-launch'}[args.lane]
 section = {'build': 'Builder', 'qa': 'Tester', 'review': 'Reviewer', 'spec': 'Spec agent', 'launch': 'Launch agent'}[args.lane]
 prompt = f'''Run {skill} for issue #{card['number']} as a {backend.label} lane worker.
 First operation: recheck .claude/bin/factory-skills-ready.py --root {root} --host {backend.name} --cards - --lane {args.lane} with the Card JSON below as a one-element stdin array, before worktree creation, classification or lifecycle writes. Exit 10 means status=halted, detail=skills-readiness:, preserve all state. Load resolved_path files and only declared fallback IDs from the report. Before activating any conditional helper, repeat with --require <exact-name>.

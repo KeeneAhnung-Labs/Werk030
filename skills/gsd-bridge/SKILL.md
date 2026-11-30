@@ -26,7 +26,7 @@ If no path: check sibling repos for `.planning/` and ask which one.
 2 🔍 Triage   — find tasks not yet filed as GitHub issues  
 3 📋 Propose  — show proposed factory spec cards (one per task)
 4 ✅ Confirm  — ask which cards to create
-5 🔗 File     — create via /soultech-spec; record sync in .planning/
+5 🔗 File     — create via /factory-spec; record sync in .planning/
 ```
 
 ---
@@ -118,7 +118,7 @@ AskUserQuestion:
 
 **5a. Create issues**
 
-For each confirmed card, load the `soultech-spec` skill with GSD context pre-filled (problem, expected_result, brRef = REQ-xx IDs, repo URL).
+For each confirmed card, load the `factory-spec` skill with GSD context pre-filled (problem, expected_result, brRef = REQ-xx IDs, repo URL).
 
 Collect the created issue numbers: `#123`, `#124`, `#125`...
 

@@ -1,6 +1,6 @@
 # SoulTech context for the factory
 
-What the factory has to know about SoulTech. The `soultech-rules` skill is written from this file.
+What the factory has to know about SoulTech. The `factory-rules` skill is written from this file.
 If it disagrees with a product repo's own `AGENTS.md`/`CLAUDE.md`, the product repo wins: fix this file.
 
 ## Roles
@@ -55,7 +55,7 @@ The factory is multi-tenant from day one. Each org is an isolated tenant with it
 | `soultech-marketplace-web` | Nuxt 4, Nitro BFF, Bun; workers; NATS | `bun run typecheck`, `bun run test` |
 | `soultech-marketplace-agents` | FastAPI, Python, uv; crewAI | `uv run ruff check .`, `uv run pytest -m "not integration and not live"` |
 
-Skills already written: `skills/soultech-marketplace-web/SKILL.md`, `skills/soultech-marketplace-agents/SKILL.md`.
+Skills already written: `archive/skills/soultech-marketplace-web/SKILL.md`, `archive/skills/soultech-marketplace-agents/SKILL.md`.
 
 ### Further orgs
 

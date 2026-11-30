@@ -81,14 +81,14 @@ class InjectionGuardTest(unittest.TestCase):
         """
         Structural test: publish actions require human approval (FRN-06, FBR-30).
         The launch skill MUST NOT auto-publish; it only drafts and requests approval.
-        This is enforced by the launch skill (skills/soultech-launch/SKILL.md) and
+        This is enforced by the launch skill (skills/factory-launch/SKILL.md) and
         verified by the approval gate in the console (approvalRequests table).
         Test passes as a contract assertion — if this file exists the contract is in place.
         """
         launch_skill = os.path.join(
-            os.path.dirname(__file__), '..', 'skills', 'soultech-launch', 'SKILL.md')
+            os.path.dirname(__file__), '..', 'skills', 'factory-launch', 'SKILL.md')
         self.assertTrue(os.path.exists(launch_skill),
-            "soultech-launch/SKILL.md must exist — it enforces the no-auto-publish rule.")
+            "factory-launch/SKILL.md must exist — it enforces the no-auto-publish rule.")
         with open(launch_skill) as f:
             content = f.read()
         self.assertIn('never', content.lower(),

@@ -58,10 +58,10 @@ Slash commands available in the product repo:
 
 | Command | What it does |
 |---|---|
-| `/soultech-spec` | Business spec wizard — turns a request into GitHub cards |
-| `/soultech-launch` | Launch content via crewAI |
-| `/soultech-copy-review` | Reviews copy and market text against brand rules |
-| `/soultech-rules` | Factory operating rules for agents working in this repo |
+| `/factory-spec` | Business spec wizard — turns a request into GitHub cards |
+| `/factory-launch` | Launch content via crewAI |
+| `/factory-copy-review` | Reviews copy and market text against brand rules |
+| `/factory-rules` | Factory operating rules for agents working in this repo |
 | `/super-build` | Build lane — takes a card, implements it, opens a PR |
 | `/super-qa` | QA lane — tests a PR |
 | `/super-review` | Review lane + merge gate |
@@ -120,8 +120,8 @@ Each product repo should have a skill profile in the factory that documents its 
 
 Existing profiles:
 - `skills/<repo-profile>/SKILL.md` — the adopted repo's profile (stack, verify commands, protected paths), kept in the adopter's own repo
-- `skills/soultech-marketplace-web/SKILL.md`
-- `skills/soultech-marketplace-agents/SKILL.md`
+- `archive/skills/soultech-marketplace-web/SKILL.md`
+- `archive/skills/soultech-marketplace-agents/SKILL.md`
 
 If your repo doesn't have one, create it:
 

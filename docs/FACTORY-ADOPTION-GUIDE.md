@@ -108,9 +108,9 @@ factory repo
 ### Product-Specific Skills
 
 After adoption, you'll also have access to:
-- `/soultech-rules` — Non-negotiable rules across all products
-- `/soultech-spec` — Generate spec cards from requirements
-- `/soultech-launch` — Create launch content (es-419)
+- `/factory-rules` — Non-negotiable rules across all products
+- `/factory-spec` — Generate spec cards from requirements
+- `/factory-launch` — Create launch content (es-419)
 - `/[repo-name]` — Repo-specific profile skill
 
 ## Common Workflows
@@ -161,7 +161,7 @@ cd /path/to/your-product-repo
 
 ```bash
 # Generate spec cards from planning docs
-/soultech-spec
+/factory-spec
 
 # Or manually create issues with these labels:
 # - feature / bug / qa
@@ -362,7 +362,7 @@ EOF
 After adoption:
 
 1. ✅ Set up factory board: `/factory-board onboard`
-2. ✅ Create spec cards: `/soultech-spec` or manually in GitHub
+2. ✅ Create spec cards: `/factory-spec` or manually in GitHub
 3. ✅ Run autonomous loop: `/factory-board run`
 4. ✅ Monitor progress: `/factory-board status`
 5. ✅ Collect technical debt: `/factory-collect`

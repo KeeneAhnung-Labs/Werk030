@@ -74,7 +74,7 @@ pass "non-existent target: exits non-zero"
 T3=$(mktemp -d)
 "$FACTORY_CLI" factory-adopt "$T3" >/dev/null 2>&1 \
   || fail "auto-detect: factory-adopt failed without FACTORY_DIR"
-[ -L "$T3/.claude/skills/soultech-spec" ] || fail "auto-detect: soultech-spec not linked"
+[ -L "$T3/.claude/skills/factory-spec" ] || fail "auto-detect: factory-spec not linked"
 pass "auto-detect: factory root resolved from binary path"
 
 rm -rf "$T" "$T2" "$T3"

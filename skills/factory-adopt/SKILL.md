@@ -115,8 +115,8 @@ Fixed for you:
 Then list available slash commands:
 ```
 Now available in <repo-name>:
-  /soultech-spec        /soultech-launch      /soultech-copy-review
-  /soultech-rules       /<repo>
+  /factory-spec        /factory-launch      /factory-copy-review
+  /factory-rules       /<repo>
   /super-build          /super-qa             /super-review
   /super-collect        /factory-adopt        /factory-approve
   /ub-mode
@@ -170,7 +170,7 @@ AskUserQuestion:
 
 This repo is connected to the SoulTech Factory pipeline.
 
-**Load before any change:** `/soultech-rules` (factory non-negotiable rules) and `/<repo-name>` (this repo's profile).
+**Load before any change:** `/factory-rules` (factory non-negotiable rules) and `/<repo-name>` (this repo's profile).
 
 **Change lanes:** every PR must include `Lane: green/yellow/red` in the description.
 - 🟢 Green — screens, text, tests
@@ -235,8 +235,8 @@ Factory root:  ~/Consulting/SoulTech/soultech-factory
 ✓ Org in DB    '<slug>' → http://localhost:3000/orgs/<slug>
 
 Slash commands ready:
-  /soultech-spec · /soultech-launch · /soultech-copy-review
-  /soultech-rules · /super-build · /super-qa · /super-review · /ub-mode
+  /factory-spec · /factory-launch · /factory-copy-review
+  /factory-rules · /super-build · /super-qa · /super-review · /ub-mode
 
 Still needs CTO:
   ⚠ GitHub App installation ID → enables auto-PR by factory bot

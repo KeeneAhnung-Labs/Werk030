@@ -120,7 +120,7 @@ super-board's own code, so the targets cap concurrency and idle processes as wel
 
 | ID | Requirement | Target | Verified by | Prio |
 |---|---|---|---|---|
-| FNFR-80 | Language | The whole console UI is es-419 through i18n keys. No hardcoded UI strings. Market text comes from org settings | i18n lint; `soultech-copy-review` on console PRs | MVP |
+| FNFR-80 | Language | The whole console UI is es-419 through i18n keys. No hardcoded UI strings. Market text comes from org settings | i18n lint; `factory-copy-review` on console PRs | MVP |
 | FNFR-81 | Mobile | Inbox, approval and acceptance flows work at 375 px width with touch targets ≥ 44 px | Playwright mobile viewport e2e | MVP |
 | FNFR-82 | Accessibility | WCAG 2.2 AA on the inbox, request forms, approval and acceptance flows | axe in e2e plus a manual keyboard pass | MVP |
 | FNFR-83 | Decision speed | From a notification, an approver completes approve/reject/accept in ≤ 3 taps | Usability check with the commercial lead | MVP |
@@ -134,7 +134,7 @@ super-board's own code, so the targets cap concurrency and idle processes as wel
 | FNFR-91 | Typed outputs | Lane and crew outputs are validated against schemas (e.g. super-board's `STAGE_SCHEMA`). Invalid output is a failed run, never a silent pass | Fixture with malformed output | MVP |
 | FNFR-92 | Evals for non-code crews | The spec and launch crews each have a saved eval set (≥ 10 cases) that runs on every prompt/skill change; pass rate ≥ 90% | CI eval job | MVP |
 | FNFR-93 | Spec quality | ≥ 80% of proposed cards approved without edits after the first month (proposed) | Approval stats | F2 |
-| FNFR-94 | Copy quality | 0 es-419/TenantConfig violations in merged UI copy (`soultech-copy-review` findings fail QA) | QA reports | MVP |
+| FNFR-94 | Copy quality | 0 es-419/TenantConfig violations in merged UI copy (`factory-copy-review` findings fail QA) | QA reports | MVP |
 | FNFR-95 | Agent permissions are role-bound | An agent's permissions are exactly its agent role's (§4.2 of the BRD). An agent trying an action outside its role is refused and logged, and its accountable human is told | Role × action test matrix for each agent role, like FNFR-31 for people | MVP |
 | FNFR-96 | Handoffs are complete | ≥ 95% of agent handoffs carry all fields: done, evidence, left, next actor (FBR-48) | Schema validation on handoff comments; weekly count | MVP |
 | FNFR-97 | Agent changes are reversible | Any agent config change (skills, model, budget, permissions) can be rolled back in one action, and the previous version is kept | Change, then roll back, an agent in a test org | F2 |

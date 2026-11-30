@@ -72,7 +72,7 @@ Or interactively: `/factory-adopt <path>` in a session in this repo.
 **Verify:**
 
 ```bash
-ls "$TARGET"/.claude/skills/soultech-spec/SKILL.md && echo "✓ skills linked"
+ls "$TARGET"/.claude/skills/factory-spec/SKILL.md && echo "✓ skills linked"
 python3 -c "
 import json, sys
 d = json.load(open(sys.argv[1]))
@@ -136,8 +136,8 @@ Expected: a log line showing the crew received the spec run.
 Open a Claude Code session **in the product repo** and check these load:
 
 ```
-/soultech-spec       → spec wizard
-/soultech-rules      → factory rules
+/factory-spec       → spec wizard
+/factory-rules      → factory rules
 /factory-build       → build lane
 ```
 

@@ -23,7 +23,7 @@ How the factory works end-to-end: from business idea to shipped code, with or wi
                                ▼
 ┌─────────────────────────────────────────────────────────────┐
 │  EXECUTION  (Factory)                                       │
-│  /soultech-spec → dev cards → super-build → QA → merge     │
+│  /factory-spec → dev cards → super-build → QA → merge     │
 │  crews/ → spec, launch, marketing content                   │
 └──────────────────────────────┬──────────────────────────────┘
                                │
@@ -66,10 +66,10 @@ The `/factory-adopt` wizard (7 steps):
 **What you get after adoption:**
 
 ```
-/soultech-spec        business spec wizard → dev cards
-/soultech-launch      launch copy after a card is shipped
-/soultech-copy-review reviews UI copy in es-419
-/soultech-rules       factory non-negotiable rules
+/factory-spec        business spec wizard → dev cards
+/factory-launch      launch copy after a card is shipped
+/factory-copy-review reviews UI copy in es-419
+/factory-rules       factory non-negotiable rules
 /super-build          builds a card in its own worktree
 /super-qa             tests a PR
 /super-review         reviews + merge gate
@@ -103,7 +103,7 @@ GSD creates `.planning/` with:
 
 ```
 1. Commercial lead opens /orgs/acme/requests/new-business in the console
-   OR: /soultech-spec in a Claude Code session
+   OR: /factory-spec in a Claude Code session
 
 2. Spec crew generates proposed dev cards
    (problem / context / fix / AC / risk per card)
@@ -120,7 +120,7 @@ GSD creates `.planning/` with:
    /super-review → reviews + merge gate
 
 6. After merge:
-   /soultech-launch → generates launch copy (release note, LinkedIn, WhatsApp)
+   /factory-launch → generates launch copy (release note, LinkedIn, WhatsApp)
 ```
 
 ### For a GSD-planned phase
@@ -260,7 +260,7 @@ Every PR must include `Lane: green/yellow/red` in the description.
 Load these at the start of every session:
 
 ```bash
-/soultech-rules   # non-negotiable factory rules
+/factory-rules   # non-negotiable factory rules
 /<repo-profile>   # the adopted repo's profile skill
 ```
 
@@ -288,8 +288,8 @@ Load these at the start of every session:
 /super-build   # take a card, implement it
 /super-qa      # test a PR
 /super-review  # review + merge gate
-/soultech-spec # spec a business request
-/soultech-launch # write launch copy after a merge
+/factory-spec # spec a business request
+/factory-launch # write launch copy after a merge
 ```
 
 ---
