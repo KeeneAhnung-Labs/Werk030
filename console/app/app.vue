@@ -1,7 +1,8 @@
 <script setup lang="ts">
+const { appName } = useRuntimeConfig().public
 useHead({
   htmlAttrs: { lang: 'en' },
-  titleTemplate: title => (title ? `${title} · SoulTech Factory` : 'SoulTech Factory'),
+  titleTemplate: title => (title ? `${title} · ${appName}` : appName),
 })
 </script>
 

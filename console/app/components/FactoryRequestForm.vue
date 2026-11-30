@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Shared shell of the Business and Marketing request forms (es-419).
+// Shared shell of the Business and Marketing request forms.
 import { CheckCircle2, ExternalLink, FileText, GitBranch, X } from 'lucide-vue-next'
 import { MAX_CHARS, MAX_FILES, attachmentError, type Attachment } from '../../shared/attachments'
 
@@ -24,7 +24,7 @@ async function pick(list: FileList | null) {
   if (!chosen.length) return
   // do not read huge files into memory: UTF-8 uses at most 4 bytes per character
   if (chosen.reduce((n, f) => n + f.size, 0) > MAX_CHARS * 4) {
-    fileError.value = 'Los archivos son demasiado grandes.'
+    fileError.value = 'The files are too large.'
     return
   }
   const next = [...files.value, ...await Promise.all(chosen.map(async f => ({ name: f.name, content: await f.text() })))]
@@ -45,7 +45,7 @@ async function submit() {
     if (!created.issueUrl) throw new Error('degraded')
     result.value = created as { issueUrl: string; issueNumber: number }
   } catch (e) {
-    error.value = (e as { data?: { message?: string } }).data?.message ?? 'No se pudo enviar la solicitud. Intenta de nuevo.'
+    error.value = (e as { data?: { message?: string } }).data?.message ?? 'The request was not sent. Try again.'
   } finally {
     sending.value = false
   }
@@ -53,44 +53,44 @@ async function submit() {
 </script>
 
 <template>
-  <div class="max-w-lg mx-auto px-4 py-6 md:px-6 space-y-6" lang="es-419">
+  <div class="max-w-lg mx-auto px-4 py-6 md:px-6 space-y-6">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
       <p class="mt-1 text-sm text-muted-foreground">{{ description }}</p>
     </div>
 
-    <USkeleton v-if="pending" class="h-64 w-full rounded-xl" aria-label="Cargando repositorios" />
-    <StLoadError v-else-if="failed" what="repositories" @retry="refresh" />
-    <StState v-else-if="result" :icon="CheckCircle2" title="Solicitud enviada" hint="Se creó como issue en GitHub.">
+    <USkeleton v-if="pending" class="h-64 w-full rounded-xl" aria-label="Loading repositories" />
+    <FactoryLoadError v-else-if="failed" what="repositories" @retry="refresh" />
+    <FactoryState v-else-if="result" :icon="CheckCircle2" title="Request sent" hint="It was created as a GitHub issue.">
       <UButton :to="result.issueUrl" target="_blank" variant="outline" size="sm">
-        <ExternalLink class="size-3.5" aria-hidden="true" /> Ver issue #{{ result.issueNumber }}
+        <ExternalLink class="size-3.5" aria-hidden="true" /> View issue #{{ result.issueNumber }}
       </UButton>
-    </StState>
-    <StState v-else-if="!repoOptions.length" :icon="GitBranch" title="Primero vincula un repositorio" hint="Las solicitudes se crean como issues en un repositorio vinculado.">
-      <UButton size="sm" variant="outline" :to="`/orgs/${slug}/repos`">Ir a repositorios</UButton>
-    </StState>
+    </FactoryState>
+    <FactoryState v-else-if="!repoOptions.length" :icon="GitBranch" title="Link a repository first" hint="Requests are created as issues in a linked repository.">
+      <UButton size="sm" variant="outline" :to="`/orgs/${slug}/repos`">Go to repositories</UButton>
+    </FactoryState>
 
     <form v-else class="space-y-5" @submit.prevent="submit">
-      <UFormGroup label="Repositorio" required>
-        <USelect :model-value="form.repo as string" :options="repoOptions" placeholder="Seleccionar repositorio" required @update:model-value="form.repo = $event" />
+      <UFormGroup label="Repository" required>
+        <USelect :model-value="form.repo as string" :options="repoOptions" placeholder="Select a repository" required @update:model-value="form.repo = $event" />
       </UFormGroup>
       <slot />
-      <UFormGroup label="Archivos .md (opcional)" :error="fileError || undefined"
-        :help="`Hasta ${MAX_FILES} archivos y 50 000 caracteres en total. Su contenido se publica en el issue de GitHub.`">
+      <UFormGroup label="Markdown files (optional)" :error="fileError || undefined"
+        :help="`Up to ${MAX_FILES} files and 50,000 characters in total. Their content is posted in the GitHub issue.`">
         <UInput :key="picks" type="file" accept=".md,.markdown,text/markdown" multiple @change="pick" />
       </UFormGroup>
-      <ul v-if="files.length" class="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card" aria-label="Archivos adjuntos">
+      <ul v-if="files.length" class="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card" aria-label="Attached files">
         <li v-for="(file, i) in files" :key="`${file.name}-${i}`" class="flex items-center gap-2 py-1 pl-3 pr-1 text-sm">
           <FileText class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span class="min-w-0 flex-1 truncate">{{ file.name }}</span>
-          <span class="shrink-0 text-xs text-muted-foreground tabular-nums">{{ file.content.length.toLocaleString('es-419') }} caracteres</span>
-          <UButton size="xs" variant="ghost" color="gray" :aria-label="`Quitar ${file.name}`" @click="drop(i)">
+          <span class="shrink-0 text-xs text-muted-foreground tabular-nums">{{ file.content.length.toLocaleString('en') }} characters</span>
+          <UButton size="xs" variant="ghost" color="gray" :aria-label="`Remove ${file.name}`" @click="drop(i)">
             <X class="size-4" aria-hidden="true" />
           </UButton>
         </li>
       </ul>
       <p v-if="error" class="text-sm text-error" role="alert">{{ error }}</p>
-      <UButton type="submit" block :loading="sending">Enviar solicitud</UButton>
+      <UButton type="submit" block :loading="sending">Send request</UButton>
     </form>
   </div>
 </template>

@@ -146,11 +146,11 @@ Running status: add `animate-pulse` class.
 
 ### Loading, empty and error states
 
-Every list has all three. Load data with `useApi`, which treats `{ _degraded: true }` as a failure, then render `USkeleton`, `StLoadError` (with retry) or `StState` (why it is empty, and the next action). A failed count shows `n/a`, never zero.
+Every list has all three. Load data with `useApi`, which treats `{ _degraded: true }` as a failure, then render `USkeleton`, `FactoryLoadError` (with retry) or `FactoryState` (why it is empty, and the next action). A failed count shows `n/a`, never zero.
 
 ### Actions
 
-Writes go through `useAction`, which reports failure and success in a toast. Anything destructive (retire, delete, stop) asks first with `StConfirm`.
+Writes go through `useAction`, which reports failure and success in a toast. Anything destructive (retire, delete, stop) asks first with `FactoryConfirm`.
 
 ### Skeletons
 

@@ -51,8 +51,8 @@ onUnmounted(() => { ws?.close(); ws = null })
     </div>
 
     <USkeleton v-if="pending && !runs.length" class="h-40 w-full rounded-xl" aria-label="Loading runs" />
-    <StLoadError v-else-if="failed" what="runs" @retry="refresh" />
-    <StState v-else-if="!runs.length" :icon="CircleDot" title="No runs yet" hint="Runs appear when an agent starts a task." />
+    <FactoryLoadError v-else-if="failed" what="runs" @retry="refresh" />
+    <FactoryState v-else-if="!runs.length" :icon="CircleDot" title="No runs yet" hint="Runs appear when an agent starts a task." />
 
     <div v-else class="relative overflow-x-auto rounded-xl border border-border bg-card">
       <table class="w-full text-left text-sm" aria-label="Runs">
@@ -81,7 +81,7 @@ onUnmounted(() => { ws?.close(); ws = null })
       </table>
     </div>
 
-    <StConfirm v-model="confirmOpen" title="Stop this run?" message="The run is cancelled. Its worktree and branch are kept."
+    <FactoryConfirm v-model="confirmOpen" title="Stop this run?" message="The run is cancelled. Its worktree and branch are kept."
       confirm-label="Stop run" :loading="busy" @confirm="stop" />
   </div>
 </template>

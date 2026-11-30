@@ -23,7 +23,7 @@ async function reject() {
 const age = computed(() => {
   const diff = Date.now() - new Date(props.item.createdAt).getTime()
   const h = Math.floor(diff / 3_600_000)
-  return h < 24 ? `hace ${h}h` : `hace ${Math.floor(h / 24)}d`
+  return h < 24 ? `${h}h ago` : `${Math.floor(h / 24)}d ago`
 })
 </script>
 
@@ -33,7 +33,7 @@ const age = computed(() => {
     <div class="flex justify-between items-start gap-2">
       <div>
         <span class="text-xs font-medium text-primary">{{ item.kindLabel }}</span>
-        <p class="text-sm font-semibold mt-0.5">{{ item.taskTitle ?? 'Sin título' }}</p>
+        <p class="text-sm font-semibold mt-0.5">{{ item.taskTitle ?? 'Untitled' }}</p>
       </div>
       <span class="text-xs text-muted-foreground shrink-0">{{ age }}</span>
     </div>
@@ -41,15 +41,15 @@ const age = computed(() => {
     <div class="flex gap-2 flex-wrap">
       <button @click="approve" :disabled="loading"
         class="min-h-[44px] px-4 py-2 rounded-md bg-success-500 text-white dark:bg-success-400 dark:text-gray-900 text-sm font-medium disabled:opacity-50">
-        Aprobar
+        Approve
       </button>
       <button @click="reject" :disabled="loading"
         class="min-h-[44px] px-4 py-2 rounded-md bg-error-500 text-white dark:bg-error-400 dark:text-gray-900 text-sm font-medium disabled:opacity-50">
-        Rechazar
+        Reject
       </button>
     </div>
     <div v-if="showReason" class="space-y-2">
-      <textarea v-model="reason" rows="2" placeholder="Motivo del rechazo…"
+      <textarea v-model="reason" rows="2" placeholder="Reason for rejecting…"
         class="w-full rounded-md border border-border bg-card p-2 text-sm min-h-[44px]" />
     </div>
   </div>

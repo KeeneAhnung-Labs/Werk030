@@ -2,6 +2,7 @@
 import { ChevronLeft, Menu, X } from 'lucide-vue-next'
 
 const route = useRoute()
+const { appName } = useRuntimeConfig().public
 const slug = computed(() => route.params.slug as string | undefined)
 
 // Pending approval count for the nav badge, only on org routes
@@ -28,7 +29,7 @@ const backClass = 'inline-flex items-center justify-center text-muted-foreground
         <NuxtLink to="/orgs" :class="backClass" aria-label="All organizations"><ChevronLeft class="size-4" /></NuxtLink>
         <span class="font-semibold text-sm truncate">{{ orgName }}</span>
       </div>
-      <StNav :slug="slug" :pending="pending" />
+      <FactoryNav :slug="slug" :pending="pending" />
     </aside>
 
     <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
@@ -46,7 +47,7 @@ const backClass = 'inline-flex items-center justify-center text-muted-foreground
             <span class="flex-1 font-semibold text-sm truncate">{{ orgName }}</span>
             <button type="button" :class="[backClass, 'size-11']" aria-label="Close navigation" @click="mobileOpen = false"><X class="size-5" /></button>
           </div>
-          <StNav :slug="slug" :pending="pending" @navigate="mobileOpen = false" />
+          <FactoryNav :slug="slug" :pending="pending" @navigate="mobileOpen = false" />
         </div>
       </USlideover>
 
@@ -57,7 +58,7 @@ const backClass = 'inline-flex items-center justify-center text-muted-foreground
   <div v-else class="min-h-screen bg-background">
     <header class="border-b border-border bg-card">
       <nav class="mx-auto flex max-w-7xl items-center gap-4 px-4 py-2 text-sm sm:px-6 lg:px-8" aria-label="Main navigation">
-        <span class="mr-auto font-semibold">SoulTech Factory</span>
+        <span class="mr-auto font-semibold">{{ appName }}</span>
         <NuxtLink to="/orgs" class="inline-flex items-center text-muted-foreground hover:text-foreground" active-class="!text-foreground font-medium">Organizations</NuxtLink>
         <NuxtLink to="/me/inbox" class="inline-flex items-center text-muted-foreground hover:text-foreground" active-class="!text-foreground font-medium">My inbox</NuxtLink>
       </nav>

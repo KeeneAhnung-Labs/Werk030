@@ -39,10 +39,10 @@ async function addRepo() {
     </div>
 
     <USkeleton v-if="pending" class="h-32 w-full rounded-xl" aria-label="Loading repositories" />
-    <StLoadError v-else-if="failed" what="repositories" @retry="refresh" />
-    <StState v-else-if="!repos.length" :icon="GitBranch" title="No repos linked yet" hint="Link a GitHub repository so agents can work on it.">
+    <FactoryLoadError v-else-if="failed" what="repositories" @retry="refresh" />
+    <FactoryState v-else-if="!repos.length" :icon="GitBranch" title="No repos linked yet" hint="Link a GitHub repository so agents can work on it.">
       <UButton size="sm" variant="outline" @click="showAdd = true">Link first repo</UButton>
-    </StState>
+    </FactoryState>
 
     <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       <li v-for="r in repos" :key="r.id" class="flex items-start gap-4 px-4 py-3">

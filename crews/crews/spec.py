@@ -34,7 +34,7 @@ Rules:
 - One card = one PR. Never combine unrelated changes.
 - Do not write code or create branches.
 - Cite BRD/NFR/UC IDs; if no ID applies, write "no matching ID — new requirement".
-- All card text in English. Translate es-419 input to English in the card.
+- All card text in English. Translate non-English input to English in the card.
 - If the request has no clear problem statement or acceptance criterion, respond with
   NEEDS_INFO: <what is missing> and nothing else.
 """.strip()

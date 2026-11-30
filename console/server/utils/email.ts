@@ -19,7 +19,7 @@ export async function sendEmail(to: string, subject: string, body: string): Prom
   const t = transport()
   if (!t) { console.warn('[email] SMTP_HOST not set — skipping notification to', to); return }
   try {
-    await t.sendMail({ from: process.env.SMTP_FROM ?? 'factory@soultech', to, subject, text: body })
+    await t.sendMail({ from: process.env.SMTP_FROM ?? 'factory@localhost', to, subject, text: body })
   } catch (err) {
     // Never block HTTP response on email failure
     console.error('[email] send failed:', err)

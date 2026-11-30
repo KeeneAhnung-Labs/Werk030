@@ -6,8 +6,8 @@ defineEmits<{ retry: [] }>()
 
 <template>
   <div role="alert">
-    <StState :icon="CloudOff" :title="`Could not load ${what}`" hint="This is a loading failure, not an empty list. Try again in a moment.">
+    <FactoryState :icon="CloudOff" :title="`Could not load ${what}`" hint="This is a loading failure, not an empty list. Try again in a moment.">
       <UButton size="sm" variant="outline" @click="$emit('retry')">Try again</UButton>
-    </StState>
+    </FactoryState>
   </div>
 </template>

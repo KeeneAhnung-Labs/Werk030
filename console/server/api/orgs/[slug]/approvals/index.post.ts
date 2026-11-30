@@ -61,12 +61,12 @@ export default defineEventHandler(async (event) => {
     // Send email async — does not block response
     if (assignee.email) {
       const labels: Record<string, string> = {
-        'spec-approval': 'Aprobar especificación',
-        'business-acceptance': 'Aceptar entrega',
-        'launch-review': 'Revisar publicación',
-        'merge-human-gate': 'Aprobar fusión',
+        'spec-approval': 'Approve spec',
+        'business-acceptance': 'Accept delivery',
+        'launch-review': 'Review launch drafts',
+        'merge-human-gate': 'Approve merge',
       }
-      sendEmail(assignee.email, `Necesita tu decisión: ${labels[data.kind]}`, `Tienes una nueva solicitud pendiente en la fábrica SoulTech.\n\nTipo: ${labels[data.kind]}\n\nEntra a tu bandeja: /me/inbox`)
+      sendEmail(assignee.email, `Needs your decision: ${labels[data.kind]}`, `A new request is waiting for your decision.\n\nType: ${labels[data.kind]}\n\nOpen your inbox: /me/inbox`)
         .catch((e) => console.error('[approval] email error', e))
     }
     return row

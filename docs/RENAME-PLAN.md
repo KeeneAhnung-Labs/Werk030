@@ -188,6 +188,25 @@ Each step is one commit. Run the checks before and after each one.
 4. **Console and crews text.**
    - Add `appName` config, switch to English strings, set the email sender, pass the locale and org name into crew prompts, and add neutral eval fixtures.
    - Check: `bun test tests`, crews tests, one crew run per type in dev.
+
+   **Done 30 Nov 2026.** Decision: the web app is **English only** (no UI locales).
+   - **Console text:** all UI text, toasts, emails and the GitHub issue bodies the console writes
+     are English.
+   - **App name:** `runtimeConfig.public.appName` (default `Werk030`, env
+     `NUXT_PUBLIC_APP_NAME`).
+   - **Org settings:** default to `en` / `UTC`. The org `locale` now only sets the language crews
+     write in: `main.py` passes `task.locale` to the launch, marketing and SEO crews. Their prompts
+     and the launch draft headings are English.
+   - **Components:** `St*` → `Factory*`.
+   - **Package:** `factory-console`.
+   - **Checks:**
+     - `bun test tests`: 37 pass, integration included. The 3 fails / 3 errors are Bun loading the
+       Playwright `.spec.ts` files, as at baseline.
+     - `nuxt typecheck` clean.
+     - Crews ruff: the 7 baseline errors, no new ones.
+
+   Not done: no live crew run, no visual pass of the pages, and the workers do not send `locale`
+   yet (crew dispatch is still a stub, §8.1.6).
 5. **Docs.**
    - Apply §5, and run the ID check from `CLAUDE.md` (it must print nothing).
 6. **Final scan.**

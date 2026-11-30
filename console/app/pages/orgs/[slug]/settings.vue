@@ -5,12 +5,12 @@ useHead({ title: 'Settings' })
 interface OrgSettings { id: string; settings: { brandVoice?: string; locale?: string; timezone?: string } }
 const { data: org, failed, pending, refresh } = await useApi<OrgSettings>(`/api/orgs/${slug}/settings`)
 
-const form = reactive({ brandVoice: '', locale: 'es-419', timezone: 'America/La_Paz' })
+const form = reactive({ brandVoice: '', locale: 'en', timezone: 'UTC' })
 watch(org, (o) => {
   if (!o) return
   form.brandVoice = o.settings?.brandVoice ?? ''
-  form.locale = o.settings?.locale ?? 'es-419'
-  form.timezone = o.settings?.timezone ?? 'America/La_Paz'
+  form.locale = o.settings?.locale ?? 'en'
+  form.timezone = o.settings?.timezone ?? 'UTC'
 }, { immediate: true })
 
 const { busy, run } = useAction()
@@ -19,9 +19,9 @@ async function save() {
 }
 
 const LOCALES = [
-  { label: 'Spanish (LatAm)', value: 'es-419' },
-  { label: 'Spanish (Spain)', value: 'es' },
   { label: 'English', value: 'en' },
+  { label: 'Spanish (Latin America)', value: 'es-419' },
+  { label: 'Spanish (Spain)', value: 'es' },
 ]
 </script>
 
@@ -30,7 +30,7 @@ const LOCALES = [
     <h1 class="text-xl font-semibold tracking-tight">Organization settings</h1>
 
     <USkeleton v-if="pending && !org" class="h-64 w-full rounded-xl" aria-label="Loading settings" />
-    <StLoadError v-else-if="failed || !org" what="settings" @retry="refresh" />
+    <FactoryLoadError v-else-if="failed || !org" what="settings" @retry="refresh" />
 
     <form v-else class="space-y-6" @submit.prevent="save">
       <section class="space-y-4 rounded-lg border border-border bg-card p-4">

@@ -12,8 +12,8 @@ const items = computed(() => data.value ?? [])
     <h1 class="text-xl font-semibold tracking-tight">Waiting for your decision</h1>
 
     <USkeleton v-if="pending" class="h-40 w-full rounded-xl" aria-label="Loading your inbox" />
-    <StLoadError v-else-if="failed" what="your inbox" @retry="refresh" />
-    <StState v-else-if="!items.length" :icon="CheckCircle2" title="Nothing needs you right now" hint="Approvals assigned to you appear here." />
+    <FactoryLoadError v-else-if="failed" what="your inbox" @retry="refresh" />
+    <FactoryState v-else-if="!items.length" :icon="CheckCircle2" title="Nothing needs you right now" hint="Approvals assigned to you appear here." />
 
     <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       <li v-for="item in items" :key="item.id" class="border-l-4 border-primary">

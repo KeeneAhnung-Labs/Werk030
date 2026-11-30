@@ -19,7 +19,7 @@ load_dotenv()
 log = logging.getLogger("crews")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
-app = FastAPI(title="SoulTech Factory — Crews", docs_url=None, redoc_url=None)
+app = FastAPI(title="factory crews", docs_url=None, redoc_url=None)
 
 _nc: nats.aio.client.Client | None = None
 _SECRET = os.environ.get("CREWS_SERVICE_SECRET", "")
@@ -56,19 +56,20 @@ async def _handle(subject: str, raw: bytes) -> dict:
 
     task = payload.get("task", {})
     text = task.get("description", "") or task.get("body", "")
+    locale = task.get("locale") or "en"  # from the org's settings; output language only
 
     try:
         if subject == "factory.crew.spec":
             output = await asyncio.to_thread(run_spec_crew, text)
         elif subject == "factory.crew.launch":
-            output = await asyncio.to_thread(run_launch_crew, text)
+            output = await asyncio.to_thread(run_launch_crew, text, locale)
         elif subject == "factory.crew.marketing-content":
             output = await asyncio.to_thread(
-                run_content_calendar_crew, task.get("org_name", ""), task.get("context", "")
+                run_content_calendar_crew, task.get("org_name", ""), task.get("context", ""), locale
             )
         elif subject == "factory.crew.marketing-seo":
             output = await asyncio.to_thread(
-                run_seo_check_crew, task.get("site_url", ""), task.get("org_name", "")
+                run_seo_check_crew, task.get("site_url", ""), task.get("org_name", ""), locale
             )
         else:
             output = await asyncio.to_thread(run_spec_crew, text)

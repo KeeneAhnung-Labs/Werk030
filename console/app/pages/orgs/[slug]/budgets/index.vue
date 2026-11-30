@@ -45,11 +45,11 @@ async function create() {
     </div>
 
     <USkeleton v-if="budgets.pending.value" class="h-28 w-full rounded-xl" aria-label="Loading budgets" />
-    <StLoadError v-else-if="budgets.failed.value" what="budgets" @retry="budgets.refresh" />
-    <StState v-else-if="!budgets.data.value?.length" :icon="Wallet" title="No budgets yet"
+    <FactoryLoadError v-else-if="budgets.failed.value" what="budgets" @retry="budgets.refresh" />
+    <FactoryState v-else-if="!budgets.data.value?.length" :icon="Wallet" title="No budgets yet"
       hint="A budget caps agent spend and warns you before the limit is reached.">
       <UButton size="sm" variant="outline" @click="showCreate = true">Create first budget</UButton>
-    </StState>
+    </FactoryState>
 
     <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       <li v-for="b in budgets.data.value" :key="b.id" class="flex items-center gap-4 px-4 py-3">

@@ -52,11 +52,11 @@ export default defineEventHandler(async (event) => {
     }
 
     const issueBody = [
-      `**Problema:** ${data.data.problem}`,
-      `**Resultado esperado:** ${data.data.expectedResult}`,
-      data.data.brRef ? `**Referencia BR:** ${data.data.brRef}` : null,
-      `**Aprobador:** ${data.data.approver}`,
-      `**Urgencia:** ${data.data.urgency}`,
+      `**Problem:** ${data.data.problem}`,
+      `**Expected result:** ${data.data.expectedResult}`,
+      data.data.brRef ? `**Requirement reference:** ${data.data.brRef}` : null,
+      `**Approver:** ${data.data.approver}`,
+      `**Urgency:** ${data.data.urgency}`,
       attachmentsMarkdown(data.data.attachments),
     ].filter(Boolean).join('\n\n')
 

@@ -67,12 +67,12 @@ async function retire() {
     </div>
 
     <USkeleton v-if="pending" class="h-40 w-full rounded-xl" aria-label="Loading agents" />
-    <StLoadError v-else-if="failed" what="agents" @retry="refresh" />
-    <StState v-else-if="!visible.length" :icon="Bot"
+    <FactoryLoadError v-else-if="failed" what="agents" @retry="refresh" />
+    <FactoryState v-else-if="!visible.length" :icon="Bot"
       :title="agents.length ? `No ${filter} agents` : 'No agents yet'"
       :hint="agents.length ? 'Choose another filter.' : 'Hire your first agent to start running tasks.'">
       <UButton v-if="!agents.length" size="sm" variant="outline" @click="showHire = true">Hire your first agent</UButton>
-    </StState>
+    </FactoryState>
 
     <div v-else class="relative overflow-x-auto rounded-xl border border-border bg-card">
       <table class="w-full text-left text-sm" aria-label="Agent roster">
@@ -122,7 +122,7 @@ async function retire() {
       </UCard>
     </UModal>
 
-    <StConfirm v-model="confirmOpen" :title="`Retire ${retiring?.name ?? 'agent'}?`"
+    <FactoryConfirm v-model="confirmOpen" :title="`Retire ${retiring?.name ?? 'agent'}?`"
       message="The agent stops taking work and stays in the list as paused." confirm-label="Retire agent" :loading="busy" @confirm="retire" />
   </div>
 </template>

@@ -16,7 +16,7 @@ export default defineNuxtConfig({
     sessionSecret: process.env.SESSION_SECRET || '',
     // Public: nothing sensitive
     public: {
-      appName: 'SoulTech Factory',
+      appName: 'Werk030', // override with NUXT_PUBLIC_APP_NAME
     },
   },
   nitro: {

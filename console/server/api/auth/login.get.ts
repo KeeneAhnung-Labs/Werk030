@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
   // Guard: show a setup page instead of throwing when ZITADEL is not configured yet.
   if (!config.zitadelIssuer) {
     setResponseHeader(event, 'content-type', 'text/html; charset=utf-8')
-    return `<!doctype html><html><head><title>SoulTech Factory — setup</title></head><body>
+    return `<!doctype html><html><head><title>${config.public.appName} — setup</title></head><body>
 <h2>ZITADEL not configured</h2>
 <p>Set <code>ZITADEL_ISSUER</code> and <code>ZITADEL_CLIENT_ID</code>
 in <code>console/.env</code> then restart the server.</p>

@@ -34,11 +34,11 @@ const STATUS_TEXT: Record<string, string> = { open: 'text-success', closed: 'tex
     </div>
 
     <USkeleton v-if="pending && !cards.length" class="h-40 w-full rounded-xl" aria-label="Loading cards" />
-    <StLoadError v-else-if="failed" what="cards" @retry="refresh" />
-    <StState v-else-if="!visible.length" :icon="Kanban" :title="cards.length ? 'No cards match this filter' : 'No cards yet'"
+    <FactoryLoadError v-else-if="failed" what="cards" @retry="refresh" />
+    <FactoryState v-else-if="!visible.length" :icon="Kanban" :title="cards.length ? 'No cards match this filter' : 'No cards yet'"
       :hint="cards.length ? 'Choose another filter.' : 'Cards appear after a linked repository sends its first GitHub event.'">
       <UButton v-if="!cards.length" size="sm" variant="outline" :to="`/orgs/${slug}/repos`">Check linked repositories</UButton>
-    </StState>
+    </FactoryState>
 
     <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       <li v-for="c in visible" :key="c.id">

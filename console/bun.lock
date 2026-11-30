@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "soultech-factory-console",
+      "name": "factory-console",
       "dependencies": {
         "@nats-io/transport-node": "^3.0.0",
         "@nuxt/ui": "2",

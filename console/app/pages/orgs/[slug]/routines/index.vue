@@ -51,10 +51,10 @@ async function remove() {
     </div>
 
     <USkeleton v-if="pending" class="h-40 w-full rounded-xl" aria-label="Loading routines" />
-    <StLoadError v-else-if="failed" what="routines" @retry="refresh" />
-    <StState v-else-if="!routines.length" :icon="Clock" title="No routines yet" hint="A routine starts work on a schedule or from a trigger.">
+    <FactoryLoadError v-else-if="failed" what="routines" @retry="refresh" />
+    <FactoryState v-else-if="!routines.length" :icon="Clock" title="No routines yet" hint="A routine starts work on a schedule or from a trigger.">
       <UButton size="sm" variant="outline" @click="showCreate = true">Add first routine</UButton>
-    </StState>
+    </FactoryState>
 
     <div v-else class="relative overflow-x-auto rounded-xl border border-border bg-card">
       <table class="w-full text-left text-sm" aria-label="Routines">
@@ -103,7 +103,7 @@ async function remove() {
       </UCard>
     </UModal>
 
-    <StConfirm v-model="confirmOpen" :title="`Delete ${removing?.name ?? 'routine'}?`"
+    <FactoryConfirm v-model="confirmOpen" :title="`Delete ${removing?.name ?? 'routine'}?`"
       message="The routine stops running and is removed. This cannot be undone." confirm-label="Delete routine" :loading="busy" @confirm="remove" />
   </div>
 </template>

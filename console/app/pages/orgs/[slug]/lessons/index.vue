@@ -39,10 +39,10 @@ async function submit() {
     </div>
 
     <USkeleton v-if="pending" class="h-40 w-full rounded-xl" aria-label="Loading lessons" />
-    <StLoadError v-else-if="failed" what="lessons" @retry="refresh" />
-    <StState v-else-if="!lessons.length" :icon="BookOpen" title="No lessons yet" hint="Record what agent runs taught you, so the next ones do better.">
+    <FactoryLoadError v-else-if="failed" what="lessons" @retry="refresh" />
+    <FactoryState v-else-if="!lessons.length" :icon="BookOpen" title="No lessons yet" hint="Record what agent runs taught you, so the next ones do better.">
       <UButton size="sm" variant="outline" @click="showForm = true">Add first lesson</UButton>
-    </StState>
+    </FactoryState>
 
     <ul v-else class="space-y-3">
       <li v-for="lesson in lessons" :key="lesson.id" class="flex items-start gap-3 rounded-lg border border-border bg-card p-4">

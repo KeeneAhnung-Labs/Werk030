@@ -38,7 +38,7 @@ async function decide(decision: 'approved' | 'rejected' | 'sent-back') {
     </NuxtLink>
 
     <USkeleton v-if="pending" class="h-40 w-full rounded-xl" aria-label="Loading approval" />
-    <StLoadError v-else-if="failed || !approval" what="this approval" @retry="refresh" />
+    <FactoryLoadError v-else-if="failed || !approval" what="this approval" @retry="refresh" />
 
     <template v-else>
       <div>
@@ -50,7 +50,7 @@ async function decide(decision: 'approved' | 'rejected' | 'sent-back') {
         </p>
       </div>
 
-      <StState v-if="!cards.length" :icon="FileQuestion" title="No proposed cards" hint="This request has no card details to review." />
+      <FactoryState v-if="!cards.length" :icon="FileQuestion" title="No proposed cards" hint="This request has no card details to review." />
       <article v-for="(card, i) in cards" :key="i" class="space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
         <h2 class="text-base font-semibold">{{ card.title ?? 'Untitled card' }}</h2>
         <dl class="space-y-2">

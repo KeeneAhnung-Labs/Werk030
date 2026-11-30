@@ -79,7 +79,7 @@ export default defineEventHandler(async (event) => {
           })
           const [assignee] = await db.select({ email: principals.email }).from(principals).where(eq(principals.id, mkt.principalId))
           if (assignee?.email) {
-            sendEmail(assignee.email, 'Revisar publicación', `Se fusionó un PR con etiqueta release:customer-facing.\n\nPR: ${pr.html_url as string}\n\nEntra a tu bandeja: /me/inbox`)
+            sendEmail(assignee.email, 'Review launch drafts', `A PR labelled release:customer-facing was merged.\n\nPR: ${pr.html_url as string}\n\nOpen your inbox: /me/inbox`)
               .catch((e) => console.error('[webhook] launch email error', e))
           }
         }

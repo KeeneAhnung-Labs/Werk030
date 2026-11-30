@@ -29,8 +29,8 @@ const STATUS_COLOR: Record<string, BadgeColor> = {
     </div>
 
     <USkeleton v-if="pending" class="h-40 w-full rounded-xl" aria-label="Loading approvals" />
-    <StLoadError v-else-if="failed" what="approvals" @retry="refresh" />
-    <StState v-else-if="!visible.length" :icon="CheckCircle2"
+    <FactoryLoadError v-else-if="failed" what="approvals" @retry="refresh" />
+    <FactoryState v-else-if="!visible.length" :icon="CheckCircle2"
       :title="filter === 'pending' ? 'Nothing is waiting for a decision' : 'No decisions yet'"
       hint="Agents ask for approval when they need a person to decide." />
 

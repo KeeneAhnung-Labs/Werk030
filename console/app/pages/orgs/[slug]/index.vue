@@ -55,7 +55,7 @@ const setup = computed(() => {
 
     <section aria-labelledby="waiting-title" class="space-y-3">
       <h2 id="waiting-title" class="text-sm font-semibold">Waiting for approval</h2>
-      <StLoadError v-if="approvals.failed.value" what="approvals" @retry="approvals.refresh" />
+      <FactoryLoadError v-if="approvals.failed.value" what="approvals" @retry="approvals.refresh" />
       <p v-else-if="!waiting.length" class="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
         <ShieldCheck class="size-4" aria-hidden="true" /> Nothing is waiting for a decision.
       </p>
@@ -101,7 +101,7 @@ const setup = computed(() => {
     <div class="grid gap-6 lg:grid-cols-2">
       <section aria-labelledby="chart-title" class="min-w-0 space-y-3">
         <h2 id="chart-title" class="text-sm font-semibold">Runs per day, last 7 days</h2>
-        <StLoadError v-if="stats.failed.value" what="run history" @retry="stats.refresh" />
+        <FactoryLoadError v-if="stats.failed.value" what="run history" @retry="stats.refresh" />
         <p v-else-if="!stats.data.value?.totals.total" class="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           No runs in the last 7 days.
         </p>
@@ -126,7 +126,7 @@ const setup = computed(() => {
 
       <section aria-labelledby="recent-title" class="min-w-0 space-y-3">
         <h2 id="recent-title" class="text-sm font-semibold">Recent runs</h2>
-        <StLoadError v-if="runs.failed.value" what="runs" @retry="runs.refresh" />
+        <FactoryLoadError v-if="runs.failed.value" what="runs" @retry="runs.refresh" />
         <p v-else-if="!recent.length" class="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           No runs yet. Runs appear when an agent starts a task.
         </p>

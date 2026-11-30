@@ -31,12 +31,12 @@ export default defineEventHandler(async (event) => {
     if (!link) throw createError({ status: 422, message: 'Repo not linked to this org' })
 
     const token = await getInstallationToken(link.githubInstallationId)
-    const typeLabel: Record<string, string> = { landing: 'aterrizaje', seo: 'SEO', campaign: 'campaña', content: 'contenido' }
+    const typeLabel: Record<string, string> = { landing: 'Landing page', seo: 'SEO', campaign: 'Campaign', content: 'Content' }
     const issueBody = [
-      `**Tipo:** ${typeLabel[data.data.type] ?? data.data.type}`,
-      `**Objetivo:** ${data.data.goal}`,
-      `**Audiencia:** ${data.data.audience}`,
-      `**Fecha límite:** ${data.data.deadline}`,
+      `**Type:** ${typeLabel[data.data.type] ?? data.data.type}`,
+      `**Goal:** ${data.data.goal}`,
+      `**Audience:** ${data.data.audience}`,
+      `**Deadline:** ${data.data.deadline}`,
       attachmentsMarkdown(data.data.attachments),
     ].filter(Boolean).join('\n\n')
 

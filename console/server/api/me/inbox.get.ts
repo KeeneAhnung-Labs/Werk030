@@ -3,10 +3,10 @@ import { useDb } from '../../db'
 import { approvalRequests, principals, memberships, orgs, tasks, cards } from '../../db/schema'
 
 const KIND_LABELS: Record<string, string> = {
-  'spec-approval': 'Aprobar especificación',
-  'business-acceptance': 'Aceptar entrega',
-  'launch-review': 'Revisar publicación',
-  'merge-human-gate': 'Aprobar fusión',
+  'spec-approval': 'Approve spec',
+  'business-acceptance': 'Accept delivery',
+  'launch-review': 'Review launch drafts',
+  'merge-human-gate': 'Approve merge',
 }
 
 export default defineEventHandler(async (event) => {

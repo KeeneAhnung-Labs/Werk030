@@ -15,7 +15,7 @@
   },
   {
     "id": "spec-03",
-    "description": "Marketing request in es-419 produces card in English",
+    "description": "Marketing request in Spanish produces card in English",
     "input": "Queremos que el agente de lanzamiento genere publicaciones en Instagram además de LinkedIn. El equipo de marketing lo necesita para llegar a más clientes.",
     "must_contain": ["## Problem", "## Acceptance Criteria"],
     "must_not_contain": ["git commit", "git push"]
@@ -58,14 +58,14 @@
   {
     "id": "spec-09",
     "description": "Card for a 1-day task is not split",
-    "input": "The 'Detener' button on the runs page does not show a confirmation dialog before stopping a run. Users accidentally stop runs. Add a confirm dialog.",
+    "input": "The 'Stop' button on the runs page does not show a confirmation dialog before stopping a run. Users accidentally stop runs. Add a confirm dialog.",
     "must_contain": ["## Problem", "## Acceptance Criteria", "## Fix"],
     "must_not_contain": ["NEEDS_INFO", "git commit"]
   },
   {
     "id": "spec-10",
     "description": "Request mentioning implementation details is accepted but Fix stays non-implementation",
-    "input": "The budget chart on the presupuestos page uses hardcoded colors. It should use the org's brand color from settings. The color is stored in orgs.settings.brandColor.",
+    "input": "The budget chart on the budgets page uses hardcoded colors. It should use the org's brand color from settings. The color is stored in orgs.settings.brandColor.",
     "must_contain": ["## Fix", "## Acceptance Criteria"],
     "must_not_contain": ["git commit", "git push", "implementation started"]
   }

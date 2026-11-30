@@ -35,8 +35,8 @@ const summary = computed(() => {
     </div>
 
     <USkeleton v-if="pending" class="h-48 w-full rounded-xl" aria-label="Loading metrics" />
-    <StLoadError v-else-if="failed" what="metrics" @retry="refresh" />
-    <StState v-else-if="!rows.length" :icon="TrendingUp" title="No metrics yet" hint="Metrics are computed weekly after the first agent run." />
+    <FactoryLoadError v-else-if="failed" what="metrics" @retry="refresh" />
+    <FactoryState v-else-if="!rows.length" :icon="TrendingUp" title="No metrics yet" hint="Metrics are computed weekly after the first agent run." />
 
     <template v-else>
       <section class="space-y-3">

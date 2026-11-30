@@ -1,26 +1,26 @@
 <script setup lang="ts">
-useHead({ title: 'Nueva solicitud de negocio' })
+useHead({ title: 'New business request' })
 
 const form = reactive({ repo: '', problem: '', expectedResult: '', brRef: '', approver: '', urgency: 'medium' })
-const urgencyOptions = [{ label: 'Baja', value: 'low' }, { label: 'Media', value: 'medium' }, { label: 'Alta', value: 'high' }]
+const urgencyOptions = [{ label: 'Low', value: 'low' }, { label: 'Medium', value: 'medium' }, { label: 'High', value: 'high' }]
 </script>
 
 <template>
-  <StRequestForm title="Nueva solicitud de negocio" description="El agente convertirá tu solicitud en tarjetas de trabajo." endpoint="business" :form="form">
-    <UFormGroup label="Problema" required help="¿Qué no funciona o qué falta? Al menos 10 caracteres.">
+  <FactoryRequestForm title="New business request" description="An agent turns your request into work cards." endpoint="business" :form="form">
+    <UFormGroup label="Problem" required help="What doesn't work, or what is missing? At least 10 characters.">
       <UTextarea v-model="form.problem" :rows="3" minlength="10" required />
     </UFormGroup>
-    <UFormGroup label="Resultado esperado" required help="¿Cómo se ve el éxito? Al menos 10 caracteres.">
+    <UFormGroup label="Expected result" required help="What does success look like? At least 10 characters.">
       <UTextarea v-model="form.expectedResult" :rows="3" minlength="10" required />
     </UFormGroup>
-    <UFormGroup label="Referencia BR" help="Opcional. Por ejemplo, BR-12.">
+    <UFormGroup label="Requirement reference" help="Optional. For example, BR-12.">
       <UInput v-model="form.brRef" />
     </UFormGroup>
-    <UFormGroup label="Aprobador" required help="Correo de quien debe aprobar las tarjetas generadas.">
-      <UInput v-model="form.approver" placeholder="correo@tu-empresa.com" required />
+    <UFormGroup label="Approver" required help="Email of the person who approves the generated cards.">
+      <UInput v-model="form.approver" placeholder="name@example.com" required />
     </UFormGroup>
-    <UFormGroup label="Urgencia" required>
+    <UFormGroup label="Urgency" required>
       <USelect v-model="form.urgency" :options="urgencyOptions" required />
     </UFormGroup>
-  </StRequestForm>
+  </FactoryRequestForm>
 </template>
