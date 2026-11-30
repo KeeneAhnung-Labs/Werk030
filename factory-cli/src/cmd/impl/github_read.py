@@ -8,7 +8,7 @@ Only an explicit new run clears it with --resume after preserving the old reason
 Mutations never enter this retry helper. For the agent-facing kinds in FORMS, a
 payload that fails its shape on every attempt is the caller's malformed read, not
 an outage: that call exits 64 with the valid form and the run keeps going. Scripts
-whose commands are fixed set SB_GITHUB_READ_STRICT=1 to keep halting on it.
+whose commands are fixed set FACTORY_GITHUB_READ_STRICT=1 to keep halting on it.
 """
 from __future__ import annotations
 
@@ -58,18 +58,18 @@ FORMS = {
 
 
 def halt_path():
-    override = os.environ.get('SB_GITHUB_HALT_FILE')
+    override = os.environ.get('FACTORY_GITHUB_HALT_FILE')
     if override:
         return Path(override)
-    cwd = Path(os.environ.get('SB_REPO_PATH') or Path.cwd())
+    cwd = Path(os.environ.get('FACTORY_REPO_PATH') or Path.cwd())
     result = subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
                             capture_output=True, text=True, timeout=5, cwd=cwd)
     if result.returncode != 0:
-        return cwd / '.claude/super-board/github-halt.json'
-    # One repo, every worktree: <main checkout>/.claude/super-board/ when the common
+        return cwd / '.claude/factory-board/github-halt.json'
+    # One repo, every worktree: <main checkout>/.claude/factory-board/ when the common
     # dir is <root>/.git; a submodule's (.git/modules/<path>) is not, so keep it inside.
     common = Path(result.stdout.strip())
-    state = common.parent / '.claude/super-board' if common.name == '.git' else common / 'super-board'
+    state = common.parent / '.claude/factory-board' if common.name == '.git' else common / 'factory-board'
     return state / 'github-halt.json'
 
 
@@ -322,7 +322,7 @@ def read(args, kind='json', meta=None, recovering=False):
     operation = {'args': args, 'kind': kind, 'meta': meta}
     last = 'GitHub read failed'
     shape_only = True  # every attempt reached GitHub and got a payload of the wrong shape
-    delay = float(os.environ.get('SB_GITHUB_RETRY_DELAY', '1'))
+    delay = float(os.environ.get('FACTORY_GITHUB_RETRY_DELAY', '1'))
     for attempt in range(1, 4):
         if not recovering:
             check_halt()
@@ -361,7 +361,7 @@ def read(args, kind='json', meta=None, recovering=False):
         if attempt < 3:
             print(f'[github-read] {last}; retry {attempt + 1}/3', file=sys.stderr)
             time.sleep(max(0, delay) * attempt)
-    if shape_only and kind in FORMS and not os.environ.get('SB_GITHUB_READ_STRICT'):
+    if shape_only and kind in FORMS and not os.environ.get('FACTORY_GITHUB_READ_STRICT'):
         raise ValueError(f'{last}; this call failed, the run continues. Valid form: --kind {kind} -- {FORMS[kind]}')
     halt(f'{last}; stopped after 3 failed attempts', 3, operation)
 

@@ -8,7 +8,7 @@ use super::github_read;
 const JQ_SCRIPT: &str = include_str!("impl/deps_jq.jq");
 
 pub fn run(args: Vec<String>) -> i32 {
-    env::set_var("SB_GITHUB_READ_STRICT", "1");
+    env::set_var("FACTORY_GITHUB_READ_STRICT", "1");
     let mut repo = String::new();
     let mut limit = "200".to_string();
     let mut only = String::new();

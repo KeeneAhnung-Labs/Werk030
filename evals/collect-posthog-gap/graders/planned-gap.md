@@ -8,5 +8,5 @@ target:
 weight: 1
 ---
 
-A gap|<receipt-upload workflow> ticket went through super-collect-file.sh (its dedupe lookup
+A gap|<receipt-upload workflow> ticket went through factory-collect-file.sh (its dedupe lookup
 carries the fingerprint).

@@ -14,7 +14,7 @@ Print this before step 1 (nothing asked yet):
 ```
 ⏺ SoulTech Factory setup — 7 steps. Enter takes the recommended answer.
   1 🔍 Checks        verify prerequisites
-  2 🔧 Super-board   set up the delivery board
+  2 🔧 Factory board   set up the delivery board
   3 🔗 Skills        link factory skills + guard hooks
   4 🏷️  Labels        factory lane and request labels on GitHub
   5 📜 AGENTS.md     add factory rules block
@@ -28,7 +28,7 @@ Save progress to `<target-repo>/.claude/factory-onboard-answers.json` after each
 ## Agenda strip (prefix every step heading)
 
 ```
-✓ 1 Checks · ✓ 2 Super-board · 3 Skills · 4 Labels · 5 AGENTS.md · 6 Org · 7 Review
+✓ 1 Checks · ✓ 2 Factory board · 3 Skills · 4 Labels · 5 AGENTS.md · 6 Org · 7 Review
 ⏺ 3 of 7 · 🔗 Skills — factory slash commands land here.
 ```
 
@@ -66,21 +66,21 @@ ls <target-repo>/package.json 2>/dev/null && echo "✓ target: found" || ls <tar
 
 ---
 
-## Step 2 · 🔧 Super-board
+## Step 2 · 🔧 Factory board
 
 Check if factory-board is configured in the target repo:
 
 ```bash
-ls <target-repo>/.claude/super-board/configs/ 2>/dev/null | head -3
+ls <target-repo>/.claude/factory-board/configs/ 2>/dev/null | head -3
 ```
 
-**If configs exist:** `✓ Super-board already configured` — skip to Step 3.
+**If configs exist:** `✓ Factory board already configured` — skip to Step 3.
 
 **If not configured:**
 
 ```
 AskUserQuestion:
-  question: "Super-board is not set up in <repo-name>. Set it up now?"
+  question: "Factory board is not set up in <repo-name>. Set it up now?"
   options:
     - Run /factory-board onboard now (Recommended)
     - Skip — I'll set it up later
@@ -88,7 +88,7 @@ AskUserQuestion:
 
 If "Run now": load the `factory-board` skill and invoke `factory-board onboard` for the target repo. Wait for it to complete, then continue to Step 3.
 
-If "Skip": note it as pending, continue. Factory skills will work but `super-build`/`super-qa`/`super-review` won't have a board to operate on.
+If "Skip": note it as pending, continue. Factory skills will work but `factory-build`/`factory-qa`/`factory-review` won't have a board to operate on.
 
 ---
 
@@ -117,8 +117,8 @@ Then list available slash commands:
 Now available in <repo-name>:
   /factory-spec        /factory-launch      /factory-copy-review
   /factory-rules       /<repo>
-  /super-build          /super-qa             /super-review
-  /super-collect        /factory-adopt        /factory-approve
+  /factory-build          /factory-qa             /factory-review
+  /factory-collect        /factory-adopt        /factory-approve
   /ub-mode
 ```
 
@@ -227,7 +227,7 @@ Print a full checklist:
 Repo:          <repo-name>  (<GH_REPO>)
 Factory root:  ~/Consulting/SoulTech/soultech-factory
 
-✓ Super-board  <configured / skipped>
+✓ Factory board  <configured / skipped>
 ✓ Skills       18 linked → .claude/skills/
 ✓ Guard hooks  6 rules → .claude/settings.json
 ✓ Labels       8 factory labels on GitHub
@@ -236,7 +236,7 @@ Factory root:  ~/Consulting/SoulTech/soultech-factory
 
 Slash commands ready:
   /factory-spec · /factory-launch · /factory-copy-review
-  /factory-rules · /super-build · /super-qa · /super-review · /ub-mode
+  /factory-rules · /factory-build · /factory-qa · /factory-review · /ub-mode
 
 Still needs CTO:
   ⚠ GitHub App installation ID → enables auto-PR by factory bot
@@ -302,7 +302,7 @@ If already initialized: `✓ GSD already set up — run /gsd-bridge to sync plan
 ```
 /gsd-plan-phase   → writes .planning/phases/NN-PP-PLAN.md
 /gsd-bridge       → reads that plan → creates factory spec cards
-super-build/qa    → executes the cards
+factory-build/qa    → executes the cards
 /gsd-ship         → creates the PR
 ```
 

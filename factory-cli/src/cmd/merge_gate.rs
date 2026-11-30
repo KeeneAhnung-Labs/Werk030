@@ -94,7 +94,7 @@ fn pr_state(github_read_path: &str, pr: &str, repo: &str) -> Result<Value, i32> 
 
 pub fn run(args: Vec<String>) -> i32 {
     // Fixed read commands: a malformed payload is GitHub's, so it halts (#32)
-    env::set_var("SB_GITHUB_READ_STRICT", "1");
+    env::set_var("FACTORY_GITHUB_READ_STRICT", "1");
     let mut config_path: Option<String> = None;
     let mut pr: Option<String> = None;
     let mut expect_head: Option<String> = None;
@@ -178,7 +178,7 @@ pub fn run(args: Vec<String>) -> i32 {
 
     if let Err(code) = github_read::check_halt() { return code; }
 
-    let lock_dir = PathBuf::from(&repo_path).join(".claude/super-board/inflight/merge.lock");
+    let lock_dir = PathBuf::from(&repo_path).join(".claude/factory-board/inflight/merge.lock");
     if let Some(parent) = lock_dir.parent() { let _ = fs::create_dir_all(parent); }
 
     let _lock = match LockGuard::acquire(&lock_dir, lock_timeout, stale_after) {

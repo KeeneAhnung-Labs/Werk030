@@ -284,8 +284,8 @@ def measure(config_path, output):
                 phase = 'warmup' if cycle < config.get('warmups', 1) else 'sample'
                 sample_dir = output / (f'{phase}-{cycle}-{name}')
                 sample_dir.mkdir()
-                env = dict(common_env, SB_RUNTIME_URL=config[name]['url'],
-                           SB_RUNTIME_ARTIFACT_DIR=str(sample_dir))
+                env = dict(common_env, FACTORY_RUNTIME_URL=config[name]['url'],
+                           FACTORY_RUNTIME_ARTIFACT_DIR=str(sample_dir))
                 row = {'side': name, 'cycle': cycle, 'phase': phase}
                 try:
                     result = run_adapter(config['scenario_command'], root, env, config.get('timeout_seconds', 30))

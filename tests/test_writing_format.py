@@ -54,7 +54,7 @@ def test_subject_regex():
         "🐛 [fix] receipts: show a size error over 10 MB",
         "🔧 [chore] loop: close #42 — stream replies",
         "🚧 [wip] loop: #42 partial — schema only",
-        "🧪 [test] super-qa: iter 3 (2 bugs, 9 items, 1 PRs opened)",
+        "🧪 [test] factory-qa: iter 3 (2 bugs, 9 items, 1 PRs opened)",
         "💄 [ui] reports: before/after screenshots",
     ]
     bad = [
@@ -111,7 +111,7 @@ def test_dispatcher_greps_the_standard_loop_subjects():
 
 
 def test_no_old_commit_shapes_in_templates():
-    old = re.compile(r"chore\(loop\)|wip\(loop\)|fix\(super-qa\)|feat\(super-qa\)|refine\(\$?\{?[a-z<]")
+    old = re.compile(r"chore\(loop\)|wip\(loop\)|fix\(factory-qa\)|feat\(factory-qa\)|refine\(\$?\{?[a-z<]")
     allowed = {"factory-build-dispatch.sh"}  # documents and still accepts the legacy shapes
     for p in list((ROOT / "skills").rglob("*.md")) + list((ROOT / "skills").rglob("*.sh")) + list((ROOT / "workflows").glob("*.js")):
         if p.name in allowed or "visual" in p.parts:
@@ -136,9 +136,9 @@ def test_ticket_template_has_required_sections_in_order():
 
 
 def test_bug_filer_matches_the_standard():
-    src = (ROOT / "scripts" / "super-qa-file-bug.sh").read_text(encoding="utf-8")
+    src = (ROOT / "scripts" / "factory-qa-file-bug.sh").read_text(encoding="utf-8")
     for s in ["Problem", "Context", "Evidence", "Fix", "Acceptance Criteria", "Risk"]:
-        assert f'"{s}"' in src, f"super-qa-file-bug.sh does not require {s}"
+        assert f'"{s}"' in src, f"factory-qa-file-bug.sh does not require {s}"
     rows = re.search(r'EVIDENCE_ROWS="([^"]+)"', src)[1].split("|")
     assert rows == [r.lower() for r in EVIDENCE_ROWS], f"filer evidence rows drifted: {rows}"
     table = re.findall(r"^\| ([A-Za-z][^|]+?) \| ", STANDARD.split("**Bug Evidence**", 1)[1], flags=re.M)
@@ -150,7 +150,7 @@ def test_ticket_title_shape():
     title = re.compile(r"^(🐛 \[bug\]|✨ \[feat\]|💄 \[ui\]|🧪 \[test\]|📝 \[docs\]|♻️ \[refactor\]|🔒 \[security\]) [a-z0-9][a-z0-9._/-]*: \S")
     assert title.match("🐛 [bug] receipts: spinner never stops over 10 MB")
     assert not title.match("🐛 Bug /imports — CSV upload silently drops rows")
-    src = (ROOT / "scripts" / "super-qa-file-bug.sh").read_text(encoding="utf-8")
+    src = (ROOT / "scripts" / "factory-qa-file-bug.sh").read_text(encoding="utf-8")
     assert 'FULL_TITLE="${BADGE} ${SCOPE}: ${TITLE}"' in src
 
 
@@ -159,7 +159,7 @@ def test_ticket_title_shape():
 def test_comment_header_regex():
     assert COMMENT_HEADER.match("[qa] [report] ❌ failing · round 1")
     assert COMMENT_HEADER.match("[reviewer] [blocker] 🛑 blocked · 🔐 missing key")
-    assert not COMMENT_HEADER.match("🔍 super-board · QA fail · v1")
+    assert not COMMENT_HEADER.match("🔍 factory-board · QA fail · v1")
     assert not COMMENT_HEADER.match("[QA] [report] ❌ failing")
     assert not COMMENT_HEADER.match("[qa] [fyi] ❌ failing")
 
@@ -173,7 +173,7 @@ def test_comment_examples_follow_the_header():
     for text in (STANDARD, run_md):
         for block in fenced(text):
             lines = block.splitlines()
-            if lines and lines[0].startswith("<!-- super-board:author-note "):
+            if lines and lines[0].startswith("<!-- factory-board:author-note "):
                 assert lines[0].endswith(" -->"), "author-note marker must stay hidden"
                 labels = re.findall(r"^\*\*(.+?):\*\* \S", block, flags=re.M)
                 assert labels == ["Purpose", "What changed", "Why it matters"], labels
@@ -181,7 +181,7 @@ def test_comment_examples_follow_the_header():
                 assert not any(COMMENT_HEADER.match(line) for line in lines), "author notes must not route as findings"
                 author_notes += 1
                 continue
-            lines = [l for l in lines if not l.startswith("<!-- super-review:report")]
+            lines = [l for l in lines if not l.startswith("<!-- factory-review:report")]
             if not lines or not re.match(r"^\[[a-z<]", lines[0]) or lines[0].startswith("[<"):
                 continue
             assert COMMENT_HEADER.match(lines[0]), f"bad comment header: {lines[0]}"
@@ -222,10 +222,10 @@ def test_pr_body_markers():
     out = subprocess.run(["bash", str(ROOT / "scripts" / "factory-pr-body.sh"), "--skeleton"],
                          capture_output=True, text=True, check=True).stdout
     for b in PR_BLOCKS:
-        assert f"<!-- sb:{b} -->" in out and f"<!-- /sb:{b} -->" in out, f"skeleton lacks {b}"
+        assert f"<!-- factory:{b} -->" in out and f"<!-- /factory:{b} -->" in out, f"skeleton lacks {b}"
     run_md = (REF / "run.md").read_text(encoding="utf-8")
     for b in ["status", "problem", "solution", "ac", "history", "risk"]:
-        assert f"<!-- sb:{b} -->" in run_md and f"<!-- /sb:{b} -->" in run_md, f"run.md PR template lacks {b}"
+        assert f"<!-- factory:{b} -->" in run_md and f"<!-- /factory:{b} -->" in run_md, f"run.md PR template lacks {b}"
     assert "## Not verified" not in run_md and "**Status:**" not in run_md
 
 
@@ -233,7 +233,7 @@ def test_history_is_folded_and_needs_you_sits_in_the_status_alert():
     """From the pr-skill template: history folds in <details>; a human step can ride the status alert."""
     run_md = (REF / "run.md").read_text(encoding="utf-8")
     for name, text in (("writing-standard.md", STANDARD), ("run.md", run_md)):
-        hist = text[text.index("<!-- sb:history -->"):text.index("<!-- /sb:history -->")] if "<!-- sb:history -->\n" in text else \
+        hist = text[text.index("<!-- factory:history -->"):text.index("<!-- /factory:history -->")] if "<!-- factory:history -->\n" in text else \
             next(b for b in fenced(text) if "Iteration history" in b)
         assert "<details><summary>Iteration history</summary>" in hist, f"{name} history is not folded"
         assert hist.rstrip().endswith("</details>"), f"{name} history fold is not closed"
@@ -244,7 +244,7 @@ def test_risk_names_door_and_blast_radius():
     """Risk carries the merge danger: a two-way or one-way door and a blast radius."""
     run_md = (REF / "run.md").read_text(encoding="utf-8")
     std_risk = next(b for b in fenced(STANDARD) if b.startswith("## Risk\n🟢"))
-    run_risk = run_md[run_md.index("<!-- sb:risk -->\n## Risk"):run_md.index("<!-- /sb:risk -->")]
+    run_risk = run_md[run_md.index("<!-- factory:risk -->\n## Risk"):run_md.index("<!-- /factory:risk -->")]
     for name, risk in (("writing-standard.md", std_risk), ("run.md", run_risk)):
         assert "**Door:**" in risk, f"{name} Risk lacks Door"
         assert "**Blast radius:**" in risk, f"{name} Risk lacks Blast radius"

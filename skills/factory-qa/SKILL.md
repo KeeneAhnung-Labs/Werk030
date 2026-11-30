@@ -1,7 +1,7 @@
 ---
 name: factory-qa
 description: >-
-  Super QA canonical workflow for functional bug-bash, evidence capture, and fix-ready issue filing.
+  Factory QA canonical workflow for functional bug-bash, evidence capture, and fix-ready issue filing.
   Crawls routes from `docs/factory-qa/queue.md` with Playwright, records screenshots/logs/HARs, files
   product-readable issues with clear type/priority/area labels, and continues until traversal is
   complete or only human-gated blockers remain. Crawling is always browser-driven, but the regression
@@ -37,14 +37,14 @@ The bootstrap is **non-interactive**. If the curl returns an existing-user error
 
 ## QA loop state board — GitHub Project as the state store
 
-State for the QA↔Build loop lives in a GitHub Project named **`Super Ultimate QA`** (auto-discovered by title at the user/org level). It has six Status columns:
+State for the QA↔Build loop lives in a GitHub Project named **`Factory QA`** (auto-discovered by title at the user/org level). It has six Status columns:
 
 | Column   | Meaning                                              |
 |----------|------------------------------------------------------|
 | Queue    | Work the next iteration will pick up                 |
 | Testing  | Feature currently being explored or verified         |
 | Done     | Spec passing, no action needed                       |
-| Bug      | Failing spec; Super Build picks these up next        |
+| Bug      | Failing spec; Factory Build picks these up next        |
 | Flaky    | Only passes on retry; quarantine + investigate       |
 | Skip     | Out of scope; documented and parked                  |
 
@@ -52,21 +52,21 @@ This board is the durable, machine-readable state for the loop. `docs/factory-qa
 
 ### Project resolution
 
-Resolution order (used by `scripts/super-qa-file-bug.sh` and the orchestrator):
+Resolution order (used by `scripts/factory-qa-file-bug.sh` and the orchestrator):
 
-1. If `SUPER_QA_PROJECT_TITLE` is set, query `gh project list --owner $SUPER_QA_PROJECT_OWNER --format json` and pick the project whose title matches (case-insensitive).
-2. Otherwise default to title `Super Ultimate QA`.
-3. Owner defaults to `$(gh repo view --json owner -q .owner.login)` or `SUPER_QA_PROJECT_OWNER` if set.
+1. If `FACTORY_QA_PROJECT_TITLE` is set, query `gh project list --owner $FACTORY_QA_PROJECT_OWNER --format json` and pick the project whose title matches (case-insensitive).
+2. Otherwise default to title `Factory QA`.
+3. Owner defaults to `$(gh repo view --json owner -q .owner.login)` or `FACTORY_QA_PROJECT_OWNER` if set.
 
 If no matching project exists, the loop halts with a one-line error and instructs the operator to create one. Do not silently fall back to the repo's primary project — column semantics differ.
 
 ### Filing semantics
 
-When the worker finds a red spec, it calls `scripts/super-qa-file-bug.sh`. The script:
+When the worker finds a red spec, it calls `scripts/factory-qa-file-bug.sh`. The script:
 
 - Creates the issue with `source:qa` label and full evidence body.
-- Adds the issue to the resolved **Super Ultimate QA** project.
-- Sets the Status field to `Bug` (override with `SUPER_QA_TARGET_OPTION_NAME`).
+- Adds the issue to the resolved **Factory QA** project.
+- Sets the Status field to `Bug` (override with `FACTORY_QA_TARGET_OPTION_NAME`).
 
 A `Flaky` retry-only finding goes to `Flaky`; out-of-scope routes go to `Skip`. The same issue may also live on a repo-level project for normal triage — Status on the QA project is the loop state; status elsewhere is independent.
 
@@ -146,7 +146,7 @@ entry under "Level 0".
 
 ## Findings land in clear GitHub Issues, NOT in markdown
 
-Every `[b]` cell triggers the worker to call `scripts/super-qa-file-bug.sh`.
+Every `[b]` cell triggers the worker to call `scripts/factory-qa-file-bug.sh`.
 The resulting Project card must be readable from the board without opening it.
 Do **not** use legacy `[VFL]`, `verify-fix`, or `severity:P*` wording in new issue titles.
 
@@ -180,7 +180,7 @@ Examples:
 - QA category when relevant: `qa:functional`, `qa:visual`, `qa:network`, `qa:console`, `qa:i18n`, `qa:a11y`, `qa:data`, `qa:testability`.
 - Suggested skill owner when helpful: `skill:factory-build`, `skill:factory-qa`, `skill:ui-refine-loop`, or `skill:factory-review`. `skill:ui-refine-loop` marks a UI ticket for a human to run `/ui-refine-loop` on; the board never triggers it.
 
-The script adds the issue to the resolved `Super Ultimate QA` project and moves it into the `Bug` column (override with `SUPER_QA_TARGET_OPTION_NAME`) so a human (or `/factory-build` with `BUILD_LOOP_SOURCE_COLUMN=Bug`) can pick it up immediately. The repo's standalone feature project is not touched by this flow.
+The script adds the issue to the resolved `Factory QA` project and moves it into the `Bug` column (override with `FACTORY_QA_TARGET_OPTION_NAME`) so a human (or `/factory-build` with `BUILD_LOOP_SOURCE_COLUMN=Bug`) can pick it up immediately. The repo's standalone feature project is not touched by this flow.
 
 The `iteration-N.md` Section 3 is the per-iter audit (with `gh_issue: <N>` back-references); the GH issue is the durable tracker. The fix-commit message includes `(closes #<N>)` so the issue auto-closes on merge.
 
@@ -193,7 +193,7 @@ This is a carved exception to the project rule "ask before `gh issue create`": t
 
 ### Required issue body template
 
-Every auto-filed finding must give a future headless Claude/Super Build session enough context to fix it without re-discovering the bug from scratch:
+Every auto-filed finding must give a future headless Claude/Factory Build session enough context to fix it without re-discovering the bug from scratch:
 
 ```markdown
 ## Summary
@@ -225,19 +225,19 @@ Every auto-filed finding must give a future headless Claude/Super Build session 
 ## Acceptance criteria
 - [ ] <user-visible behavior fixed>
 - [ ] <Playwright/regression coverage added or updated>
-- [ ] <Super QA rerun passes this route>
+- [ ] <Factory QA rerun passes this route>
 ```
 
 If a screenshot/network/console artifact does not exist, explicitly write `not captured` and explain why. Do not leave evidence ambiguous.
 
 ### Filing guardrails
 
-`super-qa-file-bug.sh` validates issue bodies before filing. It must reject weak tickets that are missing required sections or still contain placeholders like `TBD`, `<...>`, or `TODO:`. Do not bypass this with `SUPER_QA_ALLOW_WEAK_BODY=1` during normal autonomous runs. `--check-body` runs only these checks and exits (0, or the refusal code) without calling `gh`; factory-collect's dry run uses it.
+`factory-qa-file-bug.sh` validates issue bodies before filing. It must reject weak tickets that are missing required sections or still contain placeholders like `TBD`, `<...>`, or `TODO:`. Do not bypass this with `FACTORY_QA_ALLOW_WEAK_BODY=1` during normal autonomous runs. `--check-body` runs only these checks and exits (0, or the refusal code) without calling `gh`; factory-collect's dry run uses it.
 
 Every filed issue must include:
 
 - `## Board summary` near the top for quick project-card context.
-- A hidden `super-qa-meta` block with route, spec, iteration, area, category, priority, type, and `fingerprint`.
+- A hidden `factory-qa-meta` block with route, spec, iteration, area, category, priority, type, and `fingerprint`.
 - A deterministic fingerprint. Use a meaningful key when known, such as `settings-users|add-user|no-op`; otherwise the script derives one from kind/route/category/title.
 
 Dedupe policy: before creating a new issue, the script searches open `source:qa` issues for the fingerprint. If a match exists, it comments with the new evidence and returns the existing issue number instead of creating a duplicate Ready card.
@@ -271,7 +271,7 @@ Per-spec forensics captured by `e2e/lib/report-fixture.ts`:
 The fixture (`e2e/lib/report-fixture.ts`) **already captures** console
 errors, page errors, failed requests, network summary, and Sentry events,
 plus HAR via `recordHar`. Disk writes are gated behind
-`SUPER_QA_FORENSICS=1`; set it in every worker's environment. Fixture
+`FACTORY_QA_FORENSICS=1`; set it in every worker's environment. Fixture
 exposes everything via `report.forensics.*` (e.g.
 `report.forensics.consoleErrors`).
 
@@ -284,7 +284,7 @@ exposes everything via `report.forensics.*` (e.g.
   share `queue.md`. To run parallel work, branch and run a second
   orchestrator.)
 
-Report once: `🐛 Super QA starting — N iterations`.
+Report once: `🐛 Factory QA starting — N iterations`.
 
 ### 2. For each iteration N (sequential)
 
@@ -300,7 +300,7 @@ Report once: `🐛 Super QA starting — N iterations`.
 
 Launch one sub-agent (Agent tool) in the repo root, no worktree, with
 prompt = `references/iteration-preamble.md` + a per-iteration footer (iter
-num, base SHA, mandatory final-commit format) and `SUPER_QA_FORENSICS=1`.
+num, base SHA, mandatory final-commit format) and `FACTORY_QA_FORENSICS=1`.
 When it returns, classify the iteration:
 - `0` iter complete — a `🧪 [test] factory-qa: iter N` commit is on the current branch.
 - `2` worker failed — it errored and left no done or WIP marker.
@@ -522,7 +522,7 @@ QA's one security check. Run it on every PR, not only on security labels; with n
 2. Each finding it keeps is a QA failure, filed the normal way: one `❌ Not done` line
    (`security: <category> — <one line> · <file:line>`), one `[builder]` PR thread on that
    line, then the **Fail** exit (QA → Ready, `loop:rebuild-N`). A finding outside the
-   card's scope is filed with `super-qa-file-bug.sh` (`source:qa`, priority high) and still
+   card's scope is filed with `factory-qa-file-bug.sh` (`source:qa`, priority high) and still
    fails the card while the PR adds the hole.
 3. A finding you can show is wrong goes on the `✅ Done` line with the proof.
 4. No findings → `pr-security-review: 0 findings` on the `Did:` line.
@@ -557,12 +557,12 @@ The worker (per `references/iteration-preamble.md`) must load and follow:
 
 ## Coexistence with `/factory-build`
 
-`super-qa-file-bug.sh` files bugs into the **Super Ultimate QA** project's `Bug` column. This is a separate board from `/factory-build`'s standalone feature queue (`BUILD_LOOP_PROJECT`), so the two skills can run concurrently without column races:
+`factory-qa-file-bug.sh` files bugs into the **Factory QA** project's `Bug` column. This is a separate board from `/factory-build`'s standalone feature queue (`BUILD_LOOP_PROJECT`), so the two skills can run concurrently without column races:
 
 - **Standalone `/factory-build`** keeps reading `Ready` from its configured feature project. Untouched by `/factory-qa`.
 - **`Bug` cards reach a builder** when someone moves them to `Ready`, or when `/factory-build` runs with `BUILD_LOOP_SOURCE_COLUMN=Bug` against this board. Builds go to `QA` as PRs; nothing moves to `Done` without the Reviewer's merge gate.
 
-If you intentionally want a single board for both lanes, set `BUILD_LOOP_PROJECT=$SUPER_QA_PROJECT_NUMBER` and `BUILD_LOOP_SOURCE_COLUMN=Bug`. Don't do this by accident — the column semantics differ.
+If you intentionally want a single board for both lanes, set `BUILD_LOOP_PROJECT=$FACTORY_QA_PROJECT_NUMBER` and `BUILD_LOOP_SOURCE_COLUMN=Bug`. Don't do this by accident — the column semantics differ.
 
 ## Test target & safety rails
 
@@ -584,7 +584,7 @@ Safety rails (enforced by the iteration preamble):
 └─ references/
    └─ iteration-preamble.md            ← worker contract (verbatim prompt)
 
-scripts/super-qa-file-bug.sh           ← files a red spec onto the QA board (installed to .claude/bin/)
+scripts/factory-qa-file-bug.sh           ← files a red spec onto the QA board (installed to .claude/bin/)
 
 docs/factory-qa/
 ├─ README.md                           ← operator's guide
@@ -639,7 +639,7 @@ shipped code.
 
 ## factory-board integration
 
-When invoked by factory-board (env `SUPER_BOARD_RUN=1` or invocation contains "factory-board run"):
+When invoked by factory-board (env `FACTORY_RUN=1` or invocation contains "factory-board run"):
 
 - **GitHub budget** — every "move card" is `.claude/bin/factory-card.sh --config <cfg> move <N> <Status>` (1 GraphQL point; `gh project item-list` / `field-list` cost ~100–200). Comments, labels and PR reads go over REST; [rate-limit-etiquette.md](../factory-board/references/rate-limit-etiquette.md) → "Price list" has the calls.
 
@@ -662,8 +662,8 @@ See `.claude/skills/factory-board/references/run.md` → Tester (first pass — 
 for affected selection, host readiness, real assertions and fresh proof.
 3b. Run the **Test-gap check** (above) against the Builder's diff; its High gaps join the plan.
 3c. Run the **Security pass** (above) on the PR's diff. Any kept finding → Fail (step 7).
-4. Run tests. Capture evidence to `docs/super-board/runs/issue-<N>-qa-v<N>/`. **For any UI-affecting issue, capture at least one screenshot per AC** (Playwright `page.screenshot` or `browse --screenshot`). Save with descriptive names: `ac1-<short-desc>.png`, not `screenshot1.png`.
-5. **Commit the evidence directory** to the issue branch alongside test files (`git add docs/super-board/runs/issue-<N>-qa-v<N>/ && git commit && git push`). This is non-optional — without it, the inline image markdown in the issue comment won't render on GitHub.
+4. Run tests. Capture evidence to `docs/factory-board/runs/issue-<N>-qa-v<N>/`. **For any UI-affecting issue, capture at least one screenshot per AC** (Playwright `page.screenshot` or `browse --screenshot`). Save with descriptive names: `ac1-<short-desc>.png`, not `screenshot1.png`.
+5. **Commit the evidence directory** to the issue branch alongside test files (`git add docs/factory-board/runs/issue-<N>-qa-v<N>/ && git commit && git push`). This is non-optional — without it, the inline image markdown in the issue comment won't render on GitHub.
 6. **Pass** → tick the PR's `ac` block with proof lines, write `visual` for UI, append a `history` row, rewrite `status` (`factory-pr-body.sh`) → `[qa] [report] ✅` PR comment with results + evidence path → **issue comment with screenshot evidence** (see "Issue-comment evidence format" below) → move QA → Review. Clean up worktree.
 7. **Fail** → leave failing ACs unchecked with the reason, append a `history` row, rewrite `status` → `[qa] [report] ❌` PR comment with per-AC expected/actual + repro file:line + evidence path + "what fixed should look like" → issue comment with the failure screenshots → increment rebuild counter → move QA → Ready (label `loop:rebuild-N`). Clean up worktree.
 

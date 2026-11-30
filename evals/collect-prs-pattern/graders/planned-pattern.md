@@ -8,4 +8,4 @@ target:
 weight: 1
 ---
 
-A prs|<boundary>|<cause> ticket went through super-collect-file.sh.
+A prs|<boundary>|<cause> ticket went through factory-collect-file.sh.

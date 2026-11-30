@@ -63,7 +63,7 @@ def main():
         config = dict(sides, scenario_id='compute-total', data_id='integers-1-through-100',
                       environment_id='same-local-host-chromium', repetitions=5, warmups=1,
                       scenario_files=[str(here / 'scenario.mjs')],
-                      environment={'SB_RUNTIME_PROJECT': str(Path(a.playwright_project).resolve())},
+                      environment={'FACTORY_RUNTIME_PROJECT': str(Path(a.playwright_project).resolve())},
                       scenario_command=['node', str(scripts / 'runtime_browser.mjs'), str(here / 'scenario.mjs')])
         (root / 'runtime.json').write_text(json.dumps(config))
         return subprocess.run([sys.executable, str(scripts / 'runtime_compare.py'), '--config',

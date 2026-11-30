@@ -23,7 +23,7 @@ How the factory works end-to-end: from business idea to shipped code, with or wi
                                ▼
 ┌─────────────────────────────────────────────────────────────┐
 │  EXECUTION  (Factory)                                       │
-│  /factory-spec → dev cards → super-build → QA → merge     │
+│  /factory-spec → dev cards → factory-build → QA → merge     │
 │  crews/ → spec, launch, marketing content                   │
 └──────────────────────────────┬──────────────────────────────┘
                                │
@@ -37,7 +37,7 @@ How the factory works end-to-end: from business idea to shipped code, with or wi
 
 **GSD handles the WHAT.** Architecture decisions, phase goals, numbered requirements, tradeoff analysis — all stored in `.planning/` and committed to git.
 
-**Factory handles the HOW.** Agent runs, spec cards, build agents, QA, review, launch copy — driven by GitHub issues and the super-board pipeline.
+**Factory handles the HOW.** Agent runs, spec cards, build agents, QA, review, launch copy — driven by GitHub issues and the factory-board pipeline.
 
 ---
 
@@ -56,7 +56,7 @@ The `/factory-adopt` wizard (7 steps):
 | Step | What happens |
 |---|---|
 | 1 🔍 Checks | Verifies factory, postgres, gh — blocks if anything is missing |
-| 2 🔧 Super-board | Sets up the delivery board (or runs `/super-board onboard`) |
+| 2 🔧 Factory board | Sets up the delivery board (or runs `/factory-board onboard`) |
 | 3 🔗 Skills | Symlinks 17 factory skills into `.claude/skills/` |
 | 4 🏷️ Labels | Creates 8 factory labels on GitHub (lane:green/yellow/red, lane:spec, factory:approved, etc.) |
 | 5 📜 AGENTS.md | Adds factory rules block (lane classification, skill-loading) |
@@ -70,10 +70,10 @@ The `/factory-adopt` wizard (7 steps):
 /factory-launch      launch copy after a card is shipped
 /factory-copy-review reviews UI copy in es-419
 /factory-rules       factory non-negotiable rules
-/super-build          builds a card in its own worktree
-/super-qa             tests a PR
-/super-review         reviews + merge gate
-/super-collect        finds bugs from logs/PRs/architecture
+/factory-build          builds a card in its own worktree
+/factory-qa             tests a PR
+/factory-review         reviews + merge gate
+/factory-collect        finds bugs from logs/PRs/architecture
 /factory-approve      approves spec cards without opening the console
 /gsd-bridge           syncs GSD plans to factory cards
 ```
@@ -114,10 +114,10 @@ GSD creates `.planning/` with:
 
 4. Approved cards land in GitHub Backlog with lane:spec label
 
-5. super-board picks them up:
-   /super-build  → builds in isolated worktree → opens draft PR
-   /super-qa     → tests the PR
-   /super-review → reviews + merge gate
+5. factory-board picks them up:
+   /factory-build  → builds in isolated worktree → opens draft PR
+   /factory-qa     → tests the PR
+   /factory-review → reviews + merge gate
 
 6. After merge:
    /factory-launch → generates launch copy (release note, LinkedIn, WhatsApp)
@@ -135,7 +135,7 @@ GSD creates `.planning/` with:
                           → files cards as GitHub issues (lane:spec)
 
 3. Factory executes:
-   super-board board drains: Build → QA → Review → Done
+   factory-board board drains: Build → QA → Review → Done
 
 4. After all cards shipped:
    In product repo: /gsd-ship → creates PR with plan-generated body
@@ -279,15 +279,15 @@ Load these at the start of every session:
 /factory-adopt ../acme-web    # onboard a product repo
 /gsd-bridge ../acme-web       # sync GSD plans → factory cards
 /factory-approve acme     # approve pending spec cards (headless)
-/super-collect            # find bugs → file tickets
+/factory-collect            # find bugs → file tickets
 ```
 
 ### For development work (in product repo)
 
 ```bash
-/super-build   # take a card, implement it
-/super-qa      # test a PR
-/super-review  # review + merge gate
+/factory-build   # take a card, implement it
+/factory-qa      # test a PR
+/factory-review  # review + merge gate
 /factory-spec # spec a business request
 /factory-launch # write launch copy after a merge
 ```

@@ -12,7 +12,7 @@ export const meta = {
 }
 
 // args = {
-//   configPath: '.claude/super-board/configs/<slug>.json',
+//   configPath: '.claude/factory-board/configs/<slug>.json',
 //   cards: [{ number, status, title, lane, labels }],  // output of factory-wave-plan.sh
 //     lane: 'build' | 'qa' | 'review' — a Ready card labelled `qa` has lane 'qa'
 //     and skips the Builder; every other Ready card is built first (v3.0.0).
@@ -93,9 +93,9 @@ const STAGE_SCHEMA = {
 }
 
 const LANE = {
-  build:  { skill: 'super-build',      section: 'Builder',      phase: 'Build' },
-  qa:     { skill: 'super-qa',         section: 'Tester',       phase: 'QA' },
-  review: { skill: 'super-review',     section: 'Reviewer',     phase: 'Review' },
+  build:  { skill: 'factory-build',      section: 'Builder',      phase: 'Build' },
+  qa:     { skill: 'factory-qa',         section: 'Tester',       phase: 'QA' },
+  review: { skill: 'factory-review',     section: 'Reviewer',     phase: 'Review' },
   spec:   { skill: 'factory-spec',    section: 'Spec agent',   phase: 'Spec' },
   launch: { skill: 'factory-launch',  section: 'Launch agent', phase: 'Launch' },
 }
@@ -120,16 +120,16 @@ const LANE = {
 // last Reviewer report first (run.md → Reviewer step 3b). The lookup is one gh
 // call by marker, so the lane does it — this script never sees PR comments.
 const REVIEW_MEMORY = [
-  `Before reviewing, load prior_report: the newest PR comment containing "<!-- super-review:report -->" (run.md → Reviewer step 3b).`,
+  `Before reviewing, load prior_report: the newest PR comment containing "<!-- factory-review:report -->" (run.md → Reviewer step 3b).`,
   `None → first review, behave as usual. Found → round 1 marks each prior finding fixed / not fixed / no longer applies;`,
   `any not fixed → bounce again listing them. Edit that report comment in place (keep R-ids), never post a second one. Report the counts as priorFindings.`,
   // Independent pass (run.md → Reviewer step 3): hypotheses before the builder's account.
   `Read the issue ACs and the diff before the builder's PR summary; form your own hypotheses, then check their claims.`,
   `Class every finding Gap / Bug / Verification miss / Scope drift / Over-engineering, and list what you verified correct.`,
-  // Simplest-solution pass (super-review step 3): Should fix at most, never a bounce on its own.
+  // Simplest-solution pass (factory-review step 3): Should fix at most, never a bounce on its own.
   `Run ponytail:ponytail-review on the merge-base diff (inline ladder if the plugin is absent); Over-engineering never blocks merge alone.`,
-  // Truth-check brief is fixed (super-review → Adversarial mode); a hand-written one once made over-building blocking.
-  `Truth-check sub-agents get the fixed brief from super-review → "Adversarial mode", verbatim. After collecting, reclass any Over-engineering Blocker to Should fix; it never decides merge or bounce.`,
+  // Truth-check brief is fixed (factory-review → Adversarial mode); a hand-written one once made over-building blocking.
+  `Truth-check sub-agents get the fixed brief from factory-review → "Adversarial mode", verbatim. After collecting, reclass any Over-engineering Blocker to Should fix; it never decides merge or bounce.`,
   // Merge policy + migrations live in the gate (run.md → Merge protocol step 5).
   `Merge only via factory-merge-gate.sh. Exit 7 = merge_policy says a human merges (money/auth/schema/size): Blocked with the 🙋 template quoting its human-gate lines; To unblock = merge it yourself, or comment done to approve.`,
   `Exit 8 = 🙋 needs you (migration for a DB the robot may not touch, failed migrate, declared human step): Blocked with the 🙋 template, exact commands from its needs-you lines, label needs-you.`,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests scripts/super-review-file-refactor.sh. Deterministic, no network: `gh`
+# Tests scripts/factory-review-file-refactor.sh. Deterministic, no network: `gh`
 # is a stub on PATH. Covers arg validation, fingerprint dedupe, Backlog
 # placement, and the guarantee that board failures never fail the script —
 # a mergeable PR must not be stranded because a card would not place.
@@ -9,9 +9,9 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="$REPO_ROOT/scripts/super-review-file-refactor.sh"
+SCRIPT="$REPO_ROOT/scripts/factory-review-file-refactor.sh"
 WORK="$(mktemp -d)"
-export SB_GITHUB_RETRY_DELAY=0 SB_GITHUB_HALT_FILE="$WORK/halt.json"
+export FACTORY_GITHUB_RETRY_DELAY=0 FACTORY_GITHUB_HALT_FILE="$WORK/halt.json"
 trap 'rm -rf "$WORK"' EXIT
 
 PASS=0
@@ -191,12 +191,12 @@ is  "survives a board failure" "412" "$OUT"
 has "warns about placement"    "$(cat "$WORK/err")" "outcome unknown"
 
 echo "── required-read and uncertain-write failure"
-rm -f "$SB_GITHUB_HALT_FILE"
+rm -f "$FACTORY_GITHUB_HALT_FILE"
 OUT=$(FAIL_DEDUPE=1 run --config "$WORK/config.json" --title "Read outage" --body-file "$WORK/body.md" --fingerprint "outage|test"); RC=$?
 is "three failed dedupe reads halt" 79 "$RC"
 case "$(cat "$GH_LOG")" in *"issue create"*|*"issue comment"*) bad "unreadable dedupe never writes" "no writes" "write attempted" ;; *) ok "unreadable dedupe never writes" ;; esac
 is "three dedupe attempts" 3 "$(grep -c '^api graphql' "$GH_LOG")"
-rm -f "$SB_GITHUB_HALT_FILE"
+rm -f "$FACTORY_GITHUB_HALT_FILE"
 OUT=$(FAIL_COMMENT=1 DEDUPE_HIT=301 run --config "$WORK/config.json" --title "Write outage" --body-file "$WORK/body.md" --fingerprint "outage|test"); RC=$?
 is "uncertain comment outcome halts" 79 "$RC"
 is "comment is attempted once" 1 "$(grep -c '^issue comment' "$GH_LOG")"

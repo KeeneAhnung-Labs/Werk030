@@ -1,21 +1,21 @@
 ---
 name: factory-build
-description: Builder lane of the factory-board pipeline — takes a `Ready` GitHub Project card into its own per-issue git worktree, makes the smallest safe change test-first (TDD, `ponytail` simplest-first, official docs first for third-party APIs, upgrades and auth/billing), opens a draft PR and hands it to QA and Review through the board; it never merges — merges go through the Reviewer's merge gate. Inside `factory-board run` it runs as a lane agent in the in-session wave workflow (`workflows/factory-wave.js`, no worker cap unless `max_workers` is set); standalone headless `claude -p` dispatch is legacy opt-in. Use when the user says "Super Build", "run the build loop", "/factory-build", or invokes the skill.
+description: Builder lane of the factory-board pipeline — takes a `Ready` GitHub Project card into its own per-issue git worktree, makes the smallest safe change test-first (TDD, `ponytail` simplest-first, official docs first for third-party APIs, upgrades and auth/billing), opens a draft PR and hands it to QA and Review through the board; it never merges — merges go through the Reviewer's merge gate. Inside `factory-board run` it runs as a lane agent in the in-session wave workflow (`workflows/factory-wave.js`, no worker cap unless `max_workers` is set); standalone headless `claude -p` dispatch is legacy opt-in. Use when the user says "Factory Build", "run the build loop", "/factory-build", or invokes the skill.
 ---
 
-# Super Build — Builder lane and legacy headless GitHub-Project executor
+# Factory Build — Builder lane and legacy headless GitHub-Project executor
 
-Inside `factory-board run`, Super Build is the Builder lane: a lane agent in the in-session wave workflow (`workflows/factory-wave.js`) that follows "factory-board integration" below. Run on its own, `/factory-build` is the **legacy headless path (opt-in)**: you are the orchestrator, the source of truth is the **`Ready` column of the configured GitHub Project board**, and your job is to dispatch every issue in `Ready` (in board order) as a headless `claude -p` worker in its own git worktree, open a PR for each finished branch, and move its card to `QA` so the Tester and Reviewer take it from there. Super Build never merges — merging happens only through the Reviewer's merge gate (`scripts/factory-merge-gate.sh`).
+Inside `factory-board run`, Factory Build is the Builder lane: a lane agent in the in-session wave workflow (`workflows/factory-wave.js`) that follows "factory-board integration" below. Run on its own, `/factory-build` is the **legacy headless path (opt-in)**: you are the orchestrator, the source of truth is the **`Ready` column of the configured GitHub Project board**, and your job is to dispatch every issue in `Ready` (in board order) as a headless `claude -p` worker in its own git worktree, open a PR for each finished branch, and move its card to `QA` so the Tester and Reviewer take it from there. Factory Build never merges — merging happens only through the Reviewer's merge gate (`scripts/factory-merge-gate.sh`).
 
 **Curation contract:** the human moves cards into `Ready` when they should be worked. The loop never reads `Backlog`, `In Progress`, or `Done` cards. If `Ready` is empty, the loop reports "queue empty" and exits cleanly — no error.
 
-**This skill is single-purpose: EXECUTE curated GitHub Project `Ready` issues.** It is INDEPENDENT of `/factory-qa` / **Super QA** (the autonomous bug-bash loop that hardens shipped code). They share no state unless a `factory-board run` sequences them through the board. Run **Super Build** to make forward progress on the issue queue; run **Super QA** to bug-bash the existing codebase. They CAN run concurrently in different orchestrator sessions, but expect merge conflicts if both touch the same files.
+**This skill is single-purpose: EXECUTE curated GitHub Project `Ready` issues.** It is INDEPENDENT of `/factory-qa` / **Factory QA** (the autonomous bug-bash loop that hardens shipped code). They share no state unless a `factory-board run` sequences them through the board. Run **Factory Build** to make forward progress on the issue queue; run **Factory QA** to bug-bash the existing codebase. They CAN run concurrently in different orchestrator sessions, but expect merge conflicts if both touch the same files.
 
 ## Role boundary
 
-Super Build is the canonical builder. Do not use a separate `build-feature` workflow. If the user wants a one-off feature, first create or curate a GitHub issue/card with clear acceptance criteria, move it to `Ready`, then let Super Build execute it.
+Factory Build is the canonical builder. Do not use a separate `build-feature` workflow. If the user wants a one-off feature, first create or curate a GitHub issue/card with clear acceptance criteria, move it to `Ready`, then let Factory Build execute it.
 
-Super Build may implement, test, commit, push, open PRs, and move project cards to `QA`. It never merges, closes issues, or moves cards to `Done` — the Reviewer does that through the merge gate. It should not invent new product scope beyond the issue body. If the issue needs product/design/security judgment, apply the human-gate or WIP-partial path instead of guessing.
+Factory Build may implement, test, commit, push, open PRs, and move project cards to `QA`. It never merges, closes issues, or moves cards to `Done` — the Reviewer does that through the merge gate. It should not invent new product scope beyond the issue body. If the issue needs product/design/security judgment, apply the human-gate or WIP-partial path instead of guessing.
 
 **GitHub budget** — every "move card" is `.claude/bin/factory-card.sh --config <cfg> move <N> <Status>` (1 GraphQL point; `gh project item-list` / `field-list` cost ~100–200). Comments, labels and PR reads go over REST; [rate-limit-etiquette.md](../factory-board/references/rate-limit-etiquette.md) → "Price list" has the calls.
 
@@ -93,7 +93,7 @@ gh label create human-gated --color B60205 --description "Requires manual handli
 
 Worker cap on this legacy path: `max_workers` from the factory-board config when set, otherwise 3.
 
-Report once per wave: `▶️ Super Build dispatching: Issues [#N1, #N2, #N3] (parallel)`
+Report once per wave: `▶️ Factory Build dispatching: Issues [#N1, #N2, #N3] (parallel)`
 
 For each issue N in the ready set (up to the cap at a time):
 
@@ -138,7 +138,7 @@ handoff complete. Add file summaries and critical inline notes on the PR, not in
 - `gh issue comment N --body "[builder] [report] ✅ built · PR <URL>"` (Next line: `qa`)
 - Move the project card to `QA`. The Tester and Reviewer take it from there; the issue closes when the Reviewer merges through the merge gate.
 - Leave the worktree in place — the merge gate (after the merge) or the cleanup-wt SessionStart hook removes it once the work is on the base branch.
-- Report: `✅ Super Build issue #N → PR <URL>, card in QA`
+- Report: `✅ Factory Build issue #N → PR <URL>, card in QA`
 - Recompute ready set; if new issues are now unblocked, dispatch in the next wave (respecting the worker cap)
 
 **On dispatcher exit 5 (intentional WIP-PARTIAL — open a partial PR, do NOT close):**
@@ -184,7 +184,7 @@ Every Ready issue should be executable without live clarification. Preferred iss
 - Human gates: <deploy, destructive DB action, product decision, etc.>
 ```
 
-Super Build treats acceptance criteria as the completion contract. Workers must not edit checkboxes to make the issue look complete. If the issue is too vague to execute, label/comment it as human-gated instead of guessing.
+Factory Build treats acceptance criteria as the completion contract. Workers must not edit checkboxes to make the issue look complete. If the issue is too vague to execute, label/comment it as human-gated instead of guessing.
 
 ## Constraints
 
@@ -219,17 +219,17 @@ If the user invokes `/factory-build` after a partial run:
 
 ## Invocation patterns
 
-- `Super Build` / `/factory-build` → process all GitHub Project `Ready` issues in board order
+- `Factory Build` / `/factory-build` → process all GitHub Project `Ready` issues in board order
 - `/factory-build --only N` → execute only issue #N (smoke-test mode, ignores `loop:in-progress` label on that issue if you set `FORCE=1`)
 - `/factory-build --dry-run` → print the dispatch plan (issues, order, parallelism waves) without invoking workers, without setting labels, without commenting
 
 ## Companion skill
 
-`/factory-qa` / **Super QA** is the autonomous bug-bash iteration loop. It is **independent of this skill** unless a `factory-board run` sequences them through the board. Run **Super Build** for forward progress on Ready issues; run **Super QA** to harden the existing codebase by hunting bugs.
+`/factory-qa` / **Factory QA** is the autonomous bug-bash iteration loop. It is **independent of this skill** unless a `factory-board run` sequences them through the board. Run **Factory Build** for forward progress on Ready issues; run **Factory QA** to harden the existing codebase by hunting bugs.
 
 ## factory-board integration
 
-When invoked by factory-board (env `SUPER_BOARD_RUN=1` set by the runner, or invocation contains "factory-board run"), follow these rules instead of the standalone defaults:
+When invoked by factory-board (env `FACTORY_RUN=1` set by the runner, or invocation contains "factory-board run"), follow these rules instead of the standalone defaults:
 
 ### State protocol
 - Read context from: issue body + ALL issue comments + linked PR description + PR comments + PR review threads. NEVER from local state files for inter-lane coordination.

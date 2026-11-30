@@ -126,7 +126,7 @@ fn current_branch(d: &str) -> Option<String> {
 
 fn protected_branches(project_dir: &str) -> HashSet<String> {
     let mut names: HashSet<String> = ["main", "master"].iter().map(|s| s.to_string()).collect();
-    let configs_dir = format!("{}/.claude/super-board/configs", project_dir);
+    let configs_dir = format!("{}/.claude/factory-board/configs", project_dir);
     if let Ok(entries) = std::fs::read_dir(&configs_dir) {
         for entry in entries.flatten() {
             let p = entry.path();
@@ -143,7 +143,7 @@ fn protected_branches(project_dir: &str) -> HashSet<String> {
             }
         }
     }
-    if let Ok(extra) = std::env::var("SB_PROTECTED_BRANCHES") {
+    if let Ok(extra) = std::env::var("FACTORY_PROTECTED_BRANCHES") {
         for n in extra.split(',') {
             let n = n.trim();
             if !n.is_empty() {
@@ -218,7 +218,7 @@ fn check(
                  (factory-merge-gate.sh). Push a feature branch and open a PR instead:\n\
                  \x20 git push -u origin <feature-branch>\n\
                  Protected here: {}. If this push really is intended, ask the user to run it, \
-                 or start Claude Code with SB_ALLOW_PROTECTED_PUSH=1.",
+                 or start Claude Code with FACTORY_ALLOW_PROTECTED_PUSH=1.",
                 kind,
                 h,
                 sorted.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
@@ -251,7 +251,7 @@ fn normalize(p: &Path) -> String {
 
 pub fn run() {
     let result: Result<(), Box<dyn std::error::Error>> = (|| {
-        if std::env::var("SB_ALLOW_PROTECTED_PUSH").ok().as_deref() == Some("1") {
+        if std::env::var("FACTORY_ALLOW_PROTECTED_PUSH").ok().as_deref() == Some("1") {
             return Ok(());
         }
         let payload = match read_payload() {

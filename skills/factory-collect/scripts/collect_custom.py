@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""super-collect source `custom`: the extra sources a project added in onboard
+"""factory-collect source `custom`: the extra sources a project added in onboard
 ("➕ Add another source") — an MCP server, an HTTP API, a CLI command, or a known app.
 
 Each lives in the config's `collect.custom[]` as {name, kind, target, auth_env?, map?}.
@@ -190,7 +190,7 @@ def fetch(src, since=None):
     if kind == "http":
         if "<" in target:
             return "unavailable", "the URL still has a placeholder — put the real one in"
-        req = urllib.request.Request(target, headers={"Accept": "application/json", "User-Agent": "super-collect"})
+        req = urllib.request.Request(target, headers={"Accept": "application/json", "User-Agent": "factory-collect"})
         if src.get("auth_env"):
             tok = cc.secret(src["auth_env"])
             if not tok:

@@ -16,7 +16,7 @@ import stat
 import subprocess
 import sys
 
-POLICY = 'skills/super-build/references/decision-policy.md'
+POLICY = 'skills/factory-build/references/decision-policy.md'
 REGISTRY = {
     'build_rows': [(['bug'], ['mattpocock-skills:diagnosing-bugs', 'mattpocock-skills:tdd']),
                    (['feature'], ['mattpocock-skills:implement', 'mattpocock-skills:tdd', 'mattpocock-skills:codebase-design']),
@@ -38,9 +38,9 @@ REGISTRY = {
                                    'resolving-merge-conflicts', 'domain-modeling', 'ask-matt', 'to-spec', 'to-tickets', 'implement-spec', 'improve-codebase-architecture'],
                 'ponytail': ['ponytail', 'ponytail-review']},
     'fallbacks': {'ponytail:ponytail': {'id': 'simplest-solution-first', 'source': POLICY + '#simplest-solution-first'},
-                  'ponytail:ponytail-review': {'id': 'over-engineering-ladder', 'source': 'skills/super-review/SKILL.md#over-engineering'}},
+                  'ponytail:ponytail-review': {'id': 'over-engineering-ladder', 'source': 'skills/factory-review/SKILL.md#over-engineering'}},
 }
-CORE = ['super-board', 'super-build', 'super-qa', 'super-review', 'super-collect', 'visual', 'git-sync', 'ui-refine-loop', 'pr-security-review']
+CORE = ['factory-board', 'factory-build', 'factory-qa', 'factory-review', 'factory-collect', 'visual', 'git-sync', 'ui-refine-loop', 'pr-security-review']
 LANES = ['build', 'qa', 'review']
 NAME = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9._-]*(?::[a-zA-Z0-9][a-zA-Z0-9._-]*)?\Z')
 INTERACTIVE = {'grilling', 'shape', 'clarify', 'mattpocock-skills:grilling', 'mattpocock-skills:shape', 'mattpocock-skills:clarify'}
@@ -130,7 +130,7 @@ def requirements(card, lane=None, require=()):
     selected = remaining(card, lane)
     for current in selected:
         source = 'boundary: skills/super-' + current + '/SKILL.md'
-        rows = [('super-board', 'required', source), ('super-' + current, 'required', source)]
+        rows = [('factory-board', 'required', source), ('factory-' + current, 'required', source)]
         if current == 'build':
             if explicit is not None:
                 row, origin = explicit, 'override: Skills: + ' + POLICY
@@ -460,8 +460,8 @@ def main(argv=None):
     selection.add_argument('--profile', choices=['setup'])
     parser.add_argument('--lane', choices=LANES)
     parser.add_argument('--require', action='append', default=[])
-    parser.add_argument('--home', default=os.environ.get('SUPER_BOARD_SKILLS_HOME'))
-    parser.add_argument('--catalog', default=os.environ.get('SUPER_BOARD_SKILLS_CATALOG'))
+    parser.add_argument('--home', default=os.environ.get('FACTORY_SKILLS_HOME'))
+    parser.add_argument('--catalog', default=os.environ.get('FACTORY_SKILLS_CATALOG'))
     parser.add_argument('--hydrate', action='store_true')
     args = parser.parse_args(argv)
     try:

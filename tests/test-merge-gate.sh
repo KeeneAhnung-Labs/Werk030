@@ -16,15 +16,15 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 
 setup() {  # $1 = verify_commands JSON array
   TMP=$(mktemp -d)
-  export SB_GITHUB_HALT_FILE="$TMP/halt.json" SB_GITHUB_RETRY_DELAY=0
+  export FACTORY_GITHUB_HALT_FILE="$TMP/halt.json" FACTORY_GITHUB_RETRY_DELAY=0
   mkdir -p "$TMP/bin"
   printf '#!/usr/bin/env bash\nexit 1\n' > "$TMP/bin/gh"
   chmod +x "$TMP/bin/gh"
   export PATH="$TMP/bin:$PATH"
-  mkdir -p "$TMP/.claude/super-board/inflight"
+  mkdir -p "$TMP/.claude/factory-board/inflight"
   printf '{"base_branch":"staging","repo":{"path":"%s","remote":"https://github.com/x/y.git"},"verify_commands":%s}' \
     "$TMP" "${1:-[\"git diff --check\"]}" > "$TMP/c.json"
-  LOCK="$TMP/.claude/super-board/inflight/merge.lock"
+  LOCK="$TMP/.claude/factory-board/inflight/merge.lock"
 }
 teardown() { rm -rf "$TMP"; }
 
@@ -168,7 +168,7 @@ esac
 STUB
   chmod +x "$TMP/bin/gh"
 }
-gate() { SB_GITHUB_RETRY_DELAY=0 SB_GITHUB_HALT_FILE="$TMP/halt.json" PATH="$TMP/bin:$PATH" "$GATE" --config "$TMP/c.json" --pr 1 --lock-timeout 6 "$@"; }
+gate() { FACTORY_GITHUB_RETRY_DELAY=0 FACTORY_GITHUB_HALT_FILE="$TMP/halt.json" PATH="$TMP/bin:$PATH" "$GATE" --config "$TMP/c.json" --pr 1 --lock-timeout 6 "$@"; }
 
 # 8 — head moved after review: the reviewed sha no longer matches the PR head.
 #     Exit 6, and no merge is attempted on evidence gathered for another commit.
@@ -256,7 +256,7 @@ meta() {  # $1 labels csv, $2 files csv, $3 body, $4 size
 # Required policy evidence: an unavailable diff must halt before migrations or merge.
 head_setup
 cfgset ".migrations = {allowed_envs: [\"staging\"], target_env: \"staging\", commands: {staging: \"touch $TMP/ran\"}}"
-RC=0; SB_GITHUB_RETRY_DELAY=0 STUB_DIFF_FAIL=1 STUB_OID="$SHA" STUB_META="$(meta "" supabase/migrations/1.sql)" gate --expect-head "$SHA" >/dev/null 2>&1 || RC=$?
+RC=0; FACTORY_GITHUB_RETRY_DELAY=0 STUB_DIFF_FAIL=1 STUB_OID="$SHA" STUB_META="$(meta "" supabase/migrations/1.sql)" gate --expect-head "$SHA" >/dev/null 2>&1 || RC=$?
 [ "$RC" -eq 79 ] || fail "failed required diff must halt run (79), got $RC"
 [ ! -f "$TMP/ran" ] || fail "no migration may run without policy evidence"
 grep -q '^pr merge' "$GH_LOG" && fail "no merge may run without policy evidence"
@@ -393,7 +393,7 @@ REQUEST=$(echo "$REQUEST" | jq --arg head "$SHA" '.head=$head')
 make_approval
 RC=0; STUB_PERMISSION_FAIL=1 STUB_OID="$SHA" STUB_META="$(meta money src/x.ts)" gate --expect-head "$SHA" >/dev/null 2>&1 || RC=$?
 [ "$RC" -eq 79 ] || fail "unreadable authority must halt, got $RC"
-rm -f "$SB_GITHUB_HALT_FILE"  # next test starts a separate recovered run
+rm -f "$FACTORY_GITHUB_HALT_FILE"  # next test starts a separate recovered run
 jq '.[0] += [{id:3,body:"Reason tag: 🙋 new decision",created_at:"2026-10-03T00:00:03Z",updated_at:"2026-10-03T00:00:03Z",user:{login:"owner",type:"User"}}]' "$STUB_COMMENTS" > "$TMP/new.json"
 mv "$TMP/new.json" "$STUB_COMMENTS"
 RC=0; STUB_OID="$SHA" STUB_META="$(meta money,needs-you:done src/x.ts)" gate --expect-head "$SHA" >/dev/null 2>&1 || RC=$?
@@ -492,15 +492,15 @@ teardown
 
 # 22b — the status block carries needs-you inside its alert (writing-standard.md § 2).
 head_setup
-RC=0; OUT=$(STUB_OID="$SHA" STUB_META="$(meta "" src/x.ts '<!-- sb:status -->
+RC=0; OUT=$(STUB_OID="$SHA" STUB_META="$(meta "" src/x.ts '<!-- factory:status -->
 > [!WARNING]
 > 🛑 Blocked · needs you · Closes #7 · head `3f9c2a1`
 > needs-you: `npm run backfill -- --env live`
-<!-- /sb:status -->
+<!-- /factory:status -->
 
-<!-- sb:problem -->
+<!-- factory:problem -->
 ## Problem
-<!-- /sb:problem -->')" gate --expect-head "$SHA" 2>/dev/null) || RC=$?
+<!-- /factory:problem -->')" gate --expect-head "$SHA" 2>/dev/null) || RC=$?
 [ "$RC" -eq 8 ] || fail "a needs-you line in the status alert should exit 8, got $RC"
 echo "$OUT" | grep -q "^needs-you: npm run backfill -- --env live" || fail "the status-block step must be printed, got: $OUT"
 teardown

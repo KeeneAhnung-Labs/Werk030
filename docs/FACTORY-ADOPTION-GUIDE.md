@@ -179,7 +179,7 @@ cd /path/to/your-product-repo
 
 **No action needed!** Updates flow automatically via symlinks.
 
-After factory updates (like the super-board → factory rename):
+After factory updates (like the factory-board → factory rename):
 
 ```bash
 # Re-adopt to pick up new structure
@@ -187,9 +187,9 @@ factory factory-adopt /path/to/your-product-repo
 
 # Clean up old references (if renaming occurred)
 cd /path/to/your-product-repo
-find .claude/bin -type l -name "super-board-*" -delete
+find .claude/bin -type l -name "factory-board-*" -delete
 find .claude/skills -type l -name "super-*" -delete
-mv .claude/super-board .claude/factory-board 2>/dev/null || true
+mv .claude/factory-board .claude/factory-board 2>/dev/null || true
 ```
 
 ## Guard Hooks

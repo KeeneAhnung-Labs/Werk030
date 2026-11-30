@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Project-owned Playwright and scenario; no dependencies installed by Super Board.
+// Project-owned Playwright and scenario; no dependencies installed by Factory board.
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -8,8 +8,8 @@ import {performance} from 'node:perf_hooks';
 
 let browser;
 try {
-  const project = process.env.SB_RUNTIME_PROJECT;
-  if (!project) throw new Error('SB_RUNTIME_PROJECT must point to the owning app with Playwright installed');
+  const project = process.env.FACTORY_RUNTIME_PROJECT;
+  if (!project) throw new Error('FACTORY_RUNTIME_PROJECT must point to the owning app with Playwright installed');
   const require = createRequire(resolve(project, 'package.json'));
   const {chromium} = require('playwright');
   const scenarioPath = resolve(process.argv[2]);
@@ -24,7 +24,7 @@ try {
   page.on('console', msg => {if (msg.type() === 'error') errors.push(msg.text());});
   const cdp = await context.newCDPSession(page);
   await cdp.send('Performance.enable');
-  await page.goto(process.env.SB_RUNTIME_URL, {waitUntil: 'networkidle'});
+  await page.goto(process.env.FACTORY_RUNTIME_URL, {waitUntil: 'networkidle'});
   await cdp.send('HeapProfiler.collectGarbage');
   const before = await cdp.send('Performance.getMetrics');
   // Trace/screenshot/CDP sampling never run inside the timed action.
@@ -35,7 +35,7 @@ try {
   const after = await cdp.send('Performance.getMetrics');
   const memory = after.metrics.find(row => row.name === 'JSHeapUsedSize')?.value;
   const beforeMemory = before.metrics.find(row => row.name === 'JSHeapUsedSize')?.value;
-  const dir = process.env.SB_RUNTIME_ARTIFACT_DIR;
+  const dir = process.env.FACTORY_RUNTIME_ARTIFACT_DIR;
   await mkdir(dir, {recursive: true});
   await writeFile(resolve(dir, 'cdp-metrics.json'), JSON.stringify({before, after, errors}, null, 2));
   await page.screenshot({path: resolve(dir, 'result.png')});

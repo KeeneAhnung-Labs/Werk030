@@ -14,10 +14,10 @@ old_path, src_path, block, mode, order = sys.argv[1:6]
 order = order.split()
 body = open(old_path, encoding="utf-8").read()
 content = open(src_path, encoding="utf-8").read().strip("\n")
-open_m, close_m = f"<!-- sb:{block} -->", f"<!-- /sb:{block} -->"
+open_m, close_m = f"<!-- factory:{block} -->", f"<!-- /factory:{block} -->"
 
 def find(name, text):
-    o, c = f"<!-- sb:{name} -->", f"<!-- /sb:{name} -->"
+    o, c = f"<!-- factory:{name} -->", f"<!-- /factory:{name} -->"
     i = text.find(o)
     if i < 0: return None
     j = text.find(c, i)
@@ -63,7 +63,7 @@ sys.stdout.write(out)
 "#;
 
 pub fn run(args: Vec<String>) -> i32 {
-    env::set_var("SB_GITHUB_READ_STRICT", "1");
+    env::set_var("FACTORY_GITHUB_READ_STRICT", "1");
     if args.iter().any(|a| a == "--skeleton") { return skeleton(); }
     if args.iter().any(|a| a == "--time") {
         return time_mode(args.iter().find(|a| *a == "--config")
@@ -194,10 +194,10 @@ fn skeleton() -> i32 {
     for b in BLOCKS {
         if *b == "redcheck" { continue; }
         if *b == "history" {
-            println!("<!-- sb:history -->\n<details><summary>Iteration history</summary>\n\n| Lane | Done | Time | Details |\n|---|---|---|---|\n\n</details>\n<!-- /sb:history -->\n");
+            println!("<!-- factory:history -->\n<details><summary>Iteration history</summary>\n\n| Lane | Done | Time | Details |\n|---|---|---|---|\n\n</details>\n<!-- /factory:history -->\n");
             continue;
         }
-        println!("<!-- sb:{} -->\n<!-- /sb:{} -->\n", b, b);
+        println!("<!-- factory:{} -->\n<!-- /factory:{} -->\n", b, b);
     }
     0
 }

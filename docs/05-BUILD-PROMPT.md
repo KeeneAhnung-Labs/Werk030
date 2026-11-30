@@ -11,7 +11,7 @@ Build the SoulTech Factory in this folder, following docs/03-DELIVERY-PLAN.md.
 Before writing anything, read docs/00-README.md, docs/01-BRD.md, docs/02-NFR.md, docs/03-DELIVERY-PLAN.md and docs/04-SOULTECH-CONTEXT.md. Then continue from the first unticked box in the delivery plan's §8 Progress. Work only on Phases 0 and 1 until I confirm Gate G1.
 
 How to work:
-- If super-board isn't imported yet (no skills/ folder), box 0.1 comes first: import EricTechPro/super-board at d0b7d5a into the root without overwriting docs/, keep its LICENSE, and credit it in the README.
+- If factory-board isn't imported yet (no skills/ folder), box 0.1 comes first: import EricTechPro/super-board at d0b7d5a into the root without overwriting docs/, keep its LICENSE, and credit it in the README.
 - Push to origin main after each green box. Don't push tags.
 - One Progress box per commit. Tick a box only when its check passes, and put the short SHA next to it.
 - Run `bash tests/run-safety.sh` before and after each step. If it fails before you change anything, tell me and stop: don't fix upstream failures without asking.

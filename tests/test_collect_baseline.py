@@ -1,4 +1,4 @@
-"""Baseline regression suite for super-collect's fetchers, driven by canned payloads.
+"""Baseline regression suite for factory-collect's fetchers, driven by canned payloads.
 
 Pins today's behaviour of collect_sentry.py, collect_posthog.py and collect_prs.py end to end
 (CLI `main()` included) against the fixtures in tests/fixtures/collect/ — the same payloads the
@@ -136,7 +136,7 @@ class Window(unittest.TestCase):
         self.assertEqual(calls[0]["q"], "repo:example/shop is:pr is:merged merged:>=2026-09-27")
         out = json.loads(buf.getvalue())
         self.assertEqual(out["since"], (NOW - dt.timedelta(days=14)).isoformat())
-        self.assertEqual(out["superReviewReports"], 5)
+        self.assertEqual(out["factoryReviewReports"], 5)
 
 
 class SentryFixture(unittest.TestCase):
@@ -243,7 +243,7 @@ class PRsFixture(unittest.TestCase):
         self.assertFalse(truncated)
         self.assertEqual([p["number"] for p in out], [21, 24, 26])
         p21 = out[0]
-        self.assertEqual(sum(c["superReview"] for c in p21["comments"]), 2)
+        self.assertEqual(sum(c["factoryReview"] for c in p21["comments"]), 2)
         self.assertTrue(p21["comments"][0]["author"]["bot"])
         self.assertEqual(p21["threads"][0]["path"], "src/reports/monthly.ts")
         self.assertTrue(out[1]["reviews"][0]["author"]["bot"])  # coderabbitai

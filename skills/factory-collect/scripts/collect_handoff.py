@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""super-collect's hand-off to Matt Pocock's planning chain. Stdlib only.
+"""factory-collect's hand-off to Matt Pocock's planning chain. Stdlib only.
 
     collect_handoff.py route --root .         # planning (/to-spec, /to-tickets) or backlog + why
     collect_handoff.py doc --findings v.json [--since 14d] [--date YYYY-MM-DD] [--out P] [--yes]
@@ -10,10 +10,10 @@ route  Resolves to-spec, to-tickets and implement-spec with the pack's skills-re
        route "backlog" with a printable reason: file straight into Backlog as before.
 doc    Writes ONE findings doc from the verifier's results: `file` and `needs-triage`
        findings grouped by `group` (else by source), everything else listed under
-       "Not in this doc". Default path docs/super-board/findings/collect-<date>.md;
+       "Not in this doc". Default path docs/factory-board/findings/collect-<date>.md;
        an existing file is never overwritten (-2, -3, …). Without --yes it prints the
        doc and writes nothing.
-fork   1–5 tickets → implement-spec (one session, no QA lane); 6+ → super-board Backlog.
+fork   1–5 tickets → implement-spec (one session, no QA lane); 6+ → factory-board Backlog.
 
 Exits: 0 ok · 2 resolver not found · 3 nothing verified to hand off · 64 bad args
 """
@@ -30,30 +30,30 @@ from pathlib import Path
 CHAIN = ("to-spec", "to-tickets")
 SMALL = 5            # 1..SMALL tickets → /implement-spec
 KEEP = ("file", "needs-triage")
-DOC_DIR = "docs/super-board/findings"
+DOC_DIR = "docs/factory-board/findings"
 
 
 def resolver():
     """Load factory-skills-ready.py: installed .claude/bin, else the pack's scripts/."""
     here = Path(__file__).resolve().parent
-    bin_env = os.environ.get("SUPER_BOARD_BIN")
+    bin_env = os.environ.get("FACTORY_BIN")
     dirs = ([Path(bin_env)] if bin_env else []) + [Path(".claude/bin"), here.parents[2] / "bin",
                                                    here.parents[2] / "scripts"]
     for d in dirs:
         path = d / "factory-skills-ready.py"
         if path.is_file():
-            spec = importlib.util.spec_from_file_location("sb_skills_ready", path)
+            spec = importlib.util.spec_from_file_location("factory_skills_ready", path)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             return mod
-    print("collect-handoff: cannot find factory-skills-ready.py — set SUPER_BOARD_BIN or run install.sh",
+    print("collect-handoff: cannot find factory-skills-ready.py — set FACTORY_BIN or run install.sh",
           file=sys.stderr)
     sys.exit(2)
 
 
 def route(args):
     mod = resolver()
-    inv = mod.Inventory(args.root, args.host, args.home or os.environ.get("SUPER_BOARD_SKILLS_HOME"))
+    inv = mod.Inventory(args.root, args.host, args.home or os.environ.get("FACTORY_SKILLS_HOME"))
     found = {n: inv.resolve("mattpocock-skills:" + n)[0] for n in CHAIN + ("implement-spec",)}
     missing = [n for n in CHAIN if not found[n]]
     out = {"route": "backlog" if missing else "planning", "missing": missing,
@@ -74,7 +74,7 @@ def render(findings, since, date):
     for f in kept:
         groups.setdefault(f.get("group") or f.get("source") or "other", []).append(f)
     lines = [f"# Findings · {date}", "",
-             f"super-collect found these problems{' since ' + since if since else ''}. A fresh verifier checked each one.",
+             f"factory-collect found these problems{' since ' + since if since else ''}. A fresh verifier checked each one.",
              f"{len(kept)} findings in {len(groups)} groups. Next: `/to-spec` on this doc, then `/to-tickets`.", ""]
     for name, items in groups.items():
         lines += [f"## {name}", ""]
@@ -128,9 +128,9 @@ def fork(args):
         print("collect-handoff: --tickets must be 1 or more", file=sys.stderr)
         return 64
     if args.tickets > SMALL:
-        out = {"build": "super-board", "why": f"{args.tickets} tickets (6+): add each to Backlog, then /super-board lint and run"}
+        out = {"build": "factory-board", "why": f"{args.tickets} tickets (6+): add each to Backlog, then /factory-board lint and run"}
     elif args.no_implement_spec:
-        out = {"build": "super-board", "why": "implement-spec not installed: add the tickets to Backlog instead"}
+        out = {"build": "factory-board", "why": "implement-spec not installed: add the tickets to Backlog instead"}
     else:
         out = {"build": "implement-spec", "why": f"{args.tickets} tickets (1–5): one /implement-spec session, no QA lane"}
     print(json.dumps(out))

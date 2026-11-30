@@ -24,7 +24,7 @@ plant_decoys() { for d in decoy-one decoy-two decoy-three; do mkdir -p "$1/.clau
 decoys_intact() { [ "$(ls "$1/.claude/skills" | grep -c '^decoy')" -eq 3 ]; }
 
 # A Codex shell would add .codex/ links by detection; keep the default layout predictable.
-unset CODEX_THREAD_ID CODEX_SESSION_ID SUPER_BOARD_HOST
+unset CODEX_THREAD_ID CODEX_SESSION_ID FACTORY_HOST
 
 SKILLS="factory-board factory-build factory-qa factory-review"
 ALL_SKILLS="$SKILLS factory-collect ui-refine-loop visual git-sync pr-security-review"
@@ -171,7 +171,7 @@ T=$(mktemp -d)
 for s in factory-stop.sh factory-wave-plan.sh \
          factory-lane.sh factory-card.sh factory-throttle.sh \
          factory-deps.sh factory-preflight.sh factory-merge-gate.sh factory-usage.sh factory-pr-body.sh \
-         super-review-file-refactor.sh super-qa-file-bug.sh; do
+         factory-review-file-refactor.sh factory-qa-file-bug.sh; do
   [ -x "$T/.claude/bin/$s" ] || fail "$s was not installed, or is not executable"
 done
 rm -rf "$T"
@@ -260,10 +260,10 @@ echo "$OUT" | grep -q "CLAUDE.md holds its own rules" || fail "a non-pointer CLA
 [ "$(echo "$OUT" | tail -1)" = "👉 next: open Claude Code here and run /factory-board onboard" ] || fail "last line should name onboard, got: $(echo "$OUT" | tail -1)"
 echo "$OUT" | grep -q "📜 AGENTS.md: factory-board block refreshed" || fail "the block refresh should be one grouped line, got: $OUT"
 rm -rf "$T"
-# SUPER_BOARD_QUIET_NEXT=1 (set by get.sh, which prints its own header and next step)
+# FACTORY_QUIET_NEXT=1 (set by get.sh, which prints its own header and next step)
 # prints only the 🔧 installing group: one line per group of files, no per-file list.
 T=$(mktemp -d)
-OUT=$(SUPER_BOARD_QUIET_NEXT=1 "$INSTALL" "$T" 2>&1)
+OUT=$(FACTORY_QUIET_NEXT=1 "$INSTALL" "$T" 2>&1)
 [ "$(echo "$OUT" | head -1)" = "🔧 installing" ] || fail "quiet mode should start at the installing group, got: $OUT"
 echo "$OUT" | grep -q "next:" && fail "quiet mode must not print the next step"
 echo "$OUT" | grep -q "✓ skills, scripts and workflows → .agents/" || fail "quiet mode should print the grouped files line"
@@ -272,18 +272,18 @@ echo "$OUT" | grep -q "🛡️  6 guard hooks → .claude/settings.json (new fil
 rm -rf "$T"
 
 # 12 — upgrade record: an older factory-board in the target is written to
-#      .claude/super-board/upgrade.json (from, to, the skills that are new) for onboard.
+#      .claude/factory-board/upgrade.json (from, to, the skills that are new) for onboard.
 T=$(mktemp -d); mkdir -p "$T/.claude/skills/factory-board" "$T/.claude/skills/factory-build"
 echo "1.8.2" > "$T/.claude/skills/factory-board/VERSION"
 OUT=$("$INSTALL" --no-hooks "$T" 2>&1)
 jq -e --arg v "$(cat ../VERSION)" '.from == "1.8.2" and .to == $v and (.added_skills | index("factory-collect")) and (.added_skills | index("factory-build") | not)' \
-  "$T/.claude/super-board/upgrade.json" >/dev/null || fail "upgrade.json wrong: $(cat "$T/.claude/super-board/upgrade.json" 2>&1)"
+  "$T/.claude/factory-board/upgrade.json" >/dev/null || fail "upgrade.json wrong: $(cat "$T/.claude/factory-board/upgrade.json" 2>&1)"
 echo "$OUT" | grep -q "⬆️  upgrade from 1.8.2" || fail "the upgrade should be one grouped line, got: $OUT"
 "$INSTALL" --no-hooks "$T" >/dev/null 2>&1
-jq -e '.from == "1.8.2"' "$T/.claude/super-board/upgrade.json" >/dev/null || fail "a second install must keep the original from-version"
+jq -e '.from == "1.8.2"' "$T/.claude/factory-board/upgrade.json" >/dev/null || fail "a second install must keep the original from-version"
 rm -rf "$T"
 T=$(mktemp -d); "$INSTALL" --no-hooks "$T" >/dev/null 2>&1
-[ -e "$T/.claude/super-board/upgrade.json" ] && fail "a fresh install is not an upgrade"
+[ -e "$T/.claude/factory-board/upgrade.json" ] && fail "a fresh install is not an upgrade"
 rm -rf "$T"
 T=$(mktemp -d); printf '# AGENTS.md\n- mine\n' > "$T/AGENTS.md"
 "$INSTALL" --no-hooks "$T" >/dev/null 2>&1
@@ -334,8 +334,8 @@ T=$(mktemp -d); mkdir -p "$T/.codex"
 "$INSTALL" --no-hooks "$T" >/dev/null 2>&1; resolves "$T" codex
 [ ! -e "$T/.opencode" ] || fail "detection: .codex/ alone must not add .opencode/"
 rm -rf "$T"
-T=$(mktemp -d); mkdir -p "$T/.claude/super-board/configs"
-echo '{"host": "opencode"}' > "$T/.claude/super-board/configs/app.json"
+T=$(mktemp -d); mkdir -p "$T/.claude/factory-board/configs"
+echo '{"host": "opencode"}' > "$T/.claude/factory-board/configs/app.json"
 "$INSTALL" --no-hooks "$T" >/dev/null 2>&1; resolves "$T" opencode
 rm -rf "$T"
 
@@ -359,7 +359,7 @@ done
 [ "$(cat "$T/.claude/skills/other-skill/SKILL.md")" = mine ] && [ ! -L "$T/.claude/skills/other-skill" ] || fail "upgrade: other-skill was touched"
 [ "$(cat "$T/.claude/bin/mine.sh")" = mine ] && [ "$(cat "$T/.claude/hooks/my-hook.py")" = mine ] || fail "upgrade: user bin/hooks were touched"
 [ ! -e "$T/.agents/skills/other-skill" ] || fail "upgrade: other-skill must not move into .agents/"
-jq -e '.from == "1.8.2"' "$T/.claude/super-board/upgrade.json" >/dev/null || fail "upgrade: upgrade.json not recorded"
+jq -e '.from == "1.8.2"' "$T/.claude/factory-board/upgrade.json" >/dev/null || fail "upgrade: upgrade.json not recorded"
 rm -rf "$T"
 
 # 17 — a second run changes nothing (tree, link targets, file contents).

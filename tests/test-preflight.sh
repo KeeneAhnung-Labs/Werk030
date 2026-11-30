@@ -11,7 +11,7 @@ PRE="$(pwd)/../scripts/factory-preflight.sh"
 
 fail() { echo "FAIL: $1" >&2; exit 1; }
 
-TMP=$(mktemp -d); export SB_GITHUB_RETRY_DELAY=0 SB_GITHUB_HALT_FILE="$TMP/halt.json"; trap 'rm -rf "$TMP"' EXIT
+TMP=$(mktemp -d); export FACTORY_GITHUB_RETRY_DELAY=0 FACTORY_GITHUB_HALT_FILE="$TMP/halt.json"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/bin" "$TMP/fx"; export GH_LOG="$TMP/gh.log" FX="$TMP/fx"
 cat > "$TMP/bin/gh" <<'STUB'
 #!/usr/bin/env bash
@@ -107,7 +107,7 @@ RC=0; "$PRE" --repo o/r >/dev/null 2>&1 || RC=$?
 # 10 — two batch peers name the same file and neither has an open PR: the lower
 #      number proceeds, only the higher one is sequenced behind it. Both sequenced
 #      against each other parked both forever (#180/#181, 2026-10-03).
-rm -f "$SB_GITHUB_HALT_FILE"   # scenario 9 halted reads on purpose
+rm -f "$FACTORY_GITHUB_HALT_FILE"   # scenario 9 halted reads on purpose
 issue 60 "Corpus loader caching"  $'Touches `src/corpus.ts`.\n'"$AC"
 issue 61 "Corpus search ranking"  $'Touches `src/corpus.ts`.\n'"$AC"
 issue 62 "Unrelated footer copy"  $'Touches `src/footer.tsx`.\n'"$AC"

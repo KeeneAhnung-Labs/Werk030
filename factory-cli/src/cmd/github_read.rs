@@ -29,10 +29,10 @@ pub static FORMS: &[(&str, &str)] = &[
 ];
 
 pub fn halt_path() -> PathBuf {
-    if let Ok(p) = env::var("SB_GITHUB_HALT_FILE") {
+    if let Ok(p) = env::var("FACTORY_GITHUB_HALT_FILE") {
         return PathBuf::from(p);
     }
-    let cwd = env::var("SB_REPO_PATH")
+    let cwd = env::var("FACTORY_REPO_PATH")
         .map(PathBuf::from)
         .unwrap_or_else(|_| env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
     let common = Command::new("git")
@@ -44,10 +44,10 @@ pub fn halt_path() -> PathBuf {
         .map(|o| PathBuf::from(String::from_utf8_lossy(&o.stdout).trim().to_owned()));
     match common {
         Some(ref c) if c.file_name().map(|n| n == ".git").unwrap_or(false) => {
-            c.parent().unwrap().join(".claude/super-board/github-halt.json")
+            c.parent().unwrap().join(".claude/factory-board/github-halt.json")
         }
-        Some(c) => c.join("super-board/github-halt.json"),
-        None => cwd.join(".claude/super-board/github-halt.json"),
+        Some(c) => c.join("factory-board/github-halt.json"),
+        None => cwd.join(".claude/factory-board/github-halt.json"),
     }
 }
 
@@ -119,8 +119,8 @@ pub fn read(args: &[String], kind: &str, meta: Option<&Value>, recovering: bool)
     let operation = serde_json::json!({"args": args, "kind": kind, "meta": meta});
     let mut last = String::from("GitHub read failed");
     let mut shape_only = true;
-    let delay: f64 = env::var("SB_GITHUB_RETRY_DELAY").ok().and_then(|s| s.parse().ok()).unwrap_or(1.0);
-    let strict = env::var("SB_GITHUB_READ_STRICT").is_ok();
+    let delay: f64 = env::var("FACTORY_GITHUB_RETRY_DELAY").ok().and_then(|s| s.parse().ok()).unwrap_or(1.0);
+    let strict = env::var("FACTORY_GITHUB_READ_STRICT").is_ok();
 
     for attempt in 1u32..=3 {
         if !recovering { check_halt()?; }

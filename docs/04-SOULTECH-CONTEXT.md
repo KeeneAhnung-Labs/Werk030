@@ -17,7 +17,7 @@ accountable. The full agent-role catalog and the RACI are in `01-BRD.md` §4.
 | CEO | Human | Sponsor; budgets; `needs:ceo` decisions |
 | Orchestrator | Agent | Plans waves, claims cards, dispatches lanes |
 | Spec agent | Agent | Request → proposed cards |
-| Builder · Tester · Reviewer | Agent | The super-board lanes: build, QA, review and merge gate |
+| Builder · Tester · Reviewer | Agent | The factory-board lanes: build, QA, review and merge gate |
 | Launch agent · Summary agent · Marketing agent | Agent | Launch drafts, Friday summary, content and SEO drafts |
 
 Agents never publish, approve in a human's place, or act outside tasks, comments, PRs and approvals.

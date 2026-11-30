@@ -1,4 +1,4 @@
-"""Offline Sentry / PostHog for the super-collect evals.
+"""Offline Sentry / PostHog for the factory-collect evals.
 
 seed.sh puts this folder on PYTHONPATH and SC_FIXTURES=<a copy of tests/fixtures/collect>
 in the eval HOME's shell rc files, so every python3 the agent runs (collect_sentry.py,

@@ -1,4 +1,4 @@
-# super-board guard hooks
+# factory-board guard hooks
 
 Claude Code hook scripts. Python 3 standard library only (no jq, no node). Each reads the
 hook JSON on stdin, prints a decision only when it blocks, and exits 0 on its own errors
@@ -82,15 +82,15 @@ project and merges the block below (kept in `settings-snippet.json`) into
 ## Opt-in: block pushes to the base branch
 
 `guard-protected-push.py` — PreToolUse `Bash`: denies a `git push` that would update or delete
-`main`, `master`, any `base_branch` in `.claude/super-board/configs/*.json`, or a name in
-`SB_PROTECTED_BRANCHES` (comma-separated). That covers force pushes (`-f`, `--force`,
+`main`, `master`, any `base_branch` in `.claude/factory-board/configs/*.json`, or a name in
+`FACTORY_PROTECTED_BRANCHES` (comma-separated). That covers force pushes (`-f`, `--force`,
 `--force-with-lease`, `+ref`), explicit refspecs (`feat:main`, `HEAD:refs/heads/main`), `--delete`,
 `--all` / `--mirror`, and a bare `git push` while the base is checked out. Force pushes to feature
-branches stay allowed: the rebase pass needs them. `SB_ALLOW_PROTECTED_PUSH=1` turns it off for a
+branches stay allowed: the rebase pass needs them. `FACTORY_ALLOW_PROTECTED_PUSH=1` turns it off for a
 session.
 
 It is installed but not wired by default: a brand-new repo often pushes its first commits straight
-to `main`. `super-board onboard` asks once ("Block direct/force pushes to main? Recommended for
+to `main`. `factory-board onboard` asks once ("Block direct/force pushes to main? Recommended for
 existing apps; skip for brand-new repos"), and `./install.sh --protect-main` wires it. After a
 `--no-hooks` install, onboard does not wire a script that is not there; it names
 `./install.sh --no-hooks --protect-main <dir>`, which installs this one guard alone. Either way the
@@ -122,7 +122,7 @@ Wired in this pack's `.claude/settings.json`. For EricOS, add to its `.claude/se
 
 ```
 "Stop": [ { "hooks": [ { "type": "command", "timeout": 30,
-  "command": "python3 \"$CLAUDE_PROJECT_DIR\"/_skills/vendor/super-board/hooks/dev/gate-skill-evals.py" } ] } ]
+  "command": "python3 \"$CLAUDE_PROJECT_DIR\"/_skills/vendor/factory-board/hooks/dev/gate-skill-evals.py" } ] } ]
 ```
 
 Adapted from `gate-skill-evals.sh` in Eric Tech's ai-builder-starter-kit.

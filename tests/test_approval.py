@@ -226,7 +226,7 @@ else:
 print(json.dumps(out))
 ''')
             stub.chmod(0o755)
-            env = dict(os.environ, PATH=str(work) + os.pathsep + os.environ["PATH"], APPROVAL_FIXTURE=str(fixture_path), SB_GITHUB_RETRY_DELAY="0", SB_GITHUB_HALT_FILE=str(work / "halt.json"))
+            env = dict(os.environ, PATH=str(work) + os.pathsep + os.environ["PATH"], APPROVAL_FIXTURE=str(fixture_path), FACTORY_GITHUB_RETRY_DELAY="0", FACTORY_GITHUB_HALT_FILE=str(work / "halt.json"))
             def deps():
                 fixture_path.write_text(json.dumps(fixture))
                 run = subprocess.run([str(ROOT / "scripts/factory-deps.sh"), "--repo", "x/y"], env=env,

@@ -91,7 +91,7 @@ def prepare(config, receipt_path, cwd):
     require(git_ok(root, 'rev-parse', '--is-inside-work-tree'), 'repository-unavailable')
     require(receipt_path is not None, 'receipt-unavailable-or-oversized')
     receipt_path = path_from(str(receipt_path), cwd).resolve()
-    runs = path_from((config.get('paths') or {}).get('runs_dir') or 'docs/super-board/runs', root).resolve()
+    runs = path_from((config.get('paths') or {}).get('runs_dir') or 'docs/factory-board/runs', root).resolve()
     require(inside(runs, root), 'evidence-outside-run')
     require(inside(receipt_path, runs), 'evidence-outside-run')
     receipt = bounded_json(receipt_path)
@@ -104,11 +104,11 @@ def prepare(config, receipt_path, cwd):
     require(receipt.get('source') == 'final-reconciliation' and receipt.get('outcome') == 'completed',
             'not-completed')
     require(receipt.get('active_workers') == [] and receipt.get('pending') == [], 'unfinished-work')
-    inflight = root / '.claude/super-board/inflight'
+    inflight = root / '.claude/factory-board/inflight'
     require(not inflight.exists() or not any(re.fullmatch(r'\d+', p.name) for p in inflight.iterdir()),
             'unfinished-work')
     require(not (inflight / 'workflow-wave.lock').exists() and
-            not (root / '.claude/super-board/codex-wave.pid').exists(), 'unfinished-work')
+            not (root / '.claude/factory-board/codex-wave.pid').exists(), 'unfinished-work')
     selected = receipt.get('selected_issues')
     cards = receipt.get('cards')
     require(isinstance(selected, list) and 0 < len(selected) <= 100 and

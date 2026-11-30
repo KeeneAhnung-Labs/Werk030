@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# factory-collect-file.sh — file one collected item onto the super-board project,
+# factory-collect-file.sh — file one collected item onto the factory-board project,
 # into the holding column only. Dry-run unless --yes.
 #
 # This is a router, not a third filer. Bugs, features and recurring-problem fixes go
-# through super-qa-file-bug.sh; refactors through super-review-file-refactor.sh.
+# through factory-qa-file-bug.sh; refactors through factory-review-file-refactor.sh.
 # What it adds on top of them:
 #   1. a repo-wide fingerprint dedupe (theirs only see their own source label),
 #   2. holding-column resolution BEFORE dispatch — both filers fall back toward
-#      Ready when the requested column is missing, and super-collect must never
+#      Ready when the requested column is missing, and factory-collect must never
 #      put a card in Ready. No holding column → refuse (exit 65).
 #   3. `--adopt N` for a user-filed issue that is not on the board yet: place the
 #      existing issue instead of filing a copy of it.
@@ -85,15 +85,15 @@ REMOTE=$(jq -r '.repo.remote // empty' "$CONFIG")
 REPO_FLAG=()
 [ -z "$REMOTE" ] || REPO_FLAG=(-R "$(echo "$REMOTE" | sed -E 's#(git@github\.com:|https://github\.com/)##; s#\.git$##')")
 
-BIN="${SUPER_BOARD_BIN:-}"
+BIN="${FACTORY_BIN:-}"
 if [ -z "$BIN" ]; then
   # Installed: .claude/skills/factory-collect/scripts → .claude/bin. Pack: skills/… → scripts/.
   ROOT3=$(cd "$(dirname "$0")/../../.." 2>/dev/null && pwd)
   for d in ".claude/bin" "$ROOT3/bin" "$ROOT3/scripts"; do
-    [ -x "$d/super-qa-file-bug.sh" ] && { BIN="$d"; break; }
+    [ -x "$d/factory-qa-file-bug.sh" ] && { BIN="$d"; break; }
   done
 fi
-[ -n "$BIN" ] || die "cannot find super-qa-file-bug.sh — set SUPER_BOARD_BIN or run install.sh" 70
+[ -n "$BIN" ] || die "cannot find factory-qa-file-bug.sh — set FACTORY_BIN or run install.sh" 70
 
 # Router-owned duplicate/adopt writes share the same halt as the child filers.
 GITHUB_READ="$BIN/factory-github-read.py"
@@ -105,7 +105,7 @@ fi
 case "$REPO_NAME" in */*) ;; *) die "cannot resolve owner/name for collector" 70;; esac
 STATE="$BIN/factory-collect-state.py"
 LOCK_KEY=$(printf '%s' "$REPO_NAME" | python3 -c 'import hashlib,sys; print(hashlib.sha256(sys.stdin.read().lower().encode()).hexdigest())')
-if [ "${SB_COLLECT_LOCK_HELD:-}" != "$LOCK_KEY" ]; then
+if [ "${FACTORY_COLLECT_LOCK_HELD:-}" != "$LOCK_KEY" ]; then
   exec python3 "$STATE" --repo "$REPO_NAME" --lock -- "$0" "${ORIGINAL_ARGS[@]}"
 fi
 state() { python3 "$STATE" --repo "$REPO_NAME" --action "$1" --fingerprint "${FP:-adopt|$ADOPT}" --digest "${DIGEST:-}" --issue "${2:-}"; }
@@ -115,7 +115,7 @@ if [ -n "$BODY_FILE" ]; then
 fi
 
 # --- body sections ----------------------------------------------------------
-# The ticket format is writing-standard.md § 3. super-qa-file-bug.sh enforces the
+# The ticket format is writing-standard.md § 3. factory-qa-file-bug.sh enforces the
 # full bug shape (lettered steps, the 12-row Evidence table). Features and
 # recurring-problem fixes are not repro-shaped, so they get their own minimum here
 # and the QA filer's repro check is bypassed for them. Refactors: the review filer.
@@ -133,7 +133,7 @@ need_checklist() {
 }
 if [ -z "$ADOPT" ]; then
   case "$TYPE" in
-    bug) "$BIN/super-qa-file-bug.sh" --title "$TITLE" --body-file "$BODY_FILE" --check-body || exit $? ;;
+    bug) "$BIN/factory-qa-file-bug.sh" --title "$TITLE" --body-file "$BODY_FILE" --check-body || exit $? ;;
     feature)  need_sections "Problem" "Context" "Fix" "Acceptance Criteria" "Risk"; need_checklist ;;
     fix)      need_sections "Problem" "Context" "Evidence" "Fix" "Acceptance Criteria" "Risk"; need_checklist ;;
     refactor) need_sections "Problem" "Context" "Fix" ;;
@@ -213,7 +213,7 @@ if [ -n "$OPEN_HIT" ]; then
   SEEN=$(state seen "$OPEN_HIT") || exit $?
   if [ "$SEEN" = unchanged ]; then echo "$OPEN_HIT"; exit 0; fi
   state begin "$OPEN_HIT" || exit $?
-  gh issue comment "$OPEN_HIT" ${REPO_FLAG[@]+"${REPO_FLAG[@]}"} --body "Seen again by super-collect (${SOURCE}).
+  gh issue comment "$OPEN_HIT" ${REPO_FLAG[@]+"${REPO_FLAG[@]}"} --body "Seen again by factory-collect (${SOURCE}).
 
 $(cat "$BODY_FILE")" >/dev/null 2>&1 || { python3 "$GITHUB_READ" --halt "Collector comment outcome unknown for #${OPEN_HIT}; reconcile before retrying"; echo "$OPEN_HIT"; exit 79; }
   state success "$OPEN_HIT" || exit $?
@@ -223,7 +223,7 @@ fi
 if [ "$YES" -ne 1 ]; then
   # A bug's full shape is the QA filer's check; run it now so the plan never says
   # would-file for a body --yes would refuse with 66.
-  if [ "$TYPE" = bug ]; then "$BIN/super-qa-file-bug.sh" --title "$TITLE" --body-file "$BODY_FILE" --check-body || exit $?; fi
+  if [ "$TYPE" = bug ]; then "$BIN/factory-qa-file-bug.sh" --title "$TITLE" --body-file "$BODY_FILE" --check-body || exit $?; fi
   if [ -n "$CLOSED_HIT" ]; then echo "recurrence|#${CLOSED_HIT}|${TYPE}|${TITLE}|${HOLD}"
   else echo "would-file|${TYPE}|${TITLE}|${HOLD}"; fi
   exit 0
@@ -239,20 +239,20 @@ trap 'rm -f "$BODY_TMP"' EXIT
   if [ -n "$CLOSED_HIT" ]; then
     echo; echo "> Recurrence: this fingerprint was last filed as #${CLOSED_HIT}, which is closed."
   fi
-  echo; echo "<!-- super-collect-fingerprint: ${FP} -->"
-  echo "<!-- super-collect-source: ${SOURCE} -->"
+  echo; echo "<!-- factory-collect-fingerprint: ${FP} -->"
+  echo "<!-- factory-collect-source: ${SOURCE} -->"
 } > "$BODY_TMP"
 
 ERR=$(mktemp)
 case "$TYPE" in
   refactor)
-    OUT=$("$BIN/super-review-file-refactor.sh" --config "$CONFIG" --title "$TITLE" \
+    OUT=$("$BIN/factory-review-file-refactor.sh" --config "$CONFIG" --title "$TITLE" \
       --body-file "$BODY_TMP" --fingerprint "$FP" --column "$HOLD" ${AREA:+--area "$AREA"} 2>"$ERR"); RC=$? ;;
   *)
     case "$TYPE" in bug) KIND=bug; WEAK=0 ;; feature) KIND=feature; WEAK=1 ;; fix) KIND=tech-debt; WEAK=1 ;; esac
-    OUT=$(SUPER_QA_PROJECT_OWNER="$OWNER" SUPER_QA_PROJECT_TITLE="$PTITLE" \
-      SUPER_QA_TARGET_OPTION_NAME="$HOLD" SUPER_QA_ALLOW_WEAK_BODY="$WEAK" SUPER_QA_REPO="$REPO_NAME" \
-      "$BIN/super-qa-file-bug.sh" --title "$TITLE" --body-file "$BODY_TMP" --kind "$KIND" \
+    OUT=$(FACTORY_QA_PROJECT_OWNER="$OWNER" FACTORY_QA_PROJECT_TITLE="$PTITLE" \
+      FACTORY_QA_TARGET_OPTION_NAME="$HOLD" FACTORY_QA_ALLOW_WEAK_BODY="$WEAK" FACTORY_QA_REPO="$REPO_NAME" \
+      "$BIN/factory-qa-file-bug.sh" --title "$TITLE" --body-file "$BODY_TMP" --kind "$KIND" \
       --priority "$PRIORITY" --fingerprint "$FP" ${AREA:+--area "$AREA"} 2>"$ERR"); RC=$? ;;
 esac
 cat "$ERR" >&2; rm -f "$ERR"

@@ -75,7 +75,7 @@ class App(http.server.BaseHTTPRequestHandler):
 http.server.HTTPServer(('127.0.0.1',int(sys.argv[1])),App).serve_forever()
 """
             adapter = """import os,json,urllib.request
-v=json.load(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(os.environ['SB_RUNTIME_URL']))
+v=json.load(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(os.environ['FACTORY_RUNTIME_URL']))
 print(json.dumps({'correct':True,'duration_ms':v['duration'],'memory_bytes':2048,'environment':{'browser':'fixture-v1'}}))
 """
             shutil.copyfile(pathlib.Path(__file__).parent/'fixtures/runtime_http_server.py',
@@ -100,7 +100,7 @@ print(json.dumps({'correct':True,'duration_ms':v['duration'],'memory_bytes':2048
                 contents = log_path.read_text()
                 self.server_logs += contents
                 self.diagnostics += '\n' + log_path.name + ':\n' + contents
-            artifact_root = os.environ.get('SB_RUNTIME_TEST_ARTIFACTS')
+            artifact_root = os.environ.get('FACTORY_RUNTIME_TEST_ARTIFACTS')
             if artifact_root:
                 shutil.copytree(root/'evidence', pathlib.Path(artifact_root)/root.name)
             self.assertTrue((root/'evidence/report.json').exists(), self.diagnostics)
@@ -186,7 +186,7 @@ http.server.HTTPServer(('127.0.0.1',int(sys.argv[1])),App).serve_forever()
 
     def test_correctness_failure_cannot_claim_faster(self):
         adapter="""import os,json,urllib.request
-v=json.load(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(os.environ['SB_RUNTIME_URL']))
+v=json.load(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(os.environ['FACTORY_RUNTIME_URL']))
 print(json.dumps({'correct':v['name']=='baseline','duration_ms':v['duration'],'environment':{'browser':'fixture-v1'}}))
 """
         report,status=self.run_fixture(adapter)
@@ -196,7 +196,7 @@ print(json.dumps({'correct':v['name']=='baseline','duration_ms':v['duration'],'e
 
     def test_mismatched_browser_invalidates_comparison(self):
         adapter="""import os,json,urllib.request
-v=json.load(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(os.environ['SB_RUNTIME_URL']))
+v=json.load(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(os.environ['FACTORY_RUNTIME_URL']))
 print(json.dumps({'correct':True,'duration_ms':v['duration'],'environment':{'browser':v['name']}}))
 """
         report,status=self.run_fixture(adapter)
@@ -370,7 +370,7 @@ class BrowserAdapterTests(unittest.TestCase):
     def test_unavailable_playwright_is_structured_failure(self):
         helper=PATH.with_name('runtime_browser.mjs')
         with tempfile.TemporaryDirectory() as tmp:
-            env=dict(os.environ, SB_RUNTIME_PROJECT=tmp)
+            env=dict(os.environ, FACTORY_RUNTIME_PROJECT=tmp)
             result=subprocess.run(['node',str(helper),'missing-scenario.mjs'],env=env,capture_output=True,text=True)
             self.assertEqual(result.returncode,2)
             report=json.loads(result.stdout)

@@ -1,4 +1,4 @@
-You are running UNATTENDED inside **Super Build**, dispatched to work on a single GitHub Project `Ready` issue. The user is not available for clarifying answers during the worker run.
+You are running UNATTENDED inside **Factory Build**, dispatched to work on a single GitHub Project `Ready` issue. The user is not available for clarifying answers during the worker run.
 
 ## Decision policy (mandatory)
 
@@ -99,7 +99,7 @@ If you cannot satisfy any gate (test fails, lint won't pass, typecheck error you
 - Make a partial-progress commit if work is salvageable: `🚧 [wip] loop: #<N> partial — <reason for stop>`.
 - Exit non-zero.
 
-The orchestrator will halt or route according to the Super Build skill, remove/adjust the `loop:in-progress` label, post a failure comment with the log tail on the issue, and notify the user. Your worktree stays intact for human inspection when needed.
+The orchestrator will halt or route according to the Factory Build skill, remove/adjust the `loop:in-progress` label, post a failure comment with the log tail on the issue, and notify the user. Your worktree stays intact for human inspection when needed.
 
 ## Working environment
 

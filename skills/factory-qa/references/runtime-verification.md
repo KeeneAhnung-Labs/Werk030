@@ -47,7 +47,7 @@ Never silently snapshot a dirty checkout or mutate the original checkout.
   "environment_id": "local-chromium-same-build-mode",
   "scenario_files": ["search.mjs", "seed.json"],
   "scenario_command": ["node", "../../.claude/skills/factory-qa/scripts/runtime_browser.mjs", "search.mjs"],
-  "environment": {"SB_RUNTIME_PROJECT": "../.."},
+  "environment": {"FACTORY_RUNTIME_PROJECT": "../.."},
   "repetitions": 5,
   "warmups": 1,
   "relative_tolerance": 0.1,
@@ -79,7 +79,7 @@ the report also records git HEAD and dirty status where available. Require a cle
 worktree at the declared commit for real PR evidence. The runner fingerprints declared files; it cannot establish that
 an arbitrary adapter actually used all inputs or that a supplied revision is true.
 The two app commands may differ only as needed to bind separate local ports.
-Environment overrides are shared, never side-specific. `SB_RUNTIME_PROJECT` must
+Environment overrides are shared, never side-specific. `FACTORY_RUNTIME_PROJECT` must
 resolve to the app with existing Playwright, package manifest and browser binary.
 No fallback install is attempted. Node's project resolution accepts a relative
 path from the config directory. Store no secrets in argv or evidence.
@@ -93,7 +93,7 @@ a custom adapter must report its actual environment and follow equivalent isolat
 Any command adapter can replace the browser helper. It prints a single JSON object
 with `correct` (boolean), `duration_ms` (finite nonnegative), `environment` (stable
 object identifying its runtime), optional `memory_bytes` and diagnostic details.
-`SB_RUNTIME_URL` and `SB_RUNTIME_ARTIFACT_DIR` identify the local target/evidence.
+`FACTORY_RUNTIME_URL` and `FACTORY_RUNTIME_ARTIFACT_DIR` identify the local target/evidence.
 Commands run without a shell. Failures/timeouts are counted, never discarded into
 a claim of success. Started server process groups are terminated on completion.
 App URLs use HTTP, `localhost` or `127.0.0.1`, an explicit port, and no credentials.
@@ -111,7 +111,7 @@ an inconclusive report. Custom adapters must not daemonize into detached session
 
 ```bash
 python3 .claude/skills/factory-qa/scripts/runtime_compare.py \
-  --config docs/runtime/search.json --output docs/super-board/runs/issue-N-qa-v1/runtime
+  --config docs/runtime/search.json --output docs/factory-board/runs/issue-N-qa-v1/runtime
 ```
 
 The output directory must be new; old evidence is never overwritten. Attach

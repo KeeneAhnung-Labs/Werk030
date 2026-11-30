@@ -1,4 +1,4 @@
-## Super Board
+## Factory board
 
 Board: Backlog · Ready · Building · QA · Review · Blocked · Done. Labels route: `qa` skips Building · `bug`, `feature`, none → built first.
 
@@ -18,7 +18,7 @@ Board: Backlog · Ready · Building · QA · Review · Blocked · Done. Labels r
 
 | Rule | Value |
 |---|---|
-| Config | `.claude/super-board/configs/<slug>.json` |
+| Config | `.claude/factory-board/configs/<slug>.json` |
 | Isolation | 1 card · 1 worktree · 1 branch |
 | Merge | auto for normal changes · money, auth, destructive schema (DROP/TRUNCATE/RENAME) → human · PR > 400 changed lines → human |
 | Migrations | additive → robot migrates allowed DBs only · live DB ALWAYS → 🙋 needs you |

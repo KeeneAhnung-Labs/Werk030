@@ -20,7 +20,7 @@ the work, for every product: business requests → specs → tested PRs → laun
 
 ## The decision in one paragraph
 
-Keep super-board's engineering lanes and port their glue to one Rust binary (`factory`). Install
+Keep factory-board's engineering lanes and port their glue to one Rust binary (`factory`). Install
 Paperclip's Claude Code adapter from npm instead of copying it. Rewrite Paperclip's core ideas
 (orgs, wake queue, budgets, routines, approvals) small, inside a Nuxt 4 console with SoulTech's own
 UI in es-419: a Nitro BFF plus a workers process, no Fastify. Run Business and Marketing work on
@@ -30,7 +30,7 @@ crewAI crews. A one-week Paperclip pilot (Gate G1, 16 Dec) can flip this to adop
 
 | Phase | What | Status |
 |---|---|---|
-| 0 | factory Rust binary, super-board shims, guard hooks | ✅ Done |
+| 0 | factory Rust binary, factory-board shims, guard hooks | ✅ Done |
 | 1 | Skills (spec, launch, rules, copy-review), adapter spike, issue templates | ✅ Done (1.3–1.5 pending CTO) |
 | 2 W1–W4 | Console skeleton, auth, orgs, GitHub App, webhooks, queue, runs, approvals, inbox | ✅ Done |
 | 2 W5 | Budgets, routines, pause/stop controls | ✅ Done |

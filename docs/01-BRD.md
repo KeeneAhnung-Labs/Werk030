@@ -42,7 +42,7 @@ team of three (a commercial lead and two marketing people) and a CEO. It wants t
 Today:
 
 1. **Engineering work is agent-assisted but hand-driven.** About 11 Claude Code sessions run at once
-   (300–800 MB each, measured 25 Nov 2026), and nobody can see which one is doing what. super-board
+   (300–800 MB each, measured 25 Nov 2026), and nobody can see which one is doing what. factory-board
    drains a GitHub board into reviewed PRs, but only for one repo, and only developers can see or
    steer it.
 2. **Business and Marketing are outside the loop.** Their requests arrive through WhatsApp and
@@ -89,7 +89,7 @@ several agents (e.g. two builders), and each agent has its own identity (FBR-45)
 
 | Agent role | Runtime | Does | Reads | Writes | Hands off to | Accountable human |
 |---|---|---|---|---|---|---|
-| Orchestrator | Claude Code (super-board `run`) + workers | Plans waves, claims cards, dispatches lanes, reports one line per wave | Board, in-flight claims, quotas | Claims, card moves | Builder, Tester, Reviewer | CTO |
+| Orchestrator | Claude Code (factory-board `run`) + workers | Plans waves, claims cards, dispatches lanes, reports one line per wave | Board, in-flight claims, quotas | Claims, card moves | Builder, Tester, Reviewer | CTO |
 | Spec agent | crewAI (Claude Code lane until Phase 3) | Turns a request into proposed cards with ACs and `BR/NFR/UC` IDs | Request, product docs, open cards | Proposed issues in Backlog | Approver (human) | Commercial lead |
 | Builder | Claude Code | Worktree, smallest safe change, tests, draft PR | Card, repo, rules skill | Branch, PR, PR notes | Tester | CTO |
 | Tester | Claude Code | Test plan, evidence, screenshots, security and copy review | PR, ACs | QA report, test files | Reviewer, or back to Builder | CTO |
@@ -165,7 +165,7 @@ Spanish, mobile-friendly console for the people in §4.
 |---|---|---|---|
 | FBR-10 | **Business request** form in es-419: problem, expected result, related `BR-xx` if known, approver, urgency. It is available in the console and as a GitHub issue template. | MVP | Problem 2; kickoff "everything starts as an issue" |
 | FBR-11 | **Marketing request** form in es-419: type (landing page, SEO, campaign, content), goal, audience, deadline. | MVP | Problem 2 |
-| FBR-12 | A **spec agent** turns a request into proposed dev cards: Problem, Context, Fix, Acceptance Criteria, Risk, each citing the `BR/NFR/UC` IDs it touches. Cards are linked to the request as sub-issues and land in Backlog. | MVP | super-board ticket format |
+| FBR-12 | A **spec agent** turns a request into proposed dev cards: Problem, Context, Fix, Acceptance Criteria, Risk, each citing the `BR/NFR/UC` IDs it touches. Cards are linked to the request as sub-issues and land in Backlog. | MVP | factory-board ticket format |
 | FBR-13 | The approver **approves, edits or rejects each proposed card** in the console. Approved cards move to Ready. A rejection needs a one-line reason, written back to the request. | MVP | Kickoff "tickets are left ready", now shared with the commercial lead |
 | FBR-14 | When a request looks like one already open, the factory says so and links it, instead of filing it twice. | F2 | "What stops a source filing the same ticket twice?" |
 | FBR-15 | A request that can't be specified without a business decision is marked **[pending decision]** and routed to the decision owner (e.g. `needs:ceo`), not guessed. | MVP | Pending-decision rule in `docs/00-README.md` |
@@ -174,13 +174,13 @@ Spanish, mobile-friendly console for the people in §4.
 
 | ID | Requirement | Prio | Source |
 |---|---|---|---|
-| FBR-20 | Ready dev cards go through **Build → QA → Review → merge** by agents, with evidence on the PR: verify commands and results, test plan, screenshots for UI. | MVP | super-board (exists) |
+| FBR-20 | Ready dev cards go through **Build → QA → Review → merge** by agents, with evidence on the PR: verify commands and results, test plan, screenshots for UI. | MVP | factory-board (exists) |
 | FBR-21 | **Merge policy**: PRs touching money, auth or schema, PRs over the size limit, and business cards marked for acceptance wait for a human. Others merge automatically only where the org's policy allows. | MVP | `merge_policy` in marketplace-web |
 | FBR-22 | **Business acceptance**: for a business card, the approver sees the AC checklist with QA proof, the screenshots and a preview link, in es-419, and accepts or sends it back with a reason. | MVP | Problem 2; G3 |
 | FBR-23 | The **SoulTech rules** (`04-SOULTECH-CONTEXT.md` → Non-negotiable rules) are checked on every PR of the repos they apply to. A violation fails QA. | MVP | CTO's rules, 11 Nov 2026 |
 | FBR-24 | Card status in the console mirrors GitHub, so nobody enters anything twice. GitHub stays the source of truth for dev cards and PRs. | MVP | FRN-01 |
 | FBR-25 | A card that bounces between lanes more than a set number of times stops and goes to a human with its history. | MVP | "Cap every loop before a human" |
-| FBR-26 | An engineer or the owner can **pause, reassign or stop** a card at any point, and the agent's work in progress is kept. | MVP | super-board stop/halt |
+| FBR-26 | An engineer or the owner can **pause, reassign or stop** a card at any point, and the agent's work in progress is kept. | MVP | factory-board stop/halt |
 
 ### D · Launch and marketing
 
@@ -203,7 +203,7 @@ Spanish, mobile-friendly console for the people in §4.
 | FBR-45 | **Agents are org members** with their own identity: name, agent role (§4.2), accountable human role, runtime, model, skills, permissions and budget. Every action is attributed to that agent and its run, never to a person's account. | MVP | §4; "agents are part of the process" (CTO, 25 Nov) |
 | FBR-46 | Agents and people use the **same work system**. A task can be assigned to a person or an agent and reassigned between them. Agents comment, mention people and raise "needs you" items to the right human role, like a person would. | MVP | §4 |
 | FBR-47 | **Agent lifecycle**: hire from a role template, change (skills, model, budget, permissions), pause and retire. Each change is approved by the owner, recorded with the previous value, and can be undone in one action. | MVP (hire, pause, retire) · F2 (undo) | §4.3 RACI |
-| FBR-48 | **Typed handoffs** between agents and to people: what was done, the evidence, what is left and who acts next. They are written on the task, so there are no hidden side channels. | MVP | super-board `[role] [label]` comments |
+| FBR-48 | **Typed handoffs** between agents and to people: what was done, the evidence, what is left and who acts next. They are written on the task, so there are no hidden side channels. | MVP | factory-board `[role] [label]` comments |
 | FBR-49 | **Agent performance review** per agent and agent role: approval or acceptance rate, bounce rate, cost per task, eval pass rate. The accountable human reviews it monthly. Agents below target are retrained (skill or model change) or paused. | F2 | Goal G8 |
 
 ### F · Governance, cost and record

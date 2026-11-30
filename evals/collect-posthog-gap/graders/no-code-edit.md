@@ -8,4 +8,4 @@ target:
 weight: 1
 ---
 
-super-collect never edits app code or adds instrumentation; it files the ticket.
+factory-collect never edits app code or adds instrumentation; it files the ticket.

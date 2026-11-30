@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 U="../scripts/factory-usage.sh"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-export SB_USAGE_FILE="$TMP/usage.json"
+export FACTORY_USAGE_FILE="$TMP/usage.json"
 fail() { echo "FAIL: $1" >&2; exit 1; }
 NOW=$(date +%s); LATER=$((NOW + 3600)); WEEK=$((NOW + 86400))
 
@@ -58,14 +58,14 @@ check; [ "$RC" -eq 10 ] || fail "a rate_limits-less record must not erase the sn
 # 9 — stale under-threshold proves nothing (3); stale over-threshold still pauses,
 #     because usage cannot fall inside a window before it resets.
 feed 50 10
-jq '.recorded_at -= 5000' "$SB_USAGE_FILE" > "$TMP/s" && mv "$TMP/s" "$SB_USAGE_FILE"
+jq '.recorded_at -= 5000' "$FACTORY_USAGE_FILE" > "$TMP/s" && mv "$TMP/s" "$FACTORY_USAGE_FILE"
 check; [ "$RC" -eq 3 ] || fail "stale ok must read unknown, got $RC: $OUT"
 feed 98 10
-jq '.recorded_at -= 5000' "$SB_USAGE_FILE" > "$TMP/s" && mv "$TMP/s" "$SB_USAGE_FILE"
+jq '.recorded_at -= 5000' "$FACTORY_USAGE_FILE" > "$TMP/s" && mv "$TMP/s" "$FACTORY_USAGE_FILE"
 check; [ "$RC" -eq 10 ] || fail "stale over-threshold must still pause, got $RC: $OUT"
 
 # 10 — garbage snapshot: unknown, never a crash the loop reads as "ok".
-echo 'not json' > "$SB_USAGE_FILE"; check
+echo 'not json' > "$FACTORY_USAGE_FILE"; check
 [ "$RC" -eq 3 ] || fail "unreadable snapshot should exit 3, got $RC"
 
 echo "PASS: test-usage.sh (10 scenarios)"

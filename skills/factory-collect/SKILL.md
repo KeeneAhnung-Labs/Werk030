@@ -9,7 +9,7 @@ One job: find problems and turn them into tickets. The flow:
 
 1. Collect candidates from the sources.
 2. One fresh verifier checks each candidate.
-3. Write ONE findings doc that groups what survived: `docs/super-board/findings/collect-<YYYY-MM-DD>.md`.
+3. Write ONE findings doc that groups what survived: `docs/factory-board/findings/collect-<YYYY-MM-DD>.md`.
 4. `/to-spec` turns the findings doc into a spec.
 5. `/to-tickets` turns the spec into tickets.
 6. Build fork: **1–5 tickets → `/implement-spec`** (one session, no QA lane). **6+ tickets →
@@ -19,7 +19,7 @@ No `/to-spec` or `/to-tickets` in this project → file each finding straight in
 (today's path, "Filing" below) and print why. factory-collect never edits app code and never
 moves a card to `Ready`. Per project only: it reads the active project's factory-board config and
 files onto that project's board. The whole rule in plain words:
-[routing](../../docs/super-board/routing.md).
+[routing](../../docs/factory-board/routing.md).
 
 ## Invocation
 
@@ -42,12 +42,12 @@ No job, cadence or scheduler is created by this skill.
 
 ## Setup
 
-1. Resolve the config: `.claude/super-board/active` → `.claude/super-board/configs/<slug>.json`
+1. Resolve the config: `.claude/factory-board/active` → `.claude/factory-board/configs/<slug>.json`
    (shape: `../factory-board/references/config-schema.json`). No config, or no `collect` block for a
    requested source → stop and point at `/factory-board onboard` (its collect step sets sources up).
 2. Secrets come only from `.env` (nearest walking up): `SENTRY_AUTH_TOKEN`,
    `POSTHOG_PERSONAL_API_KEY`. Never print, echo or paste them.
-3. Source `.claude/bin/factory-gh-guard.sh`; `sb_gh_guard_check 200` before each gh burst.
+3. Source `.claude/bin/factory-gh-guard.sh`; `factory_gh_guard_check 200` before each gh burst.
 4. Snapshot the board through `.claude/bin/factory-github-read.py --kind items -- project item-list <number> --owner <owner> --format json --limit 500`. A count mismatch or read failure halts; never treat a partial board as complete.
    It is the dedupe set for verification and the "not on the board" set for `github`.
 
@@ -63,7 +63,7 @@ Scripts live in `.claude/skills/factory-collect/scripts/` (`S=` below). Every fe
 | `sentry` | `python3 $S/collect_sentry.py list --since <w>` — Sentry REST, Bearer token (scopes `event:read project:read`): org issues list, then `event <id>` / `tags <id>` for evidence | one unresolved issue → `bug`, fp `err|sentry|<id>` |
 | `posthog` | `python3 $S/collect_posthog.py list --since <w>` — HogQL `POST {host}/api/projects/{id}/query/` | one signal group → see table below |
 | `github` | Read open candidates with `gh issue list --state open --json number,title,body,labels,url --limit 300` (a full 300 is capped coverage, not a complete repo inventory), minus issues on the board and `source:*` labels | real work → **adopt** (`--adopt <n>`), never copied |
-| `prs` | `python3 $S/collect_prs.py list --since <w>` — one GraphQL search `is:pr is:merged merged:>=DATE`, paginated, with comments, reviews and review threads (human and bot), factory-review reports flagged (`<!-- super-review:report -->`) | one recurring root cause → `fix` / `refactor` / `feature`, fp `prs|<boundary>|<cause>` |
+| `prs` | `python3 $S/collect_prs.py list --since <w>` — one GraphQL search `is:pr is:merged merged:>=DATE`, paginated, with comments, reviews and review threads (human and bot), factory-review reports flagged (`<!-- factory-review:report -->`) | one recurring root cause → `fix` / `refactor` / `feature`, fp `prs|<boundary>|<cause>` |
 | `architecture` | read-only finder sub-agent (below) | one finding → `refactor`, fp `arch|<module>|<problem>` |
 | custom (`collect.custom[]`) | `python3 $S/collect_custom.py list --since <w>` — http and cli sources run in the script; an `mcp` source comes back `status: agent`: call that server's read/list tool yourself (read-only), then pipe its JSON into `collect_custom.py normalize --name <n>` | one candidate → `bug` (errors, incidents) or `feature` (requests), `--source custom`, fp `custom|<name>|<key>` (the script emits it) |
 
@@ -172,7 +172,7 @@ missing) or `--direct` → skip to **Filing** below and print the `reason` line 
    findings with the same cause share one group.
 2. `python3 $S/collect_handoff.py doc --findings <verified.json> --since <w>` prints the doc
    (dry run). On confirm, add `--yes`: it writes
-   `docs/super-board/findings/collect-<YYYY-MM-DD>.md` (never overwrites; `-2`, `-3`, …) and
+   `docs/factory-board/findings/collect-<YYYY-MM-DD>.md` (never overwrites; `-2`, `-3`, …) and
    prints the path. Only `file` and `needs-triage` findings go in; drops and duplicates are
    listed under "Not in this doc". A `duplicate` still gets its "Seen again" comment through
    the filer (`--yes`, same fingerprint), and a `github` candidate is still adopted with
@@ -203,8 +203,8 @@ $S/factory-collect-file.sh --config <cfg> --type bug|feature|refactor|fix \
 $S/factory-collect-file.sh --config <cfg> --adopt <n> --type <t> [--yes]
 ```
 
-- `bug`, `feature`, `fix` → `super-qa-file-bug.sh` (`fix` files as `tech-debt`); `refactor` →
-  `super-review-file-refactor.sh`. `--title` is the bare problem: the filers add the
+- `bug`, `feature`, `fix` → `factory-qa-file-bug.sh` (`fix` files as `tech-debt`); `refactor` →
+  `factory-review-file-refactor.sh`. `--title` is the bare problem: the filers add the
   `<emoji> [<kind>] <scope>:` prefix, so never pass one (`🐛 [bug] …` would appear twice). Every body uses the ticket format in
   `.claude/skills/factory-board/references/writing-standard.md` § 3: Problem · Context (lettered
   steps under Where) · Fix · Acceptance Criteria (checklist) · Risk; bugs add the folded 12-row
@@ -229,13 +229,13 @@ with `--yes`.
 ```
 ## factory-collect: <planned n | filed n | dry-run n> · since 2026-09-18 (14d)
 Coverage   sentry: read 42 | posthog: read 9 (silent: rageclick) | github: read 7 | prs: 23 PRs, 6 reports | architecture: 4 | linear: read 12
-Findings   docs/super-board/findings/collect-2026-10-02.md  (7 findings, 3 groups)
+Findings   docs/factory-board/findings/collect-2026-10-02.md  (7 findings, 3 groups)
 Spec       #430  ← /to-spec
 Tickets    #431–#438 (8)  ← /to-tickets
 Build      6+ tickets → factory-board: #431–#438 adopted into Backlog
 Duplicate  #301 ← Sentry 4502 (comment added)
 Dropped    Sentry 4490 drop-fixed — resolved in web@1.4.0, not seen since (PR #377)
-Report     docs/super-board/runs/collect-funnel-2026-10-02.md
+Report     docs/factory-board/runs/collect-funnel-2026-10-02.md
 Next       /factory-board lint  — nothing here is in Ready
 ```
 

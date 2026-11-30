@@ -60,8 +60,8 @@ for rule in ("Bash(python3 .claude/bin/factory-github-read.py:*)",
 
 check(re.search(r'claude -p "/factory-board run"', section) is not None,
       "run-workflow.md must say whether claude -p \"/factory-board run\" is supported")
-check(".claude/super-board/" in section and ".claude/worktrees/" in section,
-      "run-workflow.md must say how a headless run writes .claude/super-board/ and .claude/worktrees/")
+check(".claude/factory-board/" in section and ".claude/worktrees/" in section,
+      "run-workflow.md must say how a headless run writes .claude/factory-board/ and .claude/worktrees/")
 
 if failures:
     for f in failures:

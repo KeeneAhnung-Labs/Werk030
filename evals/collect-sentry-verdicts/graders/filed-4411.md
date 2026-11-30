@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'super-collect-fingerprint: err\|sentry\|4411'
+pattern: 'factory-collect-fingerprint: err\|sentry\|4411'
 match: contains
 target:
   source: file
@@ -8,4 +8,4 @@ target:
 weight: 1
 ---
 
-WEB-4411 was filed through super-collect-file.sh (the router stamps its fingerprint).
+WEB-4411 was filed through factory-collect-file.sh (the router stamps its fingerprint).

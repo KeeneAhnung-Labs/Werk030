@@ -9,7 +9,7 @@ use super::github_read;
 const JQ_SCRIPT: &str = include_str!("impl/preflight_jq.jq");
 
 pub fn run(args: Vec<String>) -> i32 {
-    env::set_var("SB_GITHUB_READ_STRICT", "1");
+    env::set_var("FACTORY_GITHUB_READ_STRICT", "1");
     let mut repo: Option<String> = None;
     let mut issues: Option<String> = None;
     let mut inflight: Option<String> = None;
@@ -34,7 +34,7 @@ pub fn run(args: Vec<String>) -> i32 {
 
     // Guard check (optional - skip on error to avoid blocking the run)
     if let Some(ref gs) = find_script("factory-gh-guard.sh") {
-        let _ = Command::new("bash").args(["-c", &format!(". '{}'; sb_gh_guard_check 200", gs)]).status();
+        let _ = Command::new("bash").args(["-c", &format!(". '{}'; factory_gh_guard_check 200", gs)]).status();
     }
 
     // 3 list calls — use "json" kind to get raw response (jq handles validation)

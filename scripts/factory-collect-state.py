@@ -32,7 +32,7 @@ spec.loader.exec_module(gh)
 
 
 def paths(repo):
-    root = Path(os.environ.get('SB_COLLECT_STATE_DIR') or gh.halt_path().parent / 'collect')
+    root = Path(os.environ.get('FACTORY_COLLECT_STATE_DIR') or gh.halt_path().parent / 'collect')
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     ignore = root / '.gitignore'
     if not ignore.exists():
@@ -57,14 +57,14 @@ def run_locked(fd, key, lock_path, args):
     """Run the filer holding the lock; returns only on the portable path."""
     if fcntl:
         os.set_inheritable(fd, True)
-        env = dict(os.environ, SB_COLLECT_LOCK_HELD=key, SB_COLLECT_LOCK_FD=str(fd))
+        env = dict(os.environ, FACTORY_COLLECT_LOCK_HELD=key, FACTORY_COLLECT_LOCK_FD=str(fd))
         os.execvpe(args[0], args, env)
     # No shebang exec and no fd inheritance: run the filer as a child under a token file.
     token_path = lock_path.with_suffix('.token')
     token = secrets.token_hex(16)
     token_path.write_text(token)
-    env = dict(os.environ, SB_COLLECT_LOCK_HELD=key, SB_COLLECT_LOCK_TOKEN=token)
-    env.pop('SB_COLLECT_LOCK_FD', None)
+    env = dict(os.environ, FACTORY_COLLECT_LOCK_HELD=key, FACTORY_COLLECT_LOCK_TOKEN=token)
+    env.pop('FACTORY_COLLECT_LOCK_FD', None)
     if args[0].endswith('.sh'):
         args = [shutil.which('bash') or 'bash', *args]
     try:
@@ -74,12 +74,12 @@ def run_locked(fd, key, lock_path, args):
 
 
 def lock_held(key, lock_path):
-    if os.environ.get('SB_COLLECT_LOCK_HELD') != key:
+    if os.environ.get('FACTORY_COLLECT_LOCK_HELD') != key:
         return False
     if fcntl:
-        fd = int(os.environ.get('SB_COLLECT_LOCK_FD', '-1'))
+        fd = int(os.environ.get('FACTORY_COLLECT_LOCK_FD', '-1'))
         return os.fstat(fd).st_ino == lock_path.stat().st_ino
-    token = os.environ.get('SB_COLLECT_LOCK_TOKEN', '')
+    token = os.environ.get('FACTORY_COLLECT_LOCK_TOKEN', '')
     try:
         return bool(token) and secrets.compare_digest(lock_path.with_suffix('.token').read_text(), token)
     except FileNotFoundError:
@@ -119,9 +119,9 @@ def main():
     args = a.command[1:] if a.command[:1] == ['--'] else a.command
     try:
         if a.lock:
-            limit = float(os.environ.get('SB_COLLECT_LOCK_TIMEOUT', '15'))
+            limit = float(os.environ.get('FACTORY_COLLECT_LOCK_TIMEOUT', '15'))
             if not math.isfinite(limit) or not 0 <= limit <= 300:
-                raise ValueError('SB_COLLECT_LOCK_TIMEOUT must be between 0 and 300 seconds')
+                raise ValueError('FACTORY_COLLECT_LOCK_TIMEOUT must be between 0 and 300 seconds')
             fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
             deadline = time.monotonic() + limit
             while True:

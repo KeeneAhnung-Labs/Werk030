@@ -37,7 +37,7 @@ ZITADEL at `:8080` handles human auth. Workers and crews communicate over NATS w
 ## Verify commands (run before every push)
 
 ```bash
-# Hook safety (super-board lanes)
+# Hook safety (factory-board lanes)
 bash tests/run-safety.sh
 
 # factory unit tests
@@ -343,11 +343,11 @@ Skills in `.claude/skills/` that are relevant to this repo. Load before starting
 | `zitadel` | Auth — ZITADEL v4.20.6 OIDC | ZITADEL API calls, user/org/app management |
 | `injection-defense` | Security — agents process untrusted content | Before any agent acts on fetched page, issue body, or webhook payload |
 | `code-review` | Quality — PR review gate | Before merging any branch |
-| `super-board` | Pipeline — the factory delivery loop | Delivery pipeline, board management |
-| `super-build` | Pipeline — build lane | Dispatching spec items to code |
-| `super-collect` | Pipeline — triage | Finding bugs from logs, PRs, architecture |
-| `super-qa` | Pipeline — QA lane | Running QA on a PR |
-| `super-review` | Pipeline — review + merge gate | PR readiness review |
+| `factory-board` | Pipeline — the factory delivery loop | Delivery pipeline, board management |
+| `factory-build` | Pipeline — build lane | Dispatching spec items to code |
+| `factory-collect` | Pipeline — triage | Finding bugs from logs, PRs, architecture |
+| `factory-qa` | Pipeline — QA lane | Running QA on a PR |
+| `factory-review` | Pipeline — review + merge gate | PR readiness review |
 | `git-sync` | Git — commit + push one-step | "commit and push", sync branch |
 | `testing-strategy` | Tests — planning | Designing test coverage for a new feature |
 

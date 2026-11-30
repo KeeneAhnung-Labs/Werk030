@@ -28,9 +28,9 @@ def locking(fd, mode, nbytes):
     try: _real.flock(fd, _real.LOCK_EX | _real.LOCK_NB)
     except BlockingIOError: raise PermissionError(13, 'Permission denied')  # msvcrt's contention error
 m.locking = locking; sys.modules['msvcrt'] = m
-real = os.environ['SB_TEST_REAL_STATE']
-if os.environ.get('SB_TEST_LOG_FDS'):
-    with open(os.environ['SB_TEST_LOG_FDS'], 'a') as f: f.write(os.environ.get('SB_COLLECT_LOCK_FD', '') + '\n')
+real = os.environ['FACTORY_TEST_REAL_STATE']
+if os.environ.get('FACTORY_TEST_LOG_FDS'):
+    with open(os.environ['FACTORY_TEST_LOG_FDS'], 'a') as f: f.write(os.environ.get('FACTORY_COLLECT_LOCK_FD', '') + '\n')
 sys.argv[0] = real; runpy.run_path(real, run_name='__main__')
 '''
 
@@ -48,11 +48,11 @@ class WindowsIntakeTests(intake.IntakeTests):
     """Every intake regression again, through the portable lock path."""
     def setUp(self):
         super().setUp()
-        self.env.update(SUPER_BOARD_BIN=str(shim_bin(self.root)), SB_TEST_REAL_STATE=str(STATE))
+        self.env.update(FACTORY_BIN=str(shim_bin(self.root)), FACTORY_TEST_REAL_STATE=str(STATE))
 
     def test_portable_path_never_passes_an_fd_token(self):
         log = self.root/'fds.log'
-        result = self.run_filer(SB_TEST_LOG_FDS=str(log))
+        result = self.run_filer(FACTORY_TEST_LOG_FDS=str(log))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn('Errno 8', result.stderr)
         self.assertEqual(set(log.read_text().splitlines()), {''})
@@ -64,7 +64,7 @@ class WindowsIntakeTests(intake.IntakeTests):
                '--fingerprint', 'custom|demo|one']
         for token in ['', 'forged']:
             with self.subTest(token=token):
-                env = dict(self.env, SB_COLLECT_LOCK_HELD=key, SB_COLLECT_LOCK_TOKEN=token)
+                env = dict(self.env, FACTORY_COLLECT_LOCK_HELD=key, FACTORY_COLLECT_LOCK_TOKEN=token)
                 result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=15)
                 self.assertEqual(result.returncode, 70, result.stderr)
                 self.assertIn('require the held repository lock', result.stderr)
@@ -89,7 +89,7 @@ class ImportTests(unittest.TestCase):
     def test_module_imports_without_fcntl(self):
         with tempfile.TemporaryDirectory() as tmp:
             bin_dir = shim_bin(Path(tmp))
-            env = dict(os.environ, SB_TEST_REAL_STATE=str(STATE))
+            env = dict(os.environ, FACTORY_TEST_REAL_STATE=str(STATE))
             result = subprocess.run([sys.executable, str(bin_dir/STATE.name), '--help'],
                                     env=env, capture_output=True, text=True, timeout=15)
             self.assertEqual(result.returncode, 0, result.stderr)

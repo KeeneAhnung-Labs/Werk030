@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""super-collect source `posthog`: product signals through PostHog HogQL. Stdlib, read-only.
+"""factory-collect source `posthog`: product signals through PostHog HogQL. Stdlib, read-only.
 
     POST {host}/api/projects/{project_id}/query/  {"query":{"kind":"HogQLQuery","query":…}}
 
@@ -298,7 +298,7 @@ def funnel(st, since):
         lines.append(f"| `{e}` | {n} | {f'{100 * n / prev:.0f}%' if prev else '—'} |")
         prev = n
     lines += ["", "Distinct people per event in the window, not an ordered funnel. "
-              "Report only: super-collect files no tickets from drop-off or abandonment spikes."]
+              "Report only: factory-collect files no tickets from drop-off or abandonment spikes."]
     return "\n".join(lines) + "\n"
 
 

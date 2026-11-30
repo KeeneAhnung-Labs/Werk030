@@ -27,7 +27,7 @@ Say so once, in the first wave report: `🔁 codex host — running as --codex`.
 
 **Unknown host halts.** Run the host check before preconditions. Exit 65 (no host sign) or
 `opencode` (no OpenCode backend yet) halts before any claim, even with no Workflow tool, with one line:
-`⛔ unknown host — set SUPER_BOARD_HOST=claude|codex and re-run`. Never guess a backend.
+`⛔ unknown host — set FACTORY_HOST=claude|codex and re-run`. Never guess a backend.
 
 After the same plan and claim steps, launch the Codex wave as a background task
 (`factory-lane.sh --backend codex` per card/lane).
@@ -50,12 +50,12 @@ unrelated successful calls do not reset its failures. Invalid GraphQL queries,
 authentication, and permission errors stop immediately. Do not retry mutations.
 A payload that misses an agent-facing `--kind` shape (`READ_SHAPES` in
 `workflows/factory-wave.js`) exits 64 for that call only, printing the valid
-form; it never halts the run. Fixed-command scripts set `SB_GITHUB_READ_STRICT=1`.
+form; it never halts the run. Fixed-command scripts set `FACTORY_GITHUB_READ_STRICT=1`.
 
 Exit **79**, a workflow result with `halted: true`, or a failed `--check` ends this
 run. Check the helper's `--check` before claims, board/comment writes, each new
 lane/wave, and all migration/merge steps. The marker is shared through the main
-checkout's `.claude/super-board/github-halt.json`, including linked worktrees (a
+checkout's `.claude/factory-board/github-halt.json`, including linked worktrees (a
 submodule keeps it in its own git dir: `<git-common-dir>/factory-board/`).
 Cancel active workflow agents using local workflow controls (Codex: stop the background wave task); do not launch more
 lanes. Already-running agents stop at their next checkpoint; this is not an
@@ -91,7 +91,7 @@ Run the same preconditions as `run.md` §Preconditions, minus PID checks:
    stops before dispatch until the owning project's verification commands are configured.
    Preserve work; repair setup and restart explicitly, never bounce to Build.
 2. Production-merge guard: refuse `base_branch: main` + `human_approves_merge:
-   false` when deploy markers exist (same rule as super-board-run.sh).
+   false` when deploy markers exist (same rule as factory-run.sh).
 3. Worktree check: if legacy `.worktrees/issue-*` exists, halt for inspection/move
    as described in run.md. Scan only board worktrees under `.claude/worktrees/`;
    when their named branch is gone use `git worktree remove` without force. Preserve
@@ -103,11 +103,11 @@ Run the same preconditions as `run.md` §Preconditions, minus PID checks:
    With `--codex`, instead require `codex` on PATH and `bash -n` on both Codex launcher scripts.
 5. Wave marker FIRST, then the legacy check (lock-before-look closes the
    TOCTOU window where both backends pass each other's checks at once):
-   a. Atomically create `.claude/super-board/inflight/workflow-wave.lock`
+   a. Atomically create `.claude/factory-board/inflight/workflow-wave.lock`
       (mkdir -p the directory) containing the config slug and start time:
       `(set -C; printf 'SLUG=%s\nSTARTED=%s\n' <slug> "$(date -u +%FT%TZ)" > <lock>)`.
       Before replacing an existing marker, check `/workflows` and verify the PID
-      in `.claude/super-board/codex-wave.pid` (plain numeric PID) with `kill -0` plus its process command.
+      in `.claude/factory-board/codex-wave.pid` (plain numeric PID) with `kill -0` plus its process command.
       Only if neither backend has an active wave and no repo-local Codex lane
       remains is the marker stale from a crashed run — replace it.
       Remove the lock when the run ends or stops. The legacy dispatcher
@@ -132,7 +132,7 @@ Run the same preconditions as `run.md` §Preconditions, minus PID checks:
 
 Repeat until a done condition or halt gate fires:
 
-1. **Rate guard** — `sb_gh_guard_check 200` (factory-gh-guard.sh; `gh api rate_limit` misreports GraphQL); if GraphQL remaining < 200, wait for
+1. **Rate guard** — `factory_gh_guard_check 200` (factory-gh-guard.sh; `gh api rate_limit` misreports GraphQL); if GraphQL remaining < 200, wait for
    reset (same thresholds as run.md). A failing `gh` call outranks the reading:
    right after a reset the REST reading has shown 4999 while calls still failed.
    With GraphQL dry, the orchestrator's own writes go over REST, a separate
@@ -263,7 +263,7 @@ Repeat until a done condition or halt gate fires:
    for EVERY card in the wave, release the assignee
    (`gh issue edit <n> --remove-assignee <bot_identity>`, idempotent).
    Append one line per card to the run manifest
-   `docs/super-board/runs/<date>-<slug>.md`:
+   `docs/factory-board/runs/<date>-<slug>.md`:
    `| #N | <lanesRun> | <finalStatus> | <column> | <detail> |`.
    Then the GitHub-limit step-down: save the returned `cards` to a temp file and run
    `bash .claude/bin/factory-throttle.sh --config <config-path> --results <file>`.
@@ -308,7 +308,7 @@ reported as skipped and does not change the completed product work.
 
 - Stop: `x` on the run in `/workflows` (or TaskStop), then release assignees
   for in-flight cards and post "stopped mid-flight" comments (same protocol
-  as `references/stop.md`). Remove `.claude/super-board/inflight/workflow-wave.lock`.
+  as `references/stop.md`). Remove `.claude/factory-board/inflight/workflow-wave.lock`.
 - Codex stop: with GitHub available, run `bash .claude/bin/factory-stop.sh <slug>`; it validates the wave PID and allows SIGTERM to cancel child lanes before releasing claims. Apply the same claim/comment/lock protocol to ALL selected claimed cards, including queued cards. During a GitHub halt, send SIGTERM only to the verified wave PID, wait for child cancellation, and preserve claims without GitHub writes.
 - Resume: just run again — board state is the only state. A workflow stopped
   mid-wave can also be resumed in-session via `resumeFromRunId` (completed
@@ -351,7 +351,7 @@ script this list does not cover. The read helper is listed in both forms: script
 
 **Headless runs (`claude -p "/factory-board run"`).** Supported only where Claude Code may
 write the project's `.claude/` folder without a prompt. `.claude/` is a protected path:
-the wave lock under `.claude/super-board/` (inflight lock, halt and PID files) is prompted
+the wave lock under `.claude/factory-board/` (inflight lock, halt and PID files) is prompted
 in `default` and `acceptEdits`, denied in `dontAsk`, and no `permissions.allow` rule
 (e.g. `Edit(.claude/**)`) pre-approves it. Claude's own git worktrees under
 `.claude/worktrees/` are exempt, so lane worktrees need only `Bash(git worktree:*)`.

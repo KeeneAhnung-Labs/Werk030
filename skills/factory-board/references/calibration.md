@@ -29,7 +29,7 @@ Missing or stale final evidence means skipped, not calibrated.
 ## Prepare a bounded receipt
 
 After normal completion, the host writes a version 1 `completion.json` inside
-`<paths.runs_dir>/<run_id>/` (runs_dir defaults to `docs/super-board/runs`). Keep
+`<paths.runs_dir>/<run_id>/` (runs_dir defaults to `docs/factory-board/runs`). Keep
 only this run's evidence in that directory. The receipt contains:
 
 | Field | Required content |

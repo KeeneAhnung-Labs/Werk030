@@ -10,7 +10,7 @@ One system where people set goals and approve, and agents do the work, for every
 product. Business requests become specs, specs become tested PRs, and merges become launch content.
 
 **Today the repo holds only the design docs.** Code starts at box 0.1 of
-`docs/03-DELIVERY-PLAN.md` §8, which imports super-board (`EricTechPro/super-board@d0b7d5a`, MIT)
+`docs/03-DELIVERY-PLAN.md` §8, which imports factory-board (`EricTechPro/super-board@d0b7d5a`, MIT)
 into the root. To build, follow `docs/05-BUILD-PROMPT.md`. It works only on Phases 0–1 until the CTO
 confirms Gate G1.
 
@@ -44,10 +44,10 @@ It prints nothing when every ID resolves.
 
 A modular monolith in this one repo:
 
-- **Root keeps super-board's layout** (`skills/`, `scripts/`, `hooks/`, `workflows/`, `tests/`) so
+- **Root keeps factory-board's layout** (`skills/`, `scripts/`, `hooks/`, `workflows/`, `tests/`) so
   upstream fixes still merge. These are the engineering lanes: build → QA → review → merge gate,
   driven by a GitHub Project board.
-- **`factory-cli/`** is a Rust CLI that replaces super-board's bash/Python glue.
+- **`factory-cli/`** is a Rust CLI that replaces factory-board's bash/Python glue.
   - Each old script path stays as a one-line shim (`exec factory <subcommand> "$@"`), so skills,
     workflows and the shell test suite don't change.
   - Hooks call `factory hook <name>` directly.
@@ -76,7 +76,7 @@ Cross-cutting ideas the code must keep:
 
 ## Commands
 
-None exist yet. After box 0.1 imports super-board, these come from the plan and from upstream:
+None exist yet. After box 0.1 imports factory-board, these come from the plan and from upstream:
 
 ```bash
 bash tests/run-safety.sh
@@ -94,7 +94,7 @@ cd factory-cli && cargo test
 cd factory-cli && cargo build --release
 ```
 
-`tests/run-safety.sh` is super-board's offline suite: run it before and after every step. Each
+`tests/run-safety.sh` is factory-board's offline suite: run it before and after every step. Each
 `tests/test-*.sh` runs on its own; `test-guard-hooks.sh` is one example. The console's and crews'
 commands get added here when Phase 2 and Phase 3 set them up.
 

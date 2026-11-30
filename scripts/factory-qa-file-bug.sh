@@ -1,38 +1,38 @@
 #!/usr/bin/env bash
-# super-qa-file-bug.sh — file one Super QA finding as a GitHub issue on the
-# Super Ultimate QA project board.
+# factory-qa-file-bug.sh — file one Factory QA finding as a GitHub issue on the
+# Factory QA project board.
 #
 # The QA loop runs unattended, so this is the carved exception to "ask before
 # `gh issue create`" — every issue it files carries the `source:qa` label so a
 # human can triage the whole stream with `gh issue list -l source:qa`.
 #
 # The division of labour: the agent writes evidence, this script writes
-# machinery. It prepends `## Board summary`, appends the hidden `super-qa-meta`
+# machinery. It prepends `## Board summary`, appends the hidden `factory-qa-meta`
 # block, derives a fingerprint when none is given, and refuses bodies that would
 # leave a future headless session re-discovering the bug from scratch: the body
 # needs Problem · Context (lettered steps under Where) · Evidence (the folded
 # 12-row table) · Fix · Acceptance Criteria (a checklist) · Risk — the ticket
-# format in skills/super-board/references/writing-standard.md § 3.
+# format in skills/factory-board/references/writing-standard.md § 3.
 #
 # Usage:
-#   super-qa-file-bug.sh --title "<one-line>" --body-file <path.md> \
+#   factory-qa-file-bug.sh --title "<one-line>" --body-file <path.md> \
 #     [--kind bug|feature|ux|tests|docs|tech-debt] \
 #     [--priority high|medium|low] \
 #     [--category functional|visual|network|console|i18n|a11y|data|testability] \
 #     [--area <area>] [--route <route>] [--spec <path>] [--iter <n>] \
 #     [--fingerprint "<slug>|<tc>|<signature>"] \
-#     [--suggested-skill super-build|super-qa|ui-refine-loop|super-review] \
+#     [--suggested-skill factory-build|factory-qa|ui-refine-loop|factory-review] \
 #     [--check-body]      # run the body checks only, then exit (no gh calls)
 #       (ui-refine-loop only labels a UI ticket; a human can run /ui-refine-loop —
 #        the board never triggers it)
 #
-# Project resolution (per super-qa/SKILL.md → "Project resolution"):
-#   owner  $SUPER_QA_PROJECT_OWNER, else the current repo's owner
-#   title  $SUPER_QA_PROJECT_TITLE, else "Super Ultimate QA"
+# Project resolution (per factory-qa/SKILL.md → "Project resolution"):
+#   owner  $FACTORY_QA_PROJECT_OWNER, else the current repo's owner
+#   title  $FACTORY_QA_PROJECT_TITLE, else "Factory QA"
 # Never falls back to the repo's primary project — column semantics differ.
 #
-# Column: "Bug", override with $SUPER_QA_TARGET_OPTION_NAME.
-# Body checks bypass: SUPER_QA_ALLOW_WEAK_BODY=1 (not during autonomous runs).
+# Column: "Bug", override with $FACTORY_QA_TARGET_OPTION_NAME.
+# Body checks bypass: FACTORY_QA_ALLOW_WEAK_BODY=1 (not during autonomous runs).
 #
 # Stdout: the issue number — new, or the existing one on a fingerprint hit.
 # Exits:  0 ok · 64 bad args · 66 unreadable/weak body · 70 GH API failure
@@ -76,8 +76,8 @@ if [ -n "$CATEGORY" ]; then
     *) die "--category must be one of functional|visual|network|console|i18n|a11y|data|testability (got: $CATEGORY)" 64 ;; esac
 fi
 if [ -n "$SUGGESTED_SKILL" ]; then
-  case "$SUGGESTED_SKILL" in super-build|super-qa|ui-refine-loop|super-review) ;;
-    *) die "--suggested-skill must be super-build|super-qa|ui-refine-loop|super-review (got: $SUGGESTED_SKILL; ui-refine-loop = UI ticket, a human can run /ui-refine-loop)" 64 ;; esac
+  case "$SUGGESTED_SKILL" in factory-build|factory-qa|ui-refine-loop|factory-review) ;;
+    *) die "--suggested-skill must be factory-build|factory-qa|ui-refine-loop|factory-review (got: $SUGGESTED_SKILL; ui-refine-loop = UI ticket, a human can run /ui-refine-loop)" 64 ;; esac
 fi
 
 BODY_RAW=$(cat "$BODY_FILE")
@@ -96,7 +96,7 @@ section() {
     on { print }'
 }
 
-if [ "${SUPER_QA_ALLOW_WEAK_BODY:-0}" != "1" ]; then
+if [ "${FACTORY_QA_ALLOW_WEAK_BODY:-0}" != "1" ]; then
   MISSING=""
   for s in "Problem" "Context" "Evidence" "Fix" "Acceptance Criteria" "Risk"; do
     echo "$BODY_RAW" | grep -qiE "^#{1,3}[[:space:]]+${s}[[:space:]]*$" || MISSING="${MISSING}${MISSING:+, }${s}"
@@ -132,7 +132,7 @@ if [ "${SUPER_QA_ALLOW_WEAK_BODY:-0}" != "1" ]; then
   # Template placeholders read like prose in angle brackets; real inline HTML is
   # a short known tag. Anything else with a space or a colon inside is a leftover.
   echo "$PROSE" | grep -qE '<[a-zA-Z][^>]*[[:space:]:][^>]*>' && LEFTOVER="${LEFTOVER}${LEFTOVER:+ and }<placeholder>"
-  [ -z "$LEFTOVER" ] || die "body still contains unfilled placeholders (${LEFTOVER}) — fill them or set SUPER_QA_ALLOW_WEAK_BODY=1" 66
+  [ -z "$LEFTOVER" ] || die "body still contains unfilled placeholders (${LEFTOVER}) — fill them or set FACTORY_QA_ALLOW_WEAK_BODY=1" 66
 fi
 [ "$CHECK_ONLY" -eq 0 ] || exit 0
 
@@ -148,22 +148,22 @@ GITHUB_READ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/factory-github-read.p
 python3 "$GITHUB_READ" --check || exit $?
 
 # --- project resolution -----------------------------------------------------
-OWNER="${SUPER_QA_PROJECT_OWNER:-}"
+OWNER="${FACTORY_QA_PROJECT_OWNER:-}"
 if [ -z "$OWNER" ]; then
   OWNER=$(python3 "$GITHUB_READ" --kind scalar -- repo view --json owner -q .owner.login) || exit $?
 fi
-PROJECT_TITLE="${SUPER_QA_PROJECT_TITLE:-Super Ultimate QA}"
-TARGET_COLUMN="${SUPER_QA_TARGET_OPTION_NAME:-Bug}"
+PROJECT_TITLE="${FACTORY_QA_PROJECT_TITLE:-Factory QA}"
+TARGET_COLUMN="${FACTORY_QA_TARGET_OPTION_NAME:-Bug}"
 
 PROJECT_LIST=$(python3 "$GITHUB_READ" --kind projects -- project list --owner "$OWNER" --format json) || exit $?
 NUMBER=$(echo "$PROJECT_LIST" | jq -r --arg t "$PROJECT_TITLE" \
   '[.projects[] | select((.title // "" | ascii_downcase) == ($t | ascii_downcase))] | first | .number // empty')
 # Do NOT silently fall back to the repo's primary project — its columns mean
 # different things, and QA cards would enter a lane that never expects them.
-[ -n "$NUMBER" ] || die "no project titled '${PROJECT_TITLE}' under ${OWNER} — create one, or set SUPER_QA_PROJECT_TITLE" 70
+[ -n "$NUMBER" ] || die "no project titled '${PROJECT_TITLE}' under ${OWNER} — create one, or set FACTORY_QA_PROJECT_TITLE" 70
 
 # --- dedupe -----------------------------------------------------------------
-REPO_NAME="${SUPER_QA_REPO:-}"
+REPO_NAME="${FACTORY_QA_REPO:-}"
 if [ -z "$REPO_NAME" ]; then
   REPO_NAME=$(python3 "$GITHUB_READ" --kind scalar -- repo view --json nameWithOwner --jq .nameWithOwner) || exit $?
 fi
@@ -220,7 +220,7 @@ trap 'rm -f "$BODY_TMP"' EXIT
   fi
 
   echo
-  echo "<!-- super-qa-meta"
+  echo "<!-- factory-qa-meta"
   echo "route: ${ROUTE:-none}"
   echo "spec: ${SPEC:-none}"
   echo "iteration: ${ITER:-none}"

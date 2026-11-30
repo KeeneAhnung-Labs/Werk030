@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""super-collect source `sentry`: pull unresolved issues through the Sentry REST API.
+"""factory-collect source `sentry`: pull unresolved issues through the Sentry REST API.
 
 Stdlib only, read-only. Ported from BookKeepingApp's sentry-bug-hunt/sentry_issues.py.
 Token: SENTRY_AUTH_TOKEN (env, else nearest .env / .env.local), scopes event:read

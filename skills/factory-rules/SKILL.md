@@ -1,6 +1,6 @@
 ---
 name: factory-rules
-description: SoulTech non-negotiable rules — load before writing code in any marketplace repo. Encodes the 10 rules from docs/04-SOULTECH-CONTEXT.md as agent-readable checks. super-build loads it first, super-review grades against it, skills-ready requires it. Use when user says "factory-rules" or "check soultech rules".
+description: SoulTech non-negotiable rules — load before writing code in any marketplace repo. Encodes the 10 rules from docs/04-SOULTECH-CONTEXT.md as agent-readable checks. factory-build loads it first, factory-review grades against it, skills-ready requires it. Use when user says "factory-rules" or "check soultech rules".
 ---
 
 # factory-rules
@@ -22,10 +22,10 @@ Ten non-negotiable rules for every marketplace repo commit. Apply before writing
 | 9 | Run the repo's verify commands before every push: `bun run typecheck && bun run test` (marketplace-web) or the equivalent. | Confirm CI-equivalent commands pass locally. |
 | 10 | At most 1–2 Opus agents at a time. 3+ hit 429 rate limits. | Never spawn more than 2 Opus sessions concurrently. |
 
-## Usage for super-build
+## Usage for factory-build
 
 Before writing code: confirm rules 1–8 are compatible with the planned change. If a planned change would violate any rule, stop and flag it to the human.
 
-## Usage for super-review
+## Usage for factory-review
 
 After reading the diff: grade each rule as ✅ Pass, ⚠ Warning (possible violation), or ❌ Fail (confirmed violation). Include a one-line evidence cite for each non-pass. A ❌ on any rule is a blocking finding.

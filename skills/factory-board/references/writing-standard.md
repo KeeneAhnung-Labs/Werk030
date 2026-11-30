@@ -89,16 +89,16 @@ Closes #790
 
 | Block | Marker | Written by | When | Required |
 |---|---|---|---|---|
-| Red check | `<!-- sb:redcheck -->` | reviewer | merged with a failing check | when it applies |
-| Status | `<!-- sb:status -->` | every lane | rewritten on every exit | yes |
-| Problem | `<!-- sb:problem -->` | builder | PR open (from the ticket's Context) | yes |
-| Solution | `<!-- sb:solution -->` | builder | PR open, each rebuild | yes |
-| Acceptance criteria | `<!-- sb:ac -->` | builder writes, qa ticks + proof, reviewer unticks a disproved one | each lane | yes |
-| Iteration history | `<!-- sb:history -->` | every lane appends one row | every exit | yes |
-| Before \| After | `<!-- sb:visual -->` | qa, or ui-refine-loop `pr-shots.sh` | UI changes | UI only |
-| Risk | `<!-- sb:risk -->` | builder writes, reviewer adjusts | PR open, review | yes |
+| Red check | `<!-- factory:redcheck -->` | reviewer | merged with a failing check | when it applies |
+| Status | `<!-- factory:status -->` | every lane | rewritten on every exit | yes |
+| Problem | `<!-- factory:problem -->` | builder | PR open (from the ticket's Context) | yes |
+| Solution | `<!-- factory:solution -->` | builder | PR open, each rebuild | yes |
+| Acceptance criteria | `<!-- factory:ac -->` | builder writes, qa ticks + proof, reviewer unticks a disproved one | each lane | yes |
+| Iteration history | `<!-- factory:history -->` | every lane appends one row | every exit | yes |
+| Before \| After | `<!-- factory:visual -->` | qa, or ui-refine-loop `pr-shots.sh` | UI changes | UI only |
+| Risk | `<!-- factory:risk -->` | builder writes, reviewer adjusts | PR open, review | yes |
 
-Each block closes with `<!-- /sb:<name> -->`.
+Each block closes with `<!-- /factory:<name> -->`.
 
 **Red check.** Shipped with a failing check? The first thing in the body says which and why:
 
@@ -135,7 +135,7 @@ alert, one `> needs-you: <command>` line each; the merge gate reads it there or 
 - **Who:** any signed-in user (free plan)
 - **What happened:** the spinner never stops
 
-![receipts · desktop](https://github.com/acme/app/raw/5a2363b/docs/super-board/runs/issue-790-qa-v1/desktop.png)
+![receipts · desktop](https://github.com/acme/app/raw/5a2363b/docs/factory-board/runs/issue-790-qa-v1/desktop.png)
 ```
 
 **Solution** — plain bullets, one change each. Docs consulted go last, as `Docs:` bullets.
@@ -253,7 +253,7 @@ A 12 MB PDF spins forever. The 413 is never handled.
   - c. Drag `12mb.pdf` onto the drop zone
 - **Who:** any signed-in user
 
-![receipts · desktop](https://github.com/acme/app/raw/5a2363b/docs/super-board/runs/issue-790-qa-v1/desktop.png)
+![receipts · desktop](https://github.com/acme/app/raw/5a2363b/docs/factory-board/runs/issue-790-qa-v1/desktop.png)
 
 ## Fix
 Map 413 to the size message; check size before upload.
@@ -301,7 +301,7 @@ An unavailable prior witness stays unverified. See
 </details>
 ```
 
-The filers (`super-qa-file-bug.sh`, `factory-collect-file.sh`, `super-review-file-refactor.sh`)
+The filers (`factory-qa-file-bug.sh`, `factory-collect-file.sh`, `factory-review-file-refactor.sh`)
 refuse a body that misses a required section.
 
 ## 4 · Comment
@@ -312,7 +312,7 @@ On every PR opened by this pack, add a native **file-level review comment** for 
 file. Use the same three labels, one short sentence each, in plain English:
 
 ```markdown
-<!-- super-board:author-note v1 key=file-summary -->
+<!-- factory-board:author-note v1 key=file-summary -->
 **Purpose:** This file checks whether a code change may be merged.
 **What changed:** It asks for fresh approval if the AI edits the code after approval.
 **Why it matters:** Your earlier approval cannot allow code you have not reviewed.
@@ -370,11 +370,11 @@ label: `[builder] [blocker] uses new Date() — replace with clock.now()`. Owner
 `qa`, `reviewer`.
 
 **Reviewer report** — ONE comment per PR, edited in place every round (find it by the
-`<!-- super-review:report -->` marker, PATCH it; post a new one only on the first round).
+`<!-- factory-review:report -->` marker, PATCH it; post a new one only on the first round).
 R-ids never change; a new finding takes the next free id.
 
 ```
-<!-- super-review:report -->
+<!-- factory-review:report -->
 [reviewer] [report] ❌ bounced · round 2
 Did: re-checked R1–R2, fresh pass skipped (R2 open)
 ✅ Done: R1 fixed `src/cart.py:12`

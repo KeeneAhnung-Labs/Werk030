@@ -9,8 +9,8 @@ import sys
 import tempfile
 import unittest
 
-KIT = Path(os.environ.get('SB_TEST_PACK', Path(__file__).resolve().parents[1]))
-NAMES = ['super-board','super-build','super-qa','super-review','super-collect','visual','git-sync','ui-refine-loop','pr-security-review',
+KIT = Path(os.environ.get('FACTORY_TEST_PACK', Path(__file__).resolve().parents[1]))
+NAMES = ['factory-board','factory-build','factory-qa','factory-review','factory-collect','visual','git-sync','ui-refine-loop','pr-security-review',
          'tdd','implement','codebase-design','code-review','diagnosing-bugs','verification-before-completion','testing-strategy']
 
 class Dispatch(unittest.TestCase):
@@ -20,8 +20,8 @@ class Dispatch(unittest.TestCase):
         self.root, self.home, self.bin = [self.base / name for name in ['repo','home','bin']]
         for path in [self.root,self.home,self.bin]: path.mkdir()
         self.env = dict(os.environ, PATH=str(self.bin) + os.pathsep + os.environ['PATH'],
-                        SUPER_BOARD_SKILLS_HOME=str(self.home), SB_GITHUB_RETRY_DELAY='0',
-                        SB_GITHUB_HALT_FILE=str(self.base / 'halt.json'), CALL_LOG=str(self.base / 'calls.jsonl'))
+                        FACTORY_SKILLS_HOME=str(self.home), FACTORY_GITHUB_RETRY_DELAY='0',
+                        FACTORY_GITHUB_HALT_FILE=str(self.base / 'halt.json'), CALL_LOG=str(self.base / 'calls.jsonl'))
         subprocess.run(['git','init','-q',str(self.root)], check=True)
         self.config = self.base / 'config.json'
         self.config.write_text('{"max_workers":1,"verify_commands":["git diff --check"],"usage_fallback":"codex"}')
@@ -51,7 +51,7 @@ output.write_text(json.dumps(result))
 ''')
         self.tool('claude', "import json,os\nwith open(os.environ['CALL_LOG'],'a') as f:f.write(json.dumps({'tool':'claude'})+'\\n')\n")
         self.tool('npx', "import json,os,sys\nwith open(os.environ['CALL_LOG'],'a') as f:f.write(json.dumps({'tool':'npx','args':sys.argv[1:]})+'\\n')\n")
-        self.state = self.root / '.claude/super-board'
+        self.state = self.root / '.claude/factory-board'
         (self.state / 'inflight').mkdir(parents=True)
         (self.state / 'inflight/99').write_text('PID=99999\nLANE=review\n')
         (self.state / 'approval.json').write_text('{"human":"existing"}')
@@ -88,7 +88,7 @@ output.write_text(json.dumps(result))
         self.env.update(REPO_DIR=str(self.root),BASE_BRANCH=subprocess.check_output(['git','-C',str(self.root),'branch','--show-current'],text=True).strip())
         result=subprocess.run(['bash',str(KIT/'skills/factory-build/scripts/factory-build-dispatch.sh'),'1'],cwd=self.root,env=self.env,text=True,capture_output=True)
         self.assertEqual(result.returncode,10,result.stderr)
-        self.assertFalse((self.root/'.planning/super-build-logs').exists())
+        self.assertFalse((self.root/'.planning/factory-build-logs').exists())
         self.assertFalse((self.root/'.claude/worktrees/issue-1').exists())
         self.assertTrue(all(c['tool']=='gh' and c['args'][:2]==['issue','view'] for c in self.calls()))
         self.preserved()

@@ -10,7 +10,7 @@
 #
 #   refine-setup.sh up --slug <slug> [--config <path>]
 #       New worktree <root>/refine-<slug> on branch refine/<slug> from HEAD
-#       (root = $SUPER_REFINE_WT_ROOT or .claude/worktrees). Then node_modules, env files, dev server, readiness wait. Prints JSON:
+#       (root = $FACTORY_REFINE_WT_ROOT or .claude/worktrees). Then node_modules, env files, dev server, readiness wait. Prints JSON:
 #       {worktree, runDir, port, baseUrl, pid, base, nodeModules}. The base sha
 #       and the branch it came from land in <runDir>/base and <runDir>/base-branch.
 #
@@ -34,8 +34,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-if [ -z "$CONFIG" ] && [ -f .claude/super-board/active ]; then
-  CONFIG=".claude/super-board/configs/$(tr -d '[:space:]' < .claude/super-board/active).json"
+if [ -z "$CONFIG" ] && [ -f .claude/factory-board/active ]; then
+  CONFIG=".claude/factory-board/configs/$(tr -d '[:space:]' < .claude/factory-board/active).json"
 fi
 
 detect() {
@@ -183,9 +183,9 @@ case "$cmd" in
     S=$(detect)
     PM=$(field packageManager <<<"$S"); LOCK=$(field lockfile <<<"$S")
     DEV=$(field devCommand <<<"$S"); READY=$(field readyPath <<<"$S")
-    [ -n "$DEV" ] || die "no dev command: set refine.dev_command in the super-board config" 70
+    [ -n "$DEV" ] || die "no dev command: set refine.dev_command in the factory-board config" 70
     [ -n "$SLUG" ] || die "up needs --slug" 64
-    ROOT="${SUPER_REFINE_WT_ROOT:-.claude/worktrees}"
+    ROOT="${FACTORY_REFINE_WT_ROOT:-.claude/worktrees}"
     mkdir -p "$ROOT"
     WT="$(cd "$ROOT" && pwd)/refine-$SLUG"; RUN="$WT.run"
     [ -e "$WT" ] && die "$WT already exists — finish or remove the previous run first" 70

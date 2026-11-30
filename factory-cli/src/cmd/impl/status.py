@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""factory-status.py — read-only live snapshot of the super-board pipeline.
+"""factory-status.py — read-only live snapshot of the factory-board pipeline.
 
 Renders the richer status template defined in
-`.claude/skills/super-board/references/status.md` (fixed 80-col Kanban
+`.claude/skills/factory-board/references/status.md` (fixed 80-col Kanban
 plus dedicated Workers / Block-reasons / Recent / Health sections).
 
 The same template can be hand-rendered by the model — but the token-by-
@@ -11,7 +11,7 @@ view impractical in practice. This script renders it in ≈1.3 s by doing
 the layout as a single Python pass.
 
 What it does:
-  1. Resolve config slug: arg | `.claude/super-board/active` | sole config.
+  1. Resolve config slug: arg | `.claude/factory-board/active` | sole config.
   2. ONE GraphQL call for project items (number, title, labels, Status).
   3. ONE `gh issue view` per Blocked card for reason-tag extraction.
   4. Read today's manifest and pipe everything to the locked-template
@@ -73,7 +73,7 @@ COLLAPSED_TAIL = {"Backlog": "(not started, collapsed)", "Done": "(squash-merged
 
 
 # ───────────────────────────── manifest grammar ─────────────────────────────
-# The dispatcher's log format lives in `scripts/super-board-run.sh`. These
+# The dispatcher's log format lives in `scripts/factory-run.sh`. These
 # regexes are the contract between the two. When the dispatcher changes a
 # log line, update the regex here AND add a fixture to `tests/` so the
 # divergence can't sneak back in.
@@ -120,14 +120,14 @@ def hms_to_epoch(today_iso: str, hms: str) -> int:
 
 
 def parse_manifest(text: str, today_iso: str) -> dict[str, Any]:
-    """Parse a super-board run manifest into structured state.
+    """Parse a factory-board run manifest into structured state.
 
     Pure function (no I/O, no global state) so it can be unit-tested with
     hand-crafted fixtures. Returns a dict with:
       inflight: {lane → {pid, issue, ts}}    — workers currently dispatched
       recents: [{epoch, verb, glyph, issue, target, detail}, ...]
       last_tick: HH:MM:SS of the most recent `tick —` line, or None
-      start_hms: HH:MM:SS of the most recent `super-board run started`, or None
+      start_hms: HH:MM:SS of the most recent `factory-board run started`, or None
       exited: True if the run has logged `exiting cleanly`
       reaped_count: number of `reaped stale lock ...` lines seen
     """
@@ -146,7 +146,7 @@ def parse_manifest(text: str, today_iso: str) -> dict[str, Any]:
         hms = f"{h}:{mi}:{s}"
         ep = hms_to_epoch(today_iso, hms)
 
-        if "super-board run started" in rest:
+        if "factory-board run started" in rest:
             start_hms = hms
             exited = False
             continue
@@ -328,7 +328,7 @@ _SLUG_RE = re.compile(r"\A[A-Za-z0-9._-]+\Z")
 def valid_slug(slug: str) -> bool:
     # `.` and `..` are pure-dot literals that pass the regex's char class but
     # are path-traversal sentinels — reject them explicitly. (`Path(.json)`
-    # would land at `.claude/super-board/configs/.json` which still wouldn't
+    # would land at `.claude/factory-board/configs/.json` which still wouldn't
     # escape the configs dir, but the manifest path uses the same slug too
     # and `..` there does escape.)
     if slug in (".", ".."):
@@ -339,13 +339,13 @@ def valid_slug(slug: str) -> bool:
 def resolve_config_slug(argv: list[str]) -> str:
     if len(argv) > 1 and argv[1]:
         return argv[1]
-    active = Path(".claude/super-board/active")
+    active = Path(".claude/factory-board/active")
     if active.is_file():
         return active.read_text().strip()
-    cfgs = sorted(Path(".claude/super-board/configs").glob("*.json"))
+    cfgs = sorted(Path(".claude/factory-board/configs").glob("*.json"))
     if len(cfgs) == 1:
         return cfgs[0].stem
-    print(f"usage: {argv[0]} <config-slug>  (or set .claude/super-board/active)", file=sys.stderr)
+    print(f"usage: {argv[0]} <config-slug>  (or set .claude/factory-board/active)", file=sys.stderr)
     sys.exit(64)
 
 
@@ -398,7 +398,7 @@ query($owner:String!, $number:Int!, $after:String) {
 """
 
 # Hard ceiling on pagination depth. 20 pages × 100 items = 2000 cards, which
-# is well past any realistic super-board project (the dispatcher's 5000-pt/hr
+# is well past any realistic factory-board project (the dispatcher's 5000-pt/hr
 # GraphQL budget makes a 20-page snapshot a meaningful chunk of quota). If a
 # project ever exceeds this, we print a truncation warning rather than loop
 # forever on a buggy server response.
@@ -503,7 +503,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 64
-    config_path = Path(f".claude/super-board/configs/{config_slug}.json")
+    config_path = Path(f".claude/factory-board/configs/{config_slug}.json")
     if not config_path.is_file():
         print(f"config not found: {config_path}", file=sys.stderr)
         return 66
@@ -511,7 +511,7 @@ def main() -> int:
     cfg = json.loads(config_path.read_text())
     project_owner: str = cfg["project"]["owner"]
     project_number: int = int(cfg["project"]["number"])
-    runs_dir = cfg.get("paths", {}).get("runs_dir", "docs/super-board/runs")
+    runs_dir = cfg.get("paths", {}).get("runs_dir", "docs/factory-board/runs")
     run_date = datetime.date.today().isoformat()
     manifest_path = Path(runs_dir) / f"{run_date}-{config_slug}.md"
 
@@ -649,7 +649,7 @@ def main() -> int:
     )
     max_workers = cfg.get("max_workers", 3)
 
-    print(f"📊 super-board · {proj['title']} (#{proj['number']})")
+    print(f"📊 factory-board · {proj['title']} (#{proj['number']})")
     print("─" * 80)
     print(f"config: {config_slug}   labels: qa · bug · feature   base: {cfg.get('base_branch', '?')}")
     print(f"mode:   {mode_label:<22} truth gate: {gate_label}")
@@ -665,7 +665,7 @@ def main() -> int:
 
     if not run_active and active == 0:
         print(f"▎Workers  (claim: {bot_login})")
-        print("   (no active run — `super-board run` to start)")
+        print("   (no active run — `factory-board run` to start)")
     else:
         print(f"▎Workers  (claim: {bot_login} · {active}/{max_workers} active)")
         if active == 0:

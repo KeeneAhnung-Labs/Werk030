@@ -8,7 +8,7 @@ use std::process::Command;
 use super::github_read;
 
 fn cache_dir(repo_path: Option<&str>) -> PathBuf {
-    if let Ok(d) = env::var("SB_CARD_CACHE_DIR") { return PathBuf::from(d); }
+    if let Ok(d) = env::var("FACTORY_CARD_CACHE_DIR") { return PathBuf::from(d); }
     let cwd = repo_path.map(PathBuf::from).unwrap_or_else(|| env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
     let common = Command::new("git")
         .args(["rev-parse", "--path-format=absolute", "--git-common-dir"])
@@ -16,9 +16,9 @@ fn cache_dir(repo_path: Option<&str>) -> PathBuf {
         .filter(|o| o.status.success())
         .map(|o| PathBuf::from(String::from_utf8_lossy(&o.stdout).trim().to_owned()));
     match common {
-        Some(ref c) if c.file_name().map(|n| n == ".git").unwrap_or(false) => c.parent().unwrap().join(".claude/super-board/cache"),
-        Some(c) => c.join("super-board/cache"),
-        None => cwd.join(".claude/super-board/cache"),
+        Some(ref c) if c.file_name().map(|n| n == ".git").unwrap_or(false) => c.parent().unwrap().join(".claude/factory-board/cache"),
+        Some(c) => c.join("factory-board/cache"),
+        None => cwd.join(".claude/factory-board/cache"),
     }
 }
 
@@ -208,7 +208,7 @@ fn parse_flags(args: &[String]) -> (Option<String>, Option<String>, Option<Strin
 }
 
 pub fn run(args: Vec<String>) -> i32 {
-    std::env::set_var("SB_GITHUB_READ_STRICT", "1");
+    std::env::set_var("FACTORY_GITHUB_READ_STRICT", "1");
     let (config, mut owner, mut number, mut repo, rest) = parse_flags(&args);
     let mut repo_path: Option<String> = None;
 

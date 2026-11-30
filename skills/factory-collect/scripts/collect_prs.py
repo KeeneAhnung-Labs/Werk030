@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""super-collect source `prs`: merged PRs in the window with every comment, review and thread.
+"""factory-collect source `prs`: merged PRs in the window with every comment, review and thread.
 
 One GraphQL search through `gh api graphql`, paginated on the search cursor:
     is:pr is:merged merged:>=DATE repo:OWNER/REPO
 Each PR comes back with its conversation comments, reviews and review threads, the
-author kind (User / Bot) on each, and `superReview: true` on super-review reports
-(marker `<!-- super-review:report -->`). Read-only; the agent reads the JSON for
+author kind (User / Bot) on each, and `factoryReview: true` on factory-review reports
+(marker `<!-- factory-review:report -->`). Read-only; the agent reads the JSON for
 recurring problems, not this script.
 
     collect_prs.py list [--since 14d|YYYY-MM-DD] [--repo owner/name] [--max 200] [--config cfg.json]
@@ -22,7 +22,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import collect_common as cc  # noqa: E402
 
-MARKER = "<!-- super-review:report -->"
+MARKER = "<!-- factory-review:report -->"
 BODY_MAX = 4000
 
 QUERY = """
@@ -67,7 +67,7 @@ def who(a):
 
 def note(n, extra=None):
     body = n.get("body") or ""
-    out = {"author": who(n.get("author")), "body": body[:BODY_MAX], "superReview": MARKER in body}
+    out = {"author": who(n.get("author")), "body": body[:BODY_MAX], "factoryReview": MARKER in body}
     out.update(extra or {})
     return out
 
@@ -117,7 +117,7 @@ def main(argv=None):
         print(json.dumps({"source": "prs", "status": "unavailable", "error": str(e)}))
         return 2
     print(json.dumps({"source": "prs", "repo": repo, "since": since.isoformat(), "truncated": truncated,
-                      "superReviewReports": sum(c["superReview"] for pr in prs for c in pr["comments"]),
+                      "factoryReviewReports": sum(c["factoryReview"] for pr in prs for c in pr["comments"]),
                       "prs": prs}, indent=1))
     return 0
 

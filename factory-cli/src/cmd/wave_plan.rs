@@ -73,7 +73,7 @@ pub fn run(args: Vec<String>) -> i32 {
 
     let variant = cfg.get("variant").and_then(Value::as_str).unwrap_or("");
     if variant == "qa-only" {
-        eprintln!("config still says variant \"qa-only\" — removed in v3.0.0. Run /super-board onboard: it upgrades the config and labels those cards qa.");
+        eprintln!("config still says variant \"qa-only\" — removed in v3.0.0. Run /factory-board onboard: it upgrades the config and labels those cards qa.");
         return 65;
     }
     if !variant.is_empty() && variant != "full" {

@@ -262,7 +262,7 @@ Replay window: 300 s. Comparison: `hmac.compare_digest` (timing-safe).
 exec factory <subcommand> "$@"
 ```
 
-Exit codes match super-board semantics: `7` human merge, `8` needs-you, `9` verify config, `64` bad read, `78`/`79` halt.
+Exit codes match factory-board semantics: `7` human merge, `8` needs-you, `9` verify config, `64` bad read, `78`/`79` halt.
 
 Adding a command: implement in `factory-cli/src/cmd/`, add to the match in `factory-cli/src/cmd/run.rs`, add shim, add test in `tests/`.
 

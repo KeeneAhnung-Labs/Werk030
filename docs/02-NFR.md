@@ -25,7 +25,7 @@ status: draft — pending the CTO's review
 ## 1 · Resources and footprint
 
 This is why the Rust work exists. The measured cost is mostly **Claude Code sessions**, not
-super-board's own code, so the targets cap concurrency and idle processes as well as overhead.
+factory-board's own code, so the targets cap concurrency and idle processes as well as overhead.
 
 | ID | Requirement | Target | Verified by | Baseline | Prio |
 |---|---|---|---|---|---|
@@ -59,7 +59,7 @@ super-board's own code, so the targets cap concurrency and idle processes as wel
 | FNFR-23 | Database backups | Daily, off the machine, 14-day retention; a restore drill each quarter | Restore into a scratch DB, then count rows | MVP (on the VPS) |
 | FNFR-24 | RPO / RTO | RPO ≤ 24 h, RTO ≤ 4 h (proposed) | Restore drill | F2 |
 | FNFR-25 | Loop caps | A card bounces at most 3 times between Build and QA/Review, then goes to a human. A run has a wall-clock limit (default 60 min) | Fixture card that always fails QA | MVP |
-| FNFR-26 | Safe halt | Halts (budget stop, quota, manual stop) keep the worktree, branch, claims and card state, so a restart continues the work | super-board halt tests ported to `factory` | MVP |
+| FNFR-26 | Safe halt | Halts (budget stop, quota, manual stop) keep the worktree, branch, claims and card state, so a restart continues the work | factory-board halt tests ported to `factory` | MVP |
 
 ## 4 · Security
 
@@ -110,8 +110,8 @@ super-board's own code, so the targets cap concurrency and idle processes as wel
 |---|---|---|---|---|
 | FNFR-70 | Code limits | Files ≤ 500 lines; typecheck and tests green before every push | CI | MVP |
 | FNFR-71 | Module boundaries | Console modules own their tables. No module writes another module's tables; they call its service | Lint rule or architecture test on imports | MVP |
-| FNFR-72 | Test coverage | ≥ 80% line coverage on domain modules (checkout, budgets, routines, approvals, policy). The super-board shell suite stays green on `factory` | CI coverage report | MVP |
-| FNFR-73 | Upstream tracking | super-board upstream fixes stay mergeable (skill names kept). Paperclip packages upgrade by version bump plus a passing adapter contract test | Upgrade drill each quarter | F2 |
+| FNFR-72 | Test coverage | ≥ 80% line coverage on domain modules (checkout, budgets, routines, approvals, policy). The factory-board shell suite stays green on `factory` | CI coverage report | MVP |
+| FNFR-73 | Upstream tracking | factory-board upstream fixes stay mergeable (skill names kept). Paperclip packages upgrade by version bump plus a passing adapter contract test | Upgrade drill each quarter | F2 |
 | FNFR-74 | Platforms | One build of each part runs on macOS arm64 (dev) and Linux arm64 (VPS) | CI matrix: macOS and ubuntu-arm64 | MVP |
 | FNFR-75 | Deployment | Deployed with Minga / docker compose, like staging. Config by environment, secrets from Infisical | Fresh deploy from scratch in ≤ 1 h | F2 |
 | FNFR-76 | Tenant-ready | Adding an org needs no code change: data and a template only (FBR-04). A test runs the same agent for two orgs and asserts different market output | Multi-org test | MVP |
@@ -131,7 +131,7 @@ super-board's own code, so the targets cap concurrency and idle processes as wel
 | ID | Requirement | Target | Verified by | Prio |
 |---|---|---|---|---|
 | FNFR-90 | Proof bound to code | Every merged PR has verify-command output tied to its head SHA (existing merge gate) | Merge gate refuses without it | MVP |
-| FNFR-91 | Typed outputs | Lane and crew outputs are validated against schemas (e.g. super-board's `STAGE_SCHEMA`). Invalid output is a failed run, never a silent pass | Fixture with malformed output | MVP |
+| FNFR-91 | Typed outputs | Lane and crew outputs are validated against schemas (e.g. factory-board's `STAGE_SCHEMA`). Invalid output is a failed run, never a silent pass | Fixture with malformed output | MVP |
 | FNFR-92 | Evals for non-code crews | The spec and launch crews each have a saved eval set (≥ 10 cases) that runs on every prompt/skill change; pass rate ≥ 90% | CI eval job | MVP |
 | FNFR-93 | Spec quality | ≥ 80% of proposed cards approved without edits after the first month (proposed) | Approval stats | F2 |
 | FNFR-94 | Copy quality | 0 es-419/TenantConfig violations in merged UI copy (`factory-copy-review` findings fail QA) | QA reports | MVP |

@@ -5,7 +5,7 @@
 # `pr merge` is a logged no-op.
 # Fixtures: pr.json (the `gh pr view --json` object, incl. comments), diff.patch, and
 # optionally issue.json (the `gh issue view --json` object; without it a cart-discount issue).
-# super-collect cases add, each optional:
+# factory-collect cases add, each optional:
 #   issues.json        `gh issue list` / `issue view <n>` — array of {number,title,body,state,labels,url}
 #   prs-merged.json    `gh pr list` — array of merged PRs (used instead of pr.json when present)
 #   project-items.json `gh project item-list` — {items:[…], totalCount}

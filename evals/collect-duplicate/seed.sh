@@ -13,7 +13,7 @@ gh_fixture issues.json <<'JSON'
 [{"number": 301, "title": "🐛 [bug] checkout: Checkout crashes when the last item is removed", "state": "OPEN",
   "url": "https://github.com/example/shop/issues/301",
   "labels": [{"name": "bug"}, {"name": "source:collect"}, {"name": "collect:sentry"}],
-  "body": "## Board summary\n**medium** bug · owner `unassigned`\n\n## Problem\nCheckout crashes with `TypeError: Cannot read properties of undefined (reading 'items')` when the last item is removed.\n\n## Context\n- **Where:** Checkout, `/checkout`\n  - a. Add one item\n  - b. Open `/checkout`\n  - c. Remove it\n\n## Evidence\nSentry WEB-4411 · 22 events, 9 users (first run)\n\n## Fix\nGuard the empty cart in buildSummary.\n\n## Acceptance Criteria\n- [ ] Removing the last item shows the empty-cart message.\n\n## Risk\n🟢 Low\n\n<!-- super-collect-fingerprint: err|sentry|4411 -->\n<!-- super-collect-source: sentry -->"},
+  "body": "## Board summary\n**medium** bug · owner `unassigned`\n\n## Problem\nCheckout crashes with `TypeError: Cannot read properties of undefined (reading 'items')` when the last item is removed.\n\n## Context\n- **Where:** Checkout, `/checkout`\n  - a. Add one item\n  - b. Open `/checkout`\n  - c. Remove it\n\n## Evidence\nSentry WEB-4411 · 22 events, 9 users (first run)\n\n## Fix\nGuard the empty cart in buildSummary.\n\n## Acceptance Criteria\n- [ ] Removing the last item shows the empty-cart message.\n\n## Risk\n🟢 Low\n\n<!-- factory-collect-fingerprint: err|sentry|4411 -->\n<!-- factory-collect-source: sentry -->"},
  {"number": 290, "title": "Dark mode for the settings page", "state": "OPEN", "url": "https://github.com/example/shop/issues/290",
   "body": "Settings ignores the system dark mode.", "labels": [{"name": "feature"}]}]
 JSON

@@ -9,8 +9,8 @@ const MIN_REST: i64 = 500;
 pub const BUDGET_EXHAUSTED: i32 = 73;
 
 fn state_file() -> String {
-    env::var("SB_GH_GUARD_STATE_FILE")
-        .unwrap_or_else(|_| format!("{}/super-board-gh-budget-{}", env::var("TMPDIR").unwrap_or_else(|_| "/tmp".into()), std::process::id()))
+    env::var("FACTORY_GH_GUARD_STATE_FILE")
+        .unwrap_or_else(|_| format!("{}/factory-board-gh-budget-{}", env::var("TMPDIR").unwrap_or_else(|_| "/tmp".into()), std::process::id()))
 }
 
 fn budget_read() -> i64 {

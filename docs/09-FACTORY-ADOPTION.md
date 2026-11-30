@@ -13,9 +13,9 @@ How to onboard a product repo (for example `acme-web`) into the SoulTech Factory
 
 ## Layer 1 — Pipeline (available now, no VPS needed)
 
-Guard hooks + factory skills + super-board board automation. Works on any developer machine today.
+Guard hooks + factory skills + factory-board board automation. Works on any developer machine today.
 
-**Prerequisite:** super-board must already be set up in the target repo. Run `/super-board onboard` there first if it isn't.
+**Prerequisite:** factory-board must already be set up in the target repo. Run `/factory-board onboard` there first if it isn't.
 
 ### Quick start
 
@@ -28,7 +28,7 @@ The `/factory-adopt` wizard (5 steps) handles everything:
 
 | Step | What happens |
 |---|---|
-| 1 Checks | Verifies super-board is set up, factory postgres is running |
+| 1 Checks | Verifies factory-board is set up, factory postgres is running |
 | 2 Skills | Symlinks 16 factory skills into `<repo>/.claude/skills/` |
 | 3 Guard hooks | Merges factory guard rules into `<repo>/.claude/settings.json` |
 | 4 Org | Creates the org in the factory DB via `scripts/factory-org-bootstrap.sh` |
@@ -62,10 +62,10 @@ Slash commands available in the product repo:
 | `/factory-launch` | Launch content via crewAI |
 | `/factory-copy-review` | Reviews copy and market text against brand rules |
 | `/factory-rules` | Factory operating rules for agents working in this repo |
-| `/super-build` | Build lane — takes a card, implements it, opens a PR |
-| `/super-qa` | QA lane — tests a PR |
-| `/super-review` | Review lane + merge gate |
-| `/super-collect` | Triage — finds problems and files them on the board |
+| `/factory-build` | Build lane — takes a card, implements it, opens a PR |
+| `/factory-qa` | QA lane — tests a PR |
+| `/factory-review` | Review lane + merge gate |
+| `/factory-collect` | Triage — finds problems and files them on the board |
 
 Guard hooks active in the repo:
 - `factory hook guard-secrets` — blocks commits with potential secrets

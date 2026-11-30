@@ -1,6 +1,6 @@
 ---
 name: factory-copy-review
-description: SoulTech UI copy review — es-419 correctness and TenantConfig compliance. super-qa loads it on PRs that touch *.vue files, i18n files, or copy. Use when user says "factory-copy-review", "check copy", or "review UI text".
+description: SoulTech UI copy review — es-419 correctness and TenantConfig compliance. factory-qa loads it on PRs that touch *.vue files, i18n files, or copy. Use when user says "factory-copy-review", "check copy", or "review UI text".
 ---
 
 # factory-copy-review
@@ -41,4 +41,4 @@ For every user-visible string in the diff:
 - <rule>: <file>:<line> — <what is wrong>
 ```
 
-A ❌ finding is a blocking QA finding. Report it as a Gap in super-qa's output.
+A ❌ finding is a blocking QA finding. Report it as a Gap in factory-qa's output.

@@ -3,8 +3,8 @@
 // the schema. Strip comments before validating an actual config file as JSON.
 //
 // One config per GitHub project this repo drives, written to
-// `.claude/super-board/configs/<slug>.json` (committed). The active
-// pointer `.claude/super-board/active` is gitignored and per-machine.
+// `.claude/factory-board/configs/<slug>.json` (committed). The active
+// pointer `.claude/factory-board/active` is gitignored and per-machine.
 
 {
   "version": 1,
@@ -27,14 +27,14 @@
   // Worker dispatch backend. "workflow" (default) drains waves in-session via
   // the factory-board-wave dynamic workflow (references/run-workflow.md);
   // requires dynamic workflows enabled in /config. "claude-p" is the legacy
-  // headless dispatcher (.claude/bin/super-board-run.sh) — explicit opt-in
+  // headless dispatcher (.claude/bin/factory-run.sh) — explicit opt-in
   // only; the dispatcher refuses to run (exit 78) unless set here.
   "worker_backend": "workflow",
 
   // Agent host this project runs on: "claude" | "codex" | "opencode". Separate from
   // worker_backend. Onboard and setup's fix ALWAYS write it (setup fills a missing key
   // from --host and never replaces a set one); setup's check flags any other value.
-  // `super-board-host.sh --config <this file>` uses it only when SUPER_BOARD_HOST and
+  // `factory-host.sh --config <this file>` uses it only when FACTORY_HOST and
   // every env sign (Codex ids, OPENCODE, CLAUDECODE) are absent. See docs/hosts.md.
   "host": "claude",
 
@@ -64,7 +64,7 @@
   "codex": {
     // Optional model name passed to `codex exec -m` for every card, over the
     // Codex ladder. `--codex=<model>` wins; absent/null lets the ladder pick
-    // (run tier x card grade, see scripts/super-board-codex-lane.sh).
+    // (run tier x card grade, see scripts/factory-codex-lane.sh).
     "model": null
   },
 
@@ -107,8 +107,8 @@
   "paths": {
     // `null` when the project has no PROJECT.md.
     "project_md": null,
-    "pre_flight_md": "docs/super-board/pre-flight.md",
-    "runs_dir": "docs/super-board/runs"
+    "pre_flight_md": "docs/factory-board/pre-flight.md",
+    "runs_dir": "docs/factory-board/runs"
   },
 
   // When `true`, Reviewer marks the PR ready but does NOT squash-merge; a
@@ -240,7 +240,7 @@
   // keep resetting `no_progress_cycles`. Default `0`.
   "max_dispatches": 0,
 
-  // Optional project-owned runtime comparison for Super QA/Review. No profile
+  // Optional project-owned runtime comparison for Factory QA/Review. No profile
   // runs unless this is set or the issue asks for it. Paths are repo-relative;
   // scenarios/dependencies stay with the app. See factory-qa runtime-verification.md.
   "runtime_verification": { "config": "docs/runtime/compare.json" },
@@ -282,7 +282,7 @@
   // What the orchestrator does while the usage guard pauses (exit 10).
   //   "none"  — (default) launch nothing; wait for the reset.
   //   "codex" — keep Build and QA moving one card at a time on Codex, headless
-  //             (super-board-codex-lane.sh without --codex). Review stays on
+  //             (factory-codex-lane.sh without --codex). Review stays on
   //             Claude: cards that reach Review wait there for the next Claude
   //             wave. The launcher refuses a fallback lane without this value.
   "usage_fallback": "none",

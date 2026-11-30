@@ -48,8 +48,8 @@ class WorktreePaths(unittest.TestCase):
         helper_bin = self.root / '.claude/bin'; helper_bin.mkdir(parents=True)
         for name in ['factory-github-read.py', 'factory-skills-ready.py']:
             shutil.copy2(PACK / 'scripts' / name, helper_bin / name)
-        self.env['SUPER_BOARD_SKILLS_HOME'] = str(Path(self.tmp.name) / 'home')
-        Path(self.env['SUPER_BOARD_SKILLS_HOME']).mkdir()
+        self.env['FACTORY_SKILLS_HOME'] = str(Path(self.tmp.name) / 'home')
+        Path(self.env['FACTORY_SKILLS_HOME']).mkdir()
         self.env.update(PATH=str(bin_dir) + os.pathsep + self.env["PATH"], BASE_BRANCH="main",
                         REPO_DIR=str(self.root), WORKER_CWD=str(Path(self.tmp.name) / "worker-cwd"))
 

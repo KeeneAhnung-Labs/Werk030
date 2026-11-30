@@ -31,7 +31,7 @@ pub fn run(args: Vec<String>) -> i32 {
             .and_then(|v| v.pointer("/resources/graphql/remaining").and_then(Value::as_i64))
             .unwrap_or(5000)
     } else {
-        // REST misreports graphql; query GraphQL directly like sb_gh_quota_merge
+        // REST misreports graphql; query GraphQL directly like factory_gh_quota_merge
         let rest_rem = Command::new("gh").args(["api", "rate_limit"]).output().ok()
             .and_then(|o| serde_json::from_slice::<Value>(&o.stdout).ok())
             .and_then(|v| v.pointer("/resources/graphql/remaining").and_then(Value::as_i64))

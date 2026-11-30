@@ -34,8 +34,8 @@ Build the factory from three things SoulTech already has or can reuse, plus one 
 | Option | What it is | Verdict |
 |---|---|---|
 | A · Paperclip as is | Run Paperclip and load SoulTech skills into it | **Runner-up.** Covers most MVP needs out of the box. But: React UI you don't own, ~18k files you can't maintain, Express + its own tracker, weaker merge gates, fast churn |
-| B · Full rewrite | Rewrite super-board and Paperclip in SoulTech's stack | Rejected. Months of work rebuilding features SoulTech doesn't need (13 adapters, plugins, chat, voice) |
-| C · **Hybrid import** | Keep super-board lanes (+ Rust `factory`); import Paperclip's adapter package; port its core designs; own Nuxt UI; crewAI for non-code | **Recommended** |
+| B · Full rewrite | Rewrite factory-board and Paperclip in SoulTech's stack | Rejected. Months of work rebuilding features SoulTech doesn't need (13 adapters, plugins, chat, voice) |
+| C · **Hybrid import** | Keep factory-board lanes (+ Rust `factory`); import Paperclip's adapter package; port its core designs; own Nuxt UI; crewAI for non-code | **Recommended** |
 
 **What would flip it to A:** a one-week Paperclip pilot (Phase 1) shows it covers ≥ 80% of the MVP
 `FBR`s, its UI is acceptable to the commercial lead in Spanish, and its idle footprint fits FNFR-03/04. Then
@@ -48,7 +48,7 @@ SoulTech adopts Paperclip, keeps the factory skills and `factory`, and skips Pha
 | Time to first daily use by the commercial lead | ~1 week | 4–6 months | ~10 weeks (end of Phase 2) |
 | Fit with SoulTech stack and rules | Low (React, Express, own tracker) | High | High |
 | Code SoulTech must maintain | None, but no control | All of it | Small: console + crews + `factory` |
-| Merge-gate strength (FBR-21/22) | Medium | High | High (super-board's gate) |
+| Merge-gate strength (FBR-21/22) | Medium | High | High (factory-board's gate) |
 | Upstream churn risk | High | None | Low (one pinned package) |
 | RAM (FNFR-01–09) | Server + Postgres, unmeasured | Lowest possible | Close to B |
 
@@ -65,7 +65,7 @@ the same pattern `soultech-marketplace-web` already uses: a Nuxt app plus `worke
 | `console/workers/` | Same codebase, own process | Wake queue and checkout, run dispatch through the adapter, routine scheduler, budget enforcer, GitHub poller |
 | `crews/` | Python, FastAPI, crewAI | Spec crew, launch crew, marketing routines; woken over NATS, HMAC-signed calls |
 | `factory-cli/` | Rust | Guard hooks and board/GitHub scripts used by the lanes |
-| Root (`skills/`, `workflows/`, `scripts/`, `hooks/`, `tests/`) | super-board layout | Engineering lanes: build, QA, review, merge gate |
+| Root (`skills/`, `workflows/`, `scripts/`, `hooks/`, `tests/`) | factory-board layout | Engineering lanes: build, QA, review, merge gate |
 
 **Console modules.** Each module owns its tables, and other modules call its service, never its tables (FNFR-71):
 
@@ -116,7 +116,7 @@ flowchart LR
     WEB["console web<br/>Nuxt 4 + Nitro BFF"]
     WRK["console workers<br/>queue · routines · budgets · sync"]
     CRW["crews<br/>crewAI + FastAPI"]
-    LANES["engineering lanes<br/>super-board + factory"]
+    LANES["engineering lanes<br/>factory-board + factory"]
     PG[(Postgres)]
   end
   GH[GitHub: repos, issues, Project, PRs]
@@ -184,7 +184,7 @@ sequenceDiagram
   (`PAPERCLIP_API_URL`/`KEY`) is not used. Non-code work goes to crews over NATS + HMAC.
 - **Ending.** Every run writes tokens, cost, exit state and transcript link. The agent process exits
   (FNFR-06).
-- **Fallback if the adapter spike fails:** start `claude -p` directly from the workers. super-board's
+- **Fallback if the adapter spike fails:** start `claude -p` directly from the workers. factory-board's
   legacy runner shows the flags. That loses the adapter's stream parsing and cost accounting,
   which have to be rewritten.
 
@@ -197,7 +197,7 @@ Each becomes an ADR file once accepted.
 | FADR-01 | Hybrid import (option C) | Fit with the stack and rules, small surface to maintain, keeps the strong merge gate | Pilot result in §2 |
 | FADR-02 | One Nuxt/Nitro app + a workers process; no Fastify | Same pattern as marketplace-web; no HMAC hop inside; one process to secure | A module needs separate scaling or its own team |
 | FADR-03 | Postgres is the queue; NATS only nudges | State already lives in Postgres; one durable system, not two | > 50 runs/min, or multi-region |
-| FADR-04 | GitHub is the source of truth for dev cards; the console mirrors them through a GitHub App | super-board, lanes and merge gate depend on it; no double entry | GitHub limits block a needed feature |
+| FADR-04 | GitHub is the source of truth for dev cards; the console mirrors them through a GitHub App | factory-board, lanes and merge gate depend on it; no double entry | GitHub limits block a needed feature |
 | FADR-05 | Claude Code for code work; crewAI for non-code crews; the same skill text is the instruction source for both | No coding harness (300–800 MB) for writing specs and posts; crewAI is already a marketplace-agents dependency | crewAI evals < 90% (FNFR-92) or no RAM/cost gain: run those as Claude Code lanes, whose skills already work |
 | FADR-06 | ZITADEL OIDC for people; GitHub App installation tokens for agents | Already running in staging; short-lived, repo-scoped tokens (FNFR-33) | — |
 | FADR-07 | Rust only for `factory` (hooks, scripts) | That's where the per-call overhead is (FNFR-01); the console stays in the team's TS stack | — |
@@ -210,15 +210,15 @@ so the factory's Phases 0–1 run mostly as agent work, and hands-on console wor
 
 ### Phase 0 · Engineering lanes on Rust: 26 Nov → 11 Dec
 
-Repo layout: the root keeps super-board's layout (`skills/`, `scripts/`, `hooks/`, `workflows/`,
+Repo layout: the root keeps factory-board's layout (`skills/`, `scripts/`, `hooks/`, `workflows/`,
 `tests/`) so upstream fixes still merge. `factory-cli/`, `console/` and `crews/` are added alongside, and these docs
 stay in `docs/`.
 
-1. **Import** super-board at `EricTechPro/super-board@d0b7d5a` into the repo root, leaving `docs/`
+1. **Import** factory-board at `EricTechPro/super-board@d0b7d5a` into the repo root, leaving `docs/`
    as it is. Keep its LICENSE and credit it as upstream.
 2. **Strip** what SoulTech doesn't use, together with its tests:
-   - `super-board-run.sh` (claude-p backend)
-   - `super-board-codex-*.sh` and `super-board-host.sh`
+   - `factory-run.sh` (claude-p backend)
+   - `factory-board-codex-*.sh` and `factory-host.sh`
    - readme-sync, the landing site and `pages.yml`
    - Windows and Python 3.9/3.10 from the CI matrix
 3. **`factory` crate** (`factory-cli/`):
@@ -226,7 +226,7 @@ stay in `docs/`.
      no GitHub SDK.
    - **Build:** release profile with lto and strip. Cross-compile for macOS arm64 and Linux arm64 (FNFR-74).
 4. **Port behind shims.** Each old script path becomes `exec factory <subcommand> "$@"`, so skills,
-   `workflows/super-board-wave.js` and the existing 66 tests don't change. Hooks call
+   `workflows/factory-wave.js` and the existing 66 tests don't change. Hooks call
    `factory hook <name>` directly. Exit codes stay exactly as they are: 7 human merge, 8 needs you, 9 verify config,
    64 bad read, 78, 79 halt. Port order:
    1. the hooks (5 guards and cleanup-wt)
@@ -245,14 +245,14 @@ stay in `docs/`.
 ### Phase 1 · SoulTech skills, GitHub process, pilot: 30 Nov → 18 Dec (runs alongside Phase 0)
 
 1. **Skills**:
-   - **`factory-rules`**: `04-SOULTECH-CONTEXT.md` rules as checks. super-build loads it,
-     super-review grades against it and `skills-ready` requires it.
-   - **`factory-copy-review`**: es-419 and TenantConfig checks. super-qa runs it on PRs that touch UI text.
+   - **`factory-rules`**: `04-SOULTECH-CONTEXT.md` rules as checks. factory-build loads it,
+     factory-review grades against it and `skills-ready` requires it.
+   - **`factory-copy-review`**: es-419 and TenantConfig checks. factory-qa runs it on PRs that touch UI text.
    - **`factory-spec`** (FBR-12).
    - **`factory-launch`** (FBR-30, never publishes).
    - **Repo profiles** for the three products.
    - **Agent identity in the lanes** (FBR-45, FNFR-39): each lane maps to an agent role in BRD §4.2.
-     super-board already prefixes comments with `[builder]`, `[qa]` and `[reviewer]`. Add a
+     factory-board already prefixes comments with `[builder]`, `[qa]` and `[reviewer]`. Add a
      `Factory-Run: <run_id>` trailer to lane commits and the run id to handoff comments.
 2. **GitHub process** (no new board column):
    - **Labels:** `dept:business`, `dept:marketing`, `dept:dev`, `lane:spec`, `lane:launch`,
@@ -260,8 +260,8 @@ stay in `docs/`.
    - **Issue templates** in es-419 ("Solicitud de negocio", "Solicitud de marketing").
    - **Merge-policy category `business`** with `dept:business`/`needs:acceptance`. This needs config only, no code, because gate exit 7 already sends the PR to a human.
    - **`spec` and `launch` lanes**, routed by label like `qa`. The routing lives in
-     `scripts/super-board-wave-plan.sh`, `workflows/super-board-wave.js` and
-     `skills/super-board/references/run.md`, which change together.
+     `scripts/factory-wave-plan.sh`, `workflows/factory-wave.js` and
+     `skills/factory-board/references/run.md`, which change together.
 3. **Paperclip pilot** (decision D3, 30 Nov → 4 Dec). The CTO installs it
    (`npx paperclipai onboard --yes`) with their own credentials. Then:
    1. Create one org with three agents: engineering with the factory skills, business analyst, marketing.
@@ -325,7 +325,7 @@ Sub-phases:
 
 **4.0b · Factory pipeline for product repos (unblocked, now)**
 - `factory factory-adopt <repo>` — symlinks factory skills + merges guard hooks into a product repo ✓
-- `skills/factory-adopt/SKILL.md` — interactive `/factory-adopt` wizard (like `/super-board onboard`) ✓
+- `skills/factory-adopt/SKILL.md` — interactive `/factory-adopt` wizard (like `/factory-board onboard`) ✓
 - `scripts/factory-org-bootstrap.sh` — creates org + repo_links in factory DB without console UI ✓
 - `scripts/factory-run-trigger.sh` — fires crew runs via NATS from CLI ✓
 - `docs/09-FACTORY-ADOPTION.md` — step-by-step adoption guide ✓
@@ -392,7 +392,7 @@ work. At most 1–2 Opus agents run at once. Each writer gets its own worktree.
 
 ## 8 · Progress
 
-- [x] 0.1 super-board imported at d0b7d5a, upstream credited `437ca79`
+- [x] 0.1 factory-board imported at d0b7d5a, upstream credited `437ca79`
 - [x] 0.2 Legacy/other-host files and tests removed; `bash tests/run-safety.sh` green `0c64e60`
 - [x] 0.3 `factory` crate + `factory hook *`; old/new outputs match on `tests/fixtures` `d4fedde`
 - [x] 0.4 Board/GitHub core scripts behind shims `263a638`
@@ -404,7 +404,7 @@ work. At most 1–2 Opus agents run at once. Each writer gets its own worktree.
 
 Constraints discovered during the port that Phase 1+ should know:
 
-- `scripts/super-board-github-read.py` cannot be replaced with a bash shim — `approval.py` and `collect-state.py` import it as a Python module. Full Rust port deferred; `factory github-read` is the new shell entry point.
+- `scripts/factory-github-read.py` cannot be replaced with a bash shim — `approval.py` and `collect-state.py` import it as a Python module. Full Rust port deferred; `factory github-read` is the new shell entry point.
 - `install.sh` and `get.sh` are distributable scripts that must work before the factory binary is installed; they delegate to factory when available but cannot be pure shims.
 - Python scripts with dual lives (executable + importable module: `status.py`, `approval.py`, `skills-ready.py`, `collect-state.py`) keep their original module-level code; the factory delegation lives only in `if __name__ == '__main__':`.
 - FNFR-74 (cross-compile macOS arm64 + Linux arm64) is not yet wired; pending CI matrix addition.

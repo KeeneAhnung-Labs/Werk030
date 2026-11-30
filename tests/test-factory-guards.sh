@@ -90,7 +90,7 @@ rm -rf "$REPO"
 REPO=$(mktemp -d); REPO=$(cd "$REPO" && pwd -P)
 git -C "$REPO" init -q -b main
 git -C "$REPO" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
-mkdir -p "$REPO/.claude/super-board/configs"; echo '{"base_branch":"staging"}' > "$REPO/.claude/super-board/configs/app.json"
+mkdir -p "$REPO/.claude/factory-board/configs"; echo '{"base_branch":"staging"}' > "$REPO/.claude/factory-board/configs/app.json"
 pp() { CLAUDE_PROJECT_DIR="$REPO" expect "$1" guard-protected-push "$(bash_cmd "$2" "${4:-$REPO}")" "$3"; }
 pp deny  'git push --force origin main'                 "force push to main"
 pp deny  'git push -f origin staging'                   "force push to config base_branch"
@@ -108,8 +108,8 @@ pp allow 'git push --force-with-lease origin feat'      "force push to feature b
 pp allow 'git push'                                     "bare push on a feature branch"
 pp allow 'git push origin --tags'                       "tags only"
 pp allow 'echo "git push --force origin main"'          "quoted text is not a command"
-OUT=$(SB_ALLOW_PROTECTED_PUSH=1 CLAUDE_PROJECT_DIR="$REPO" $FACTORY_CLI hook guard-protected-push <<< "$(bash_cmd 'git push --force origin main' "$REPO")" 2>/dev/null) || true
-[ -z "$OUT" ] || fail "SB_ALLOW_PROTECTED_PUSH=1 should turn the guard off"; PASS=$((PASS + 1))
+OUT=$(FACTORY_ALLOW_PROTECTED_PUSH=1 CLAUDE_PROJECT_DIR="$REPO" $FACTORY_CLI hook guard-protected-push <<< "$(bash_cmd 'git push --force origin main' "$REPO")" 2>/dev/null) || true
+[ -z "$OUT" ] || fail "FACTORY_ALLOW_PROTECTED_PUSH=1 should turn the guard off"; PASS=$((PASS + 1))
 rm -rf "$REPO"
 
 # ---- guard-delete-outside ----------------------------------------------------

@@ -10,7 +10,7 @@
 #   - Side effects:
 #       * git worktree add -b loop/issue-N .claude/worktrees/issue-N BASE_BRANCH
 #       * runs `claude -p` inside that worktree with the composed prompt
-#       * captures stdout+stderr to .planning/super-build-logs/issue-N.log
+#       * captures stdout+stderr to .planning/factory-build-logs/issue-N.log
 #   - Exit codes:
 #       0  success           — worker produced `🔧 [chore] loop: close #N` commit on loop/issue-N
 #       2  worker non-zero   — `claude -p` exited non-zero AND no recognizable done/WIP marker
@@ -80,7 +80,7 @@ fi
 
 WORKTREE_DIR=".claude/worktrees/issue-$N"
 WORKER_BRANCH="loop/issue-$N"
-LOG_DIR="$REPO_DIR/.planning/super-build-logs"
+LOG_DIR="$REPO_DIR/.planning/factory-build-logs"
 LOG_FILE="$LOG_DIR/issue-$N.log"
 PROMPT_FILE="$LOG_DIR/issue-$N.prompt.md"
 
@@ -102,16 +102,16 @@ if git rev-parse --verify "$WORKER_BRANCH" >/dev/null 2>&1; then
 fi
 
 # Compose the worker prompt: preamble + issue body + working-dir footer
-SB_BIN="$REPO_DIR/.claude/bin"
-ISSUE_JSON=$(python3 "$SB_BIN/factory-github-read.py" --kind issue -- issue view "$N" --json number,title,body 2>&1) || {
+FACTORY_BIN="$REPO_DIR/.claude/bin"
+ISSUE_JSON=$(python3 "$FACTORY_BIN/factory-github-read.py" --kind issue -- issue view "$N" --json number,title,body 2>&1) || {
   echo "error: gh issue view #$N failed:" >&2
   echo "$ISSUE_JSON" >&2
   exit 79
 }
-LABELS_JSON=$(python3 "$SB_BIN/factory-github-read.py" --kind json -- issue view "$N" --json labels) || exit $?
+LABELS_JSON=$(python3 "$FACTORY_BIN/factory-github-read.py" --kind json -- issue view "$N" --json labels) || exit $?
 CARD_JSON=$(printf '%s' "$ISSUE_JSON" | jq -c --argjson labels "$LABELS_JSON" '[{number:.number,status:"Ready",body:.body,labels:($labels.labels // [])}]')
 SKILLS_RC=0
-printf '%s' "$CARD_JSON" | python3 "$SB_BIN/factory-skills-ready.py" --root "$REPO_DIR" --host claude --cards - --lane build || SKILLS_RC=$?
+printf '%s' "$CARD_JSON" | python3 "$FACTORY_BIN/factory-skills-ready.py" --root "$REPO_DIR" --host claude --cards - --lane build || SKILLS_RC=$?
 [ "$SKILLS_RC" -eq 0 ] || exit "$SKILLS_RC"
 mkdir -p "$LOG_DIR"
 

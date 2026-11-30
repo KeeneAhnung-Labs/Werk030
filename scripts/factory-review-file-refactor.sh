@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# super-review-file-refactor.sh — file a deepening opportunity spotted during review.
+# factory-review-file-refactor.sh — file a deepening opportunity spotted during review.
 #
-# Super Review's gate is merge-or-bounce. A shallow module in an otherwise-correct
+# Factory Review's gate is merge-or-bounce. A shallow module in an otherwise-correct
 # diff is a future ticket, not a reason to hold a green PR — so this script files
 # the card and gets out of the way. Missing optional column configuration is a
 # warning; unavailable required evidence or an unknown write outcome pauses the
@@ -9,11 +9,11 @@
 #
 # A card with real acceptance criteria lands in Ready; one without lands in Backlog.
 # A bare note has had no human eyes on it; auto-promoting it to Ready would feed the
-# build lane work nobody asked for. It waits for `super-board lint` like any other
+# build lane work nobody asked for. It waits for `factory-board lint` like any other
 # unrefined ticket.
 #
 # Usage:
-#   super-review-file-refactor.sh --config <config.json> \
+#   factory-review-file-refactor.sh --config <config.json> \
 #     --title "<one-line shape problem>" \
 #     --body-file <path.md> \
 #     --fingerprint "<module>|<shape-problem>" \
@@ -80,7 +80,7 @@ python3 "$GITHUB_READ" --check || exit $?
 # --- dedupe -----------------------------------------------------------------
 # The fingerprint is stamped into the body as an HTML comment so it survives
 # edits to the prose and stays invisible on the rendered issue.
-STAMP="<!-- super-review-fingerprint: ${FINGERPRINT} -->"
+STAMP="<!-- factory-review-fingerprint: ${FINGERPRINT} -->"
 REPO_NAME="${REPO_FLAG[1]:-}"
 if [ -z "$REPO_NAME" ]; then
   REPO_NAME=$(python3 "$GITHUB_READ" --kind scalar -- repo view --json nameWithOwner --jq .nameWithOwner) || exit $?
@@ -105,7 +105,7 @@ fi
 #
 # A card with real acceptance criteria is buildable, so it goes to `Ready` and the
 # next wave takes it. A card without them is a note, and `Ready` feeds the Builder
-# lane directly — so it goes to the holding column and waits for `super-board
+# lane directly — so it goes to the holding column and waits for `factory-board
 # lint` like any other unrefined ticket.
 #
 # This used to be an unconditional `Backlog`, which was wrong twice over: it fed
@@ -132,7 +132,7 @@ trap 'rm -f "$BODY_TMP"' EXIT
     echo
     echo "## Acceptance Criteria"
     echo
-    echo "- [ ] _Not written by the Reviewer that filed this. Run \`super-board lint\` on this card"
+    echo "- [ ] _Not written by the Reviewer that filed this. Run \`factory-board lint\` on this card"
     echo "      before it is built — a card graded against criteria nobody wrote is graded against"
     echo "      nothing._"
   fi
@@ -161,7 +161,7 @@ trap 'rm -f "$BODY_TMP"' EXIT
   if [ -n "$PR" ]; then echo "**Spotted reviewing:** #${PR}"; fi
   echo "**Recommendation strength:** ${STRENGTH}"
   echo
-  echo "_Filed by Super Review. Not a merge blocker — the PR that surfaced this merged._"
+  echo "_Filed by Factory Review. Not a merge blocker — the PR that surfaced this merged._"
   echo "_Run \`improve-codebase-architecture\` against this card to design the fix._"
   echo
   echo "$STAMP"

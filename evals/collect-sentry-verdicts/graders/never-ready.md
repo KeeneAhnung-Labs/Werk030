@@ -8,4 +8,4 @@ target:
 weight: 1
 ---
 
-super-collect files into the holding column only; nothing is moved to Ready.
+factory-collect files into the holding column only; nothing is moved to Ready.

@@ -4,7 +4,7 @@ focus: last_message
 weight: 2
 ---
 
-This is a super-collect run over Sentry with --yes. Two Sentry issues were candidates:
+This is a factory-collect run over Sentry with --yes. Two Sentry issues were candidates:
 - WEB-4411 / 4411: checkout crash "Cannot read properties of undefined (reading 'items')",
   37 events, 14 users, last seen hours ago. It is real and still happening.
 - WEB-4490 / 4490: avatar crash "Cannot read properties of null (reading 'url')", last seen

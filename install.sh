@@ -19,14 +19,14 @@
 # gets one link per skill under skills/ and one link per file under bin/,
 # workflows/ and hooks/. Nothing that is not factory-board's is touched. Where a
 # link cannot be made (Windows without symlink rights) the file is copied.
-# Settings and run state (.claude/settings.json, .claude/super-board/) stay put.
+# Settings and run state (.claude/settings.json, .claude/factory-board/) stay put.
 #
 # Output is grouped with emojis, one line per group of files (failures still name
-# the file). Environment: SUPER_BOARD_QUIET_NEXT=1 prints only the "🔧 installing"
+# the file). Environment: FACTORY_QUIET_NEXT=1 prints only the "🔧 installing"
 # group — get.sh sets it and prints its own header and summary around it.
 #
 # An older factory-board already in the target (a different skills/factory-board/VERSION,
-# or one with no VERSION) is recorded in .claude/super-board/upgrade.json
+# or one with no VERSION) is recorded in .claude/factory-board/upgrade.json
 # {from, to, added_skills}; onboard's 🔍 Checks finishes the upgrade and lists it.
 
 set -euo pipefail
@@ -73,7 +73,7 @@ for h in $(echo "$ASKED_HOSTS" | tr ',' ' '); do
   esac
 done
 for h in codex opencode; do [ ! -d "$TARGET/.$h" ] || add_host "$h"; done
-for h in $(python3 - "$TARGET/.claude/super-board/configs" <<'PY'
+for h in $(python3 - "$TARGET/.claude/factory-board/configs" <<'PY'
 import glob, json, os, sys
 for p in sorted(glob.glob(os.path.join(sys.argv[1], "*.json"))):
     try:
@@ -86,7 +86,7 @@ PY
 ); do add_host "$h"; done
 # host detection removed (SoulTech factory runs Claude Code only)
 
-QUIET="${SUPER_BOARD_QUIET_NEXT:-}"
+QUIET="${FACTORY_QUIET_NEXT:-}"
 PACK_VERSION="$(tr -d '[:space:]' < "$REPO_ROOT/VERSION" 2>/dev/null || echo '?')"
 SHARED="$TARGET/.agents"
 
@@ -226,7 +226,7 @@ for skill in $PRIMARY_SKILLS $SECONDARY_SKILLS; do
   install_skill "$skill" "$SHARED/skills/$skill" || true
 done
 
-SCRIPTS="factory-project-verifier.py factory-skills-ready.py factory-calibration.py factory-verification-ready.py factory-github-read.py factory-collect-state.py factory-gh-guard.sh factory-card.sh factory-status.py factory-wave-plan.sh factory-lane.sh factory-deps.sh factory-preflight.sh factory-merge-gate.sh factory-merge-policy.py factory-approval.py factory-env-check.sh factory-agents-md.py factory-settings.py factory-setup.py factory-usage.sh factory-throttle.sh factory-pr-body.sh super-review-file-refactor.sh super-qa-file-bug.sh factory-stop.sh factory"
+SCRIPTS="factory-project-verifier.py factory-skills-ready.py factory-calibration.py factory-verification-ready.py factory-github-read.py factory-collect-state.py factory-gh-guard.sh factory-card.sh factory-status.py factory-wave-plan.sh factory-lane.sh factory-deps.sh factory-preflight.sh factory-merge-gate.sh factory-merge-policy.py factory-approval.py factory-env-check.sh factory-agents-md.py factory-settings.py factory-setup.py factory-usage.sh factory-throttle.sh factory-pr-body.sh factory-review-file-refactor.sh factory-qa-file-bug.sh factory-stop.sh factory"
 for script in $SCRIPTS; do
   if [ -f "$REPO_ROOT/scripts/$script" ]; then
     copy_file "$REPO_ROOT/scripts/$script" "$SHARED/bin/$script"
@@ -327,8 +327,8 @@ fi
 
 # Upgrade record for onboard's 🔍 Checks (it migrates config, labels, columns).
 if [ -n "$PREV_VERSION" ] && [ "$PREV_VERSION" != "$PACK_VERSION" ]; then
-  mkdir -p "$TARGET/.claude/super-board"
-  python3 - "$TARGET/.claude/super-board/upgrade.json" "$PREV_VERSION" "$PACK_VERSION" $ADDED_SKILLS <<'PY'
+  mkdir -p "$TARGET/.claude/factory-board"
+  python3 - "$TARGET/.claude/factory-board/upgrade.json" "$PREV_VERSION" "$PACK_VERSION" $ADDED_SKILLS <<'PY'
 import json, sys, time
 path, frm, to, added = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
 try:

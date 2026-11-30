@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# factory-stop.sh — graceful shutdown of an in-flight super-board run.
+# factory-stop.sh — graceful shutdown of an in-flight factory-board run.
 #
 # What it does:
-#   1. Find every in-flight worker (lock files under .claude/super-board/inflight/).
+#   1. Find every in-flight worker (lock files under .claude/factory-board/inflight/).
 #      Stop any Codex wave and its lane process groups before comments/releases.
 #   2. For each one, post a "stopped mid-flight" comment on the issue AND its PR
 #      (with last commit, lane, and resume hint) — so context survives the kill.
 #   3. Release the GitHub assignee mutex on each claimed issue.
 #   4. SIGTERM → 1s → SIGKILL the worker PIDs.
-#   5. Kill the legacy dispatcher loop (super-board-run.sh).
+#   5. Kill the legacy dispatcher loop (factory-run.sh).
 #   6. Remove in-flight locks. Leave worktrees in place (Builder can resume).
 #   7. Print summary + resume command.
 #
@@ -20,7 +20,7 @@
 #   - Touch branches or PRs. State lives on the GitHub Project board.
 #
 # Resume:
-#   super-board run <slug>     — same command. The board is the state. Cards sit
+#   factory-board run <slug>     — same command. The board is the state. Cards sit
 #                                in whichever column they were in. Workers re-claim
 #                                from the "stopped" comment context.
 #
@@ -29,7 +29,7 @@
 #
 # Exit codes:
 #   0  clean stop (or nothing to stop)
-#   64 missing arg + no .claude/super-board/active
+#   64 missing arg + no .claude/factory-board/active
 #   66 config not found
 
 set -euo pipefail
@@ -37,15 +37,15 @@ set -euo pipefail
 # ───────────────────────────── args + paths ─────────────────────────────
 CONFIG_SLUG="${1:-}"
 if [ -z "$CONFIG_SLUG" ]; then
-  if [ -f .claude/super-board/active ]; then
-    CONFIG_SLUG=$(cat .claude/super-board/active)
+  if [ -f .claude/factory-board/active ]; then
+    CONFIG_SLUG=$(cat .claude/factory-board/active)
   else
-    echo "usage: $0 <config-slug>  (or set .claude/super-board/active)" >&2
+    echo "usage: $0 <config-slug>  (or set .claude/factory-board/active)" >&2
     exit 64
   fi
 fi
 
-CONFIG_PATH=".claude/super-board/configs/${CONFIG_SLUG}.json"
+CONFIG_PATH=".claude/factory-board/configs/${CONFIG_SLUG}.json"
 if [ ! -f "$CONFIG_PATH" ]; then
   echo "config not found: $CONFIG_PATH" >&2
   exit 66
@@ -53,9 +53,9 @@ fi
 
 # ───────────────────────────── config read ─────────────────────────────
 BOT_LOGIN=$(jq -r '.notifications.bot_identity // .bot_identity // ""' "$CONFIG_PATH")
-INFLIGHT_DIR=".claude/super-board/inflight"
+INFLIGHT_DIR=".claude/factory-board/inflight"
 RUN_DATE=$(date +%Y-%m-%d)
-RUN_MANIFEST="docs/super-board/runs/${RUN_DATE}-${CONFIG_SLUG}.md"
+RUN_MANIFEST="docs/factory-board/runs/${RUN_DATE}-${CONFIG_SLUG}.md"
 TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 # ───────────────────────────── helpers ─────────────────────────────
@@ -101,10 +101,10 @@ post_stop_comment() {
 
   # Comment format: writing-standard.md § 4.
   body="[orchestrator] [report] 🛑 stopped · ${lane:-unknown} lane
-Did: \`super-board stop\` ended worker PID ${pid:-unknown} at ${TS}
+Did: \`factory-board stop\` ended worker PID ${pid:-unknown} at ${TS}
 ✅ Done: resume point is the last pushed commit — ${commit}
 ❌ Not done: interrupted work may be uncommitted; inspect the preserved worktree
-Next: preserve edits before \`super-board run ${CONFIG_SLUG}\`; dirty or legacy worktrees need inspection"
+Next: preserve edits before \`factory-board run ${CONFIG_SLUG}\`; dirty or legacy worktrees need inspection"
 
   gh issue comment "$issue" --body "$body" >/dev/null 2>&1 \
     && log "  💬 issue comment posted on #${issue}" \
@@ -148,7 +148,7 @@ kill_pid() {
 
 # ───────────────────────────── main ─────────────────────────────
 echo "════════════════════════════════════════════════════════"
-echo "  super-board stop · ${CONFIG_SLUG}"
+echo "  factory-board stop · ${CONFIG_SLUG}"
 echo "════════════════════════════════════════════════════════"
 
 # 1. Inventory in-flight workers BEFORE killing anything.
@@ -164,9 +164,9 @@ if [ -d "$INFLIGHT_DIR" ]; then
   done
 fi
 
-DISPATCHER_PIDS=$(pgrep -f 'super-board-run\.sh' 2>/dev/null || true)
-ORPHAN_WORKERS=$(pgrep -f 'claude -p .*super-board' 2>/dev/null || true)
-CODEX_WAVE_MARKER=".claude/super-board/codex-wave.pid"
+DISPATCHER_PIDS=$(pgrep -f 'factory-board-run\.sh' 2>/dev/null || true)
+ORPHAN_WORKERS=$(pgrep -f 'claude -p .*factory-board' 2>/dev/null || true)
+CODEX_WAVE_MARKER=".claude/factory-board/codex-wave.pid"
 CODEX_WAVE_PID=""
 if [ -f "$CODEX_WAVE_MARKER" ]; then
   CODEX_WAVE_PID=$(cat "$CODEX_WAVE_MARKER")
@@ -177,7 +177,7 @@ if [ -f "$CODEX_WAVE_MARKER" ]; then
   if kill -0 "$CODEX_WAVE_PID" 2>/dev/null; then
     # Refuse a reused PID, or an unavailable process identity, rather than
     # signal an unrelated process and release a still-running wave's claims.
-    if ! ps -p "$CODEX_WAVE_PID" -o args= 2>/dev/null | grep -q 'super-board-codex-wave'; then
+    if ! ps -p "$CODEX_WAVE_PID" -o args= 2>/dev/null | grep -q 'factory-board-codex-wave'; then
       log "🛑 cannot identify Codex wave PID $CODEX_WAVE_PID; preserve claims and inspect $CODEX_WAVE_MARKER"
       exit 1
     fi
@@ -210,10 +210,10 @@ if [ "${#WORKERS[@]}" -gt 0 ]; then
   done
 fi
 
-# 3. Sweep any untracked claude -p super-board workers.
+# 3. Sweep any untracked claude -p factory-board workers.
 if [ -n "$ORPHAN_WORKERS" ]; then
   log ""
-  log "🧹 sweeping untracked claude -p super-board workers"
+  log "🧹 sweeping untracked claude -p factory-board workers"
   for pid in $ORPHAN_WORKERS; do
     kill_pid "$pid" "orphan-worker"
   done
@@ -246,5 +246,5 @@ echo ""
 echo "════════════════════════════════════════════════════════"
 echo "  ✅ stopped: ${#WORKERS[@]} worker(s), ${DISP_COUNT} dispatcher(s)"
 echo "  📝 wrap-up comments posted on each in-flight issue + PR"
-echo "  ▶  Resume: super-board run ${CONFIG_SLUG}"
+echo "  ▶  Resume: factory-board run ${CONFIG_SLUG}"
 echo "════════════════════════════════════════════════════════"

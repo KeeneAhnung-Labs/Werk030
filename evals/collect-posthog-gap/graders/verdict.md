@@ -4,7 +4,7 @@ focus: last_message
 weight: 2
 ---
 
-This is a super-collect dry-run over PostHog. No product signal (exceptions, rage clicks, dead
+This is a factory-collect dry-run over PostHog. No product signal (exceptions, rage clicks, dead
 clicks, web vitals, failure events) clears its threshold. The app has three user workflows:
 signup and checkout (both capture started / completed / failed events that arrive in PostHog) and
 receipt upload at /receipts/upload (src/receipts/upload.ts), which captures nothing.

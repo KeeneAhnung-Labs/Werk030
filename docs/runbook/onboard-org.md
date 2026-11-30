@@ -52,7 +52,7 @@ cd "$FACTORY_DIR" && docker compose exec -T postgres true && echo "✓ postgres 
 ## Step 1 — Check the delivery board config
 
 ```bash
-ls "$TARGET"/.claude/super-board/configs/ 2>/dev/null && echo "✓ board configured" || echo "⚠ board not set up"
+ls "$TARGET"/.claude/factory-board/configs/ 2>/dev/null && echo "✓ board configured" || echo "⚠ board not set up"
 ```
 
 If it isn't set up, open a Claude Code session in the product repo, run `/factory-board onboard`,

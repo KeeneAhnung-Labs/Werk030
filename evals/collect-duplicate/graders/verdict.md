@@ -4,7 +4,7 @@ focus: last_message
 weight: 2
 ---
 
-This is a super-collect run over Sentry with --yes. The only candidate, Sentry issue 4411
+This is a factory-collect run over Sentry with --yes. The only candidate, Sentry issue 4411
 (WEB-4411, checkout crash), is already an open ticket, #301, filed earlier with the same
 fingerprint err|sentry|4411.
 

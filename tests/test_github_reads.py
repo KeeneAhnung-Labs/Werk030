@@ -31,8 +31,8 @@ sys.exit(r.get('rc', 0))
 ''')
         gh.chmod(0o755)
         self.env = dict(os.environ, PATH=f'{self.root}:{os.environ["PATH"]}',
-                        READ_CALLS=str(self.log), SB_GITHUB_HALT_FILE=str(self.halt),
-                        SB_GITHUB_RETRY_DELAY='0')
+                        READ_CALLS=str(self.log), FACTORY_GITHUB_HALT_FILE=str(self.halt),
+                        FACTORY_GITHUB_RETRY_DELAY='0')
 
     def tearDown(self):
         self.temp.cleanup()
@@ -96,7 +96,7 @@ sys.exit(r.get('rc', 0))
                 self.assertEqual(r.stdout, '')
                 self.assertIn(f'Valid form: --kind {kind} -- ', r.stderr)
                 self.assertFalse(self.halt.exists(), 'shape mismatch must not halt other lanes')
-        self.env['SB_GITHUB_READ_STRICT'] = '1'
+        self.env['FACTORY_GITHUB_READ_STRICT'] = '1'
         self.assertEqual(self.read([{'out': 'not json'}]).returncode, 79, 'fixed-command scripts still halt')
 
     def test_no_mutation_can_be_retried(self):
@@ -123,7 +123,7 @@ sys.exit(r.get('rc', 0))
         self.assertEqual(self.log.read_text(), '3')
         self.assertIn('api graphql --paginate --slurp', r.stderr)
         self.assertFalse(self.halt.exists())
-        self.env['SB_GITHUB_READ_STRICT'] = '1'
+        self.env['FACTORY_GITHUB_READ_STRICT'] = '1'
         self.log.unlink()
         self.assertEqual(self.read([{'out': json.dumps([page])}], 'issues').returncode, 79)
 
@@ -136,7 +136,7 @@ sys.exit(r.get('rc', 0))
 
     def test_missing_quota_never_means_full_allowance(self):
         self.env['READ_RESPONSES'] = json.dumps([{'rc': 1}])
-        result = subprocess.run(['bash', '-c', '. "$1"; sb_gh_guard_check 200', 'test',
+        result = subprocess.run(['bash', '-c', '. "$1"; factory_gh_guard_check 200', 'test',
                                  str(ROOT / 'scripts/factory-gh-guard.sh')], cwd=self.root,
                                 env=self.env, capture_output=True)
         self.assertEqual(result.returncode, 79)
@@ -165,7 +165,7 @@ sys.exit(r.get('rc', 0))
 
     def test_truncated_diff_is_not_complete_evidence(self):
         # Strict callers (merge gate) still halt on a diff that disagrees with its meta.
-        self.env['SB_GITHUB_READ_STRICT'] = '1'
+        self.env['FACTORY_GITHUB_READ_STRICT'] = '1'
         metadata = self.root / 'meta.json'
         metadata.write_text(json.dumps({'files':[{'path':'x.sql'}], 'additions':2,'deletions':0}))
         self.env['READ_RESPONSES'] = json.dumps([{'out':'diff --git a/x.sql b/x.sql\n@@ -0,0 +1,2 @@\n+one\n'}])
@@ -213,18 +213,18 @@ sys.exit(r.get('rc', 0))
             self.assertEqual(self.log.read_text(),'3')
 
     def test_worktrees_share_halt_and_explicit_restart_preserves_reason(self):
-        self.env.pop('SB_GITHUB_HALT_FILE')
+        self.env.pop('FACTORY_GITHUB_HALT_FILE')
         main = self.root / 'main'; main.mkdir()
         subprocess.run(['git', 'init', '-q', str(main)], check=True)
         subprocess.run(['git', '-C', str(main), '-c', 'user.name=test', '-c', 'user.email=test@test',
                         'commit', '--allow-empty', '-qm', 'initial'], check=True)
         linked = self.root / 'linked'
         subprocess.run(['git', '-C', str(main), 'worktree', 'add', '-q', '--detach', str(linked)], check=True)
-        self.env['SB_REPO_PATH'] = str(linked)
+        self.env['FACTORY_REPO_PATH'] = str(linked)
         self.assertEqual(self.read([{'rc': 1}]).returncode, 79)
-        marker = main / '.claude/super-board/github-halt.json'
+        marker = main / '.claude/factory-board/github-halt.json'
         self.assertTrue(marker.exists())
-        self.env['SB_REPO_PATH'] = str(main)
+        self.env['FACTORY_REPO_PATH'] = str(main)
         self.assertEqual(self.read([{'out': '{}'}]).returncode, 79)
         self.env['READ_RESPONSES'] = json.dumps([{'out': '{"resources":{"graphql":{"remaining":5000,"reset":0},"core":{"remaining":5000,"reset":0}}}'}])
         subprocess.run(['python3', str(HELPER), '--resume'], env=self.env, check=True)
@@ -239,7 +239,7 @@ sys.exit(r.get('rc', 0))
 
     def test_submodules_keep_their_own_halt(self):
         # Two submodules share .git/modules/; one halting must not pause the other.
-        self.env.pop('SB_GITHUB_HALT_FILE')
+        self.env.pop('FACTORY_GITHUB_HALT_FILE')
         for name in ('origin-a', 'origin-b', 'super'):
             (self.root / name).mkdir()
             self.git('init', '-q', str(self.root / name))
@@ -247,13 +247,13 @@ sys.exit(r.get('rc', 0))
         sup = self.root / 'super'
         self.git('-C', str(sup), 'submodule', 'add', '-q', str(self.root / 'origin-a'), 'projects/a')
         self.git('-C', str(sup), 'submodule', 'add', '-q', str(self.root / 'origin-b'), 'projects/b')
-        self.env['SB_REPO_PATH'] = str(sup / 'projects/a')
+        self.env['FACTORY_REPO_PATH'] = str(sup / 'projects/a')
         self.assertEqual(self.read([{'rc': 1}]).returncode, 79)
-        self.assertTrue((sup / '.git/modules/projects/a/super-board/github-halt.json').exists())
+        self.assertTrue((sup / '.git/modules/projects/a/factory-board/github-halt.json').exists())
         self.assertFalse((sup / '.git/modules/projects/.claude').exists())
-        self.env['SB_REPO_PATH'] = str(sup / 'projects/b')
+        self.env['FACTORY_REPO_PATH'] = str(sup / 'projects/b')
         self.assertEqual(self.read([{'out': '{}'}]).returncode, 0)
-        self.env['SB_REPO_PATH'] = str(sup)
+        self.env['FACTORY_REPO_PATH'] = str(sup)
         self.assertEqual(self.read([{'out': '{}'}]).returncode, 0)
 
 if __name__ == '__main__':

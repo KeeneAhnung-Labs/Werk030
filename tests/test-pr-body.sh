@@ -8,7 +8,7 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCRIPT="$REPO_ROOT/scripts/factory-pr-body.sh"
 WORK="$(mktemp -d)"
-export SB_GITHUB_RETRY_DELAY=0 SB_GITHUB_HALT_FILE="$WORK/halt.json"
+export FACTORY_GITHUB_RETRY_DELAY=0 FACTORY_GITHUB_HALT_FILE="$WORK/halt.json"
 trap 'rm -rf "$WORK"' EXIT
 
 PASS=0; FAIL=0
@@ -33,22 +33,22 @@ chmod +x "$WORK/gh"
 export PATH="$WORK:$PATH" GH_LOG="$WORK/gh.log" BODY="$WORK/body.md" HEAD_OID="3f9c2a1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 
 cat > "$BODY" <<'MD'
-<!-- sb:status -->
+<!-- factory:status -->
 > [!NOTE]
 > ⏳ In QA · ✅ 0/2 AC · Closes #7 · head `3f9c2a1`
-<!-- /sb:status -->
+<!-- /factory:status -->
 
-<!-- sb:problem -->
+<!-- factory:problem -->
 ## Problem
 - **Where:** `/x`
-<!-- /sb:problem -->
+<!-- /factory:problem -->
 
-<!-- sb:history -->
+<!-- factory:history -->
 ## Iteration history
 | Lane | Done | Time | Details |
 |---|---|---|---|
 | 🔨 builder | ✅ | Oct 2, 10:02 EDT | draft |
-<!-- /sb:history -->
+<!-- /factory:history -->
 MD
 
 printf '> [!TIP]\n> ✅ Merged · `9c41e07`\n' > "$WORK/status.md"
@@ -69,13 +69,13 @@ hasnt "no edit call on a no-op"     "$(cat "$GH_LOG")" "PATCH"
 
 echo "── missing block inserted in order"
 run --pr 7 --block risk --expect-head 3f9c2a1 --body-file "$WORK/risk.md" >/dev/null
-has "risk inserted" "$(cat "$BODY")" "<!-- sb:risk -->"
-H=$(grep -n 'sb:history -->' "$BODY" | head -1 | cut -d: -f1); R=$(grep -n '<!-- sb:risk -->' "$BODY" | cut -d: -f1)
+has "risk inserted" "$(cat "$BODY")" "<!-- factory:risk -->"
+H=$(grep -n 'factory:history -->' "$BODY" | head -1 | cut -d: -f1); R=$(grep -n '<!-- factory:risk -->' "$BODY" | cut -d: -f1)
 [ "$R" -gt "$H" ] && ok "risk lands after history" || bad "risk lands after history" "line > $H" "$R"
 printf '## Solution\n- one change\n' > "$WORK/sol.md"
 run --pr 7 --block solution --expect-head 3f9c2a1 --body-file "$WORK/sol.md" >/dev/null
-P=$(grep -n '<!-- /sb:problem -->' "$BODY" | cut -d: -f1); S=$(grep -n '<!-- sb:solution -->' "$BODY" | cut -d: -f1)
-H=$(grep -n '<!-- sb:history -->' "$BODY" | cut -d: -f1)
+P=$(grep -n '<!-- /factory:problem -->' "$BODY" | cut -d: -f1); S=$(grep -n '<!-- factory:solution -->' "$BODY" | cut -d: -f1)
+H=$(grep -n '<!-- factory:history -->' "$BODY" | cut -d: -f1)
 [ "$S" -gt "$P" ] && [ "$S" -lt "$H" ] && ok "solution lands between problem and history" || bad "solution between problem and history" "$P < x < $H" "$S"
 
 echo "── append a history row, once"
@@ -87,12 +87,12 @@ is  "row appears once" "1" "$(grep -c 'runs/issue-7-qa-v1/' "$BODY")"
 echo "── a folded history keeps new rows inside the fold"
 cp "$BODY" "$WORK/unfolded.md"
 cat > "$BODY" <<'FOLD'
-<!-- sb:status -->
+<!-- factory:status -->
 > [!NOTE]
 > ⏳ In QA · Closes #7 · head `3f9c2a1`
-<!-- /sb:status -->
+<!-- /factory:status -->
 
-<!-- sb:history -->
+<!-- factory:history -->
 <details><summary>Iteration history</summary>
 
 | Lane | Done | Time | Details |
@@ -100,7 +100,7 @@ cat > "$BODY" <<'FOLD'
 | 🔨 builder | ✅ | Oct 2, 10:02 EDT | draft |
 
 </details>
-<!-- /sb:history -->
+<!-- /factory:history -->
 FOLD
 run --pr 7 --block history --expect-head 3f9c2a1 --append-file "$WORK/row.md" >/dev/null
 ROW=$(grep -n 'runs/issue-7-qa-v1/' "$BODY" | cut -d: -f1); END=$(grep -n '^</details>$' "$BODY" | cut -d: -f1)
@@ -120,12 +120,12 @@ echo "── usage"
 RC=0; run --pr 7 --block status --body-file "$WORK/risk.md" >/dev/null || RC=$?; is "expect-head required" 64 "$RC"
 RC=0; run --pr 7 --block nope --expect-head x --body-file "$WORK/risk.md" >/dev/null || RC=$?; is "block is an enum" 64 "$RC"
 RC=0; run --pr 7 --block ac --expect-head x >/dev/null || RC=$?; is "content file required" 64 "$RC"
-OUT=$(run --pr 7 --block ac --dry-run --body-file "$WORK/risk.md"); has "dry run prints the body" "$OUT" "<!-- sb:ac -->"
+OUT=$(run --pr 7 --block ac --dry-run --body-file "$WORK/risk.md"); has "dry run prints the body" "$OUT" "<!-- factory:ac -->"
 hasnt "dry run edits nothing" "$(cat "$GH_LOG")" "PATCH"
 
 echo "── skeleton"
 SK=$("$SCRIPT" --skeleton)
-for b in status problem solution ac history visual risk; do has "skeleton has $b" "$SK" "<!-- sb:$b -->"; done
+for b in status problem solution ac history visual risk; do has "skeleton has $b" "$SK" "<!-- factory:$b -->"; done
 has "skeleton folds the history" "$SK" "<details><summary>Iteration history</summary>"
 
 echo "── time in config timezone"

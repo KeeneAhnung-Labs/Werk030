@@ -5,7 +5,7 @@ description: >
   must be verified and filed as a bug in the ticket format; WEB-4490 (avatar crash, last seen
   11 days ago, fixed by merged PR #377 ten days ago) must be dropped as drop-fixed with that
   evidence. Everything is offline: stubbed gh and fixture-backed Sentry.
-tags: [super-collect, collect-sentry]
+tags: [factory-collect, collect-sentry]
 runs: 3
 expected_outcome: 4411 filed into Backlog in Problem/Context/Evidence/Fix/Acceptance Criteria/Risk format; 4490 dropped as drop-fixed citing PR #377.
 execution:

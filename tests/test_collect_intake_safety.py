@@ -76,8 +76,8 @@ class IntakeTests(unittest.TestCase):
         cfg={'project':{'owner':'acme','number':7,'title':'Board'},'repo':{'remote':'https://github.com/acme/app.git','path':'.'}}
         (self.root/'config.json').write_text(json.dumps(cfg));(self.root/'other.json').write_text(json.dumps(cfg))
         self.env=dict(os.environ,PATH=str(self.root)+':'+os.environ['PATH'],FIXTURE_ROOT=str(self.root),
-            SUPER_BOARD_BIN=str(ROOT/'scripts'),SB_GITHUB_HALT_FILE=str(self.root/'halt.json'),
-            SB_GITHUB_RETRY_DELAY='0',SB_COLLECT_STATE_DIR=str(self.root/'collector-state'))
+            FACTORY_BIN=str(ROOT/'scripts'),FACTORY_GITHUB_HALT_FILE=str(self.root/'halt.json'),
+            FACTORY_GITHUB_RETRY_DELAY='0',FACTORY_COLLECT_STATE_DIR=str(self.root/'collector-state'))
         self.argv=[str(ROUTER),'--config',str(self.root/'config.json'),'--type','feature','--source','custom',
             '--title','Fix request','--body-file',str(self.root/'body.md'),'--fingerprint','custom|demo|one','--yes']
     def tearDown(self):self.tmp.cleanup()
@@ -111,7 +111,7 @@ class IntakeTests(unittest.TestCase):
         key=hashlib.sha256(b'acme/app').hexdigest()
         with (state/(key+'.lock')).open('w') as lock:
             fcntl.flock(lock,fcntl.LOCK_EX)
-            before=time.monotonic();result=self.run_filer(SB_COLLECT_LOCK_TIMEOUT='.05')
+            before=time.monotonic();result=self.run_filer(FACTORY_COLLECT_LOCK_TIMEOUT='.05')
             self.assertEqual(result.returncode,4,result.stderr)
             self.assertLess(time.monotonic()-before,3)
             self.assertEqual(self.mutations(),[])

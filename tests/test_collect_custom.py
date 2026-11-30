@@ -1,4 +1,4 @@
-"""Unit tests for super-collect's `custom` source plug-in (collect_custom.py).
+"""Unit tests for factory-collect's `custom` source plug-in (collect_custom.py).
 
 Covers onboard's "➕ Add another source": classify what the user typed, the read-only
 ping, saving to collect.custom[], and collect → candidates that carry the

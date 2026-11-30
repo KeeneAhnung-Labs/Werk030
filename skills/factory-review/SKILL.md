@@ -1,6 +1,6 @@
 ---
 name: factory-review
-description: Reviewer lane of the factory-board pipeline and standalone PR/branch readiness review — forms its own hypotheses before reading the builder's summary, remembers prior findings and re-checks each with file:line proof, runs an adversarial truth-check on non-trivial diffs, and classes every finding (Gap, Bug, Verification miss, Scope drift, Over-engineering via `ponytail:ponytail-review`). Merges only through `factory-merge-gate.sh`, pinned to the reviewed head SHA, and routes other fixes to Super Build or Super QA via the board. Use when the user says "Super Review", "review this branch", "review loop", "make sure this is merge-ready", "PR review", or asks for code, architecture, security, QA evidence, or release-readiness judgment.
+description: Reviewer lane of the factory-board pipeline and standalone PR/branch readiness review — forms its own hypotheses before reading the builder's summary, remembers prior findings and re-checks each with file:line proof, runs an adversarial truth-check on non-trivial diffs, and classes every finding (Gap, Bug, Verification miss, Scope drift, Over-engineering via `ponytail:ponytail-review`). Merges only through `factory-merge-gate.sh`, pinned to the reviewed head SHA, and routes other fixes to Factory Build or Factory QA via the board. Use when the user says "Factory Review", "review this branch", "review loop", "make sure this is merge-ready", "PR review", or asks for code, architecture, security, QA evidence, or release-readiness judgment.
 ---
 
 
@@ -8,11 +8,11 @@ description: Reviewer lane of the factory-board pipeline and standalone PR/branc
 Resolve this lane for the actual host, load the report's files/fallbacks, halt
 on missing requirements and recheck each conditional helper before use.
 
-# Super Review — PR/code readiness reviewer
+# Factory Review — PR/code readiness reviewer
 
-**Super Review** is the factory-board reviewer. It checks whether a branch or PR is safe to merge, records actionable findings, and routes fixes to the right Super workflow.
+**Factory Review** is the factory-board reviewer. It checks whether a branch or PR is safe to merge, records actionable findings, and routes fixes to the right Super workflow.
 
-Super Review should be conservative with claims: only say **merge-ready** when review evidence is clean and verification has passed. If evidence is missing, say what is unverified.
+Factory Review should be conservative with claims: only say **merge-ready** when review evidence is clean and verification has passed. If evidence is missing, say what is unverified.
 
 ## When to use
 
@@ -20,14 +20,14 @@ Use this skill for:
 
 - PR or branch review before merge.
 - Code, architecture, security, data-model, or migration judgment.
-- Release-readiness checks after Super Build, Super QA, or a human's `/ui-refine-loop` pass.
+- Release-readiness checks after Factory Build, Factory QA, or a human's `/ui-refine-loop` pass.
 - The Review lane of a `factory-board run`.
 - A final pass that needs risks, blockers, and human gates summarized.
 
 Do **not** use this as the primary implementation workflow. Route fixes to:
 
-- **Super Build** for feature/task implementation from GitHub Project `Ready` issues.
-- **Super QA** for functional bugs, broken behavior, failing Playwright paths, or missing QA coverage.
+- **Factory Build** for feature/task implementation from GitHub Project `Ready` issues.
+- **Factory QA** for functional bugs, broken behavior, failing Playwright paths, or missing QA coverage.
 - Visual fidelity, layout, screenshots, wireframes, or design-system drift: file a UI ticket; a human can run `/ui-refine-loop`. The board never triggers it.
 
 ## Inputs
@@ -91,7 +91,7 @@ If the input is ambiguous, default to reviewing the current branch against its u
      merge-base diff (`git merge-base HEAD origin/<base>`); plugin not installed → ask the
      ponytail ladder of each addition yourself: needed at all? already in the codebase?
      stdlib? native? an installed dep? one line? Always **Should fix**, routed to
-     Super Build — it **never blocks a merge on its own**. A simplification that would
+     Factory Build — it **never blocks a merge on its own**. A simplification that would
      cut validation, security, data-loss protection or accessibility is not a finding.
    - **No issue** — you checked a hypothesis or claim and it holds. Not a finding: list it
      on the report's `✅ Done` line with the file:line or command that showed it. Saying what is
@@ -108,10 +108,10 @@ If the input is ambiguous, default to reviewing the current branch against its u
    - **Human gate:** product/design/ops decision that cannot be safely guessed.
 
 4. **Route fixes**
-   - If a blocker is an implementation task, hand it to **Super Build**.
-   - If a blocker is a functional regression, hand it to **Super QA**.
+   - If a blocker is an implementation task, hand it to **Factory Build**.
+   - If a blocker is a functional regression, hand it to **Factory QA**.
    - If a blocker is visual/design fidelity, file a UI ticket; a human can run `/ui-refine-loop` (the board never triggers it).
-   - If it is a deepening opportunity, file it with `scripts/super-review-file-refactor.sh` and carry on to the merge decision. Do not open a PR thread for it; do not bounce the card.
+   - If it is a deepening opportunity, file it with `scripts/factory-review-file-refactor.sh` and carry on to the merge decision. Do not open a PR thread for it; do not bounce the card.
      `--title` is the bare problem: the filer adds the `♻️ [refactor] <scope>:` prefix, so never pass one.
      The `--body-file` uses the ticket format (writing-standard.md § 3): `## Problem`,
      `## Context` (`- **Where:**` the module and files), `## Fix` — the filer refuses a body
@@ -121,7 +121,7 @@ If the input is ambiguous, default to reviewing the current branch against its u
      difference between a finding that gets fixed this week and a note nobody grades. Two or three
      checkable lines is enough — what must be true when this is done, in terms a test can assert.
      The filer appends `## Risk` and `## Blocked by` for you when you have not written them.
-   - If the user explicitly authorizes Super Review to fix, make the smallest safe patch, verify it, and clearly report that review also changed code.
+   - If the user explicitly authorizes Factory Review to fix, make the smallest safe patch, verify it, and clearly report that review also changed code.
 
 5. **Verify evidence**
    - Run the smallest meaningful verification for the touched area.
@@ -142,7 +142,7 @@ table. In a factory-board run it is ONE PR comment, **edited in place** every ro
 remembers"); R-ids never change.
 
 ```markdown
-<!-- super-review:report -->
+<!-- factory-review:report -->
 [reviewer] [report] <✅ merge-ready | ❌ bounced | 🛑 blocked | 🙋 human-gated | ⚠️ unverified> · round <N>
 Did: <scope reviewed · base · verification command + result>
 ✅ Done: <prior findings fixed, hypotheses that held — each with file:line or command>
@@ -157,10 +157,10 @@ Next: <builder | qa | Eric | none>
 | R4 | builder | Over-engineering | `src/fmt.py:1` | <what it builds> → <smaller thing> · should fix, never blocks alone | open |
 ```
 
-- Owner: `builder` (Super Build) · `qa` (Super QA) · `ui` (UI ticket; a human runs
+- Owner: `builder` (Factory Build) · `qa` (Factory QA) · `ui` (UI ticket; a human runs
   `/ui-refine-loop`) · `Eric` (human gate).
 - Mark `blocker` or `should fix` in the Finding cell. Over-engineering is always `should fix`.
-- Deepening opportunities filed with `super-review-file-refactor.sh` get a row with Status
+- Deepening opportunities filed with `factory-review-file-refactor.sh` get a row with Status
   `filed #<issue>`.
 - Human gates: the header says `🙋 human-gated` and `Next: Eric`; the decision goes in a row.
 
@@ -177,13 +177,13 @@ Next: qa
 
 In a `factory-board run` the loop runs through the board:
 
-1. Super Review inspects branch/PR and writes findings.
-2. Each actionable finding becomes a prefixed PR thread (`[builder]`, `[qa]`) and the card bounces to the owning lane — Super Build or Super QA; for visual polish, file a UI ticket; a human can run `/ui-refine-loop`.
+1. Factory Review inspects branch/PR and writes findings.
+2. Each actionable finding becomes a prefixed PR thread (`[builder]`, `[qa]`) and the card bounces to the owning lane — Factory Build or Factory QA; for visual polish, file a UI ticket; a human can run `/ui-refine-loop`.
 3. The owning lane fixes and verifies its scope.
-4. Super Review runs again against the updated branch, with its last report as `prior_report` — round 1 checks those findings before any fresh pass.
+4. Factory Review runs again against the updated branch, with its last report as `prior_report` — round 1 checks those findings before any fresh pass.
 5. Stop only when no blocking review findings remain, or unresolved items are explicitly human-gated. A clean review merges through `scripts/factory-merge-gate.sh`, pinned to the head SHA it reviewed.
 
-Super Review should not silently push fixes during the loop unless the user explicitly grants that authority.
+Factory Review should not silently push fixes during the loop unless the user explicitly grants that authority.
 
 ## Review remembers
 
@@ -191,12 +191,12 @@ A re-review starts from the last one. Without it, a rebuilt card gets a fresh re
 re-litigates settled points, misses that a finding was "resolved" without a fix, and can
 bounce forever on a moving target.
 
-**Lookup — one call, by marker.** Every report starts with `<!-- super-review:report -->`.
+**Lookup — one call, by marker.** Every report starts with `<!-- factory-review:report -->`.
 `prior_report` is the newest PR comment carrying it:
 
 ```bash
 gh pr view <PR> --json comments \
-  --jq '[.comments[] | select(.body | contains("<!-- super-review:report -->"))] | last | {url, body} // {}'
+  --jq '[.comments[] | select(.body | contains("<!-- factory-review:report -->"))] | last | {url, body} // {}'
 ```
 
 The number after `#issuecomment-` in `url` is the comment id. Write this round's report over it:
@@ -224,12 +224,12 @@ All clear → round 2 is the normal fresh pass. New findings take ids after the 
 - Treating UI success or HTTP 200 as enough evidence for background jobs, uploads, or imports.
 - Mixing reviewer findings with broad refactors.
 - Creating duplicate GitHub issues without checking whether the finding is already tracked.
-- Letting Super Review become another alias for Super Build; keep review authority separate from implementation authority.
+- Letting Factory Review become another alias for Factory Build; keep review authority separate from implementation authority.
 - Re-reviewing a bounced card from scratch and ignoring `prior_report` — that is how a finding gets "resolved" without a fix and slips through.
 
 ## Done condition
 
-Super Review is done when one of these is true:
+Factory Review is done when one of these is true:
 
 - no blocking findings remain and the branch/PR has enough verification evidence to call it merge-ready;
 - all unresolved findings are explicitly human-gated;
@@ -271,7 +271,7 @@ not a reason to hold a green PR hostage.
             │
             └─→ shape friction noticed in the diff
                       │
-                      └─→ super-review-file-refactor.sh
+                      └─→ factory-review-file-refactor.sh
                               label: refactor · column: Backlog
                               → you run improve-codebase-architecture
                                 against it later, at a desk
@@ -290,7 +290,7 @@ will not stack duplicates.
 
 ## factory-board integration
 
-When invoked by factory-board (env `SUPER_BOARD_RUN=1` or invocation contains "factory-board run"):
+When invoked by factory-board (env `FACTORY_RUN=1` or invocation contains "factory-board run"):
 
 ### State protocol
 - Read from issue + PR comments + PR review threads.
@@ -331,13 +331,13 @@ See `.claude/skills/factory-board/references/run.md` → Reviewer. Summary of th
 7. Decide per finding. First apply the Over-engineering rule to every finding collected —
    yours, `ponytail:ponytail-review`'s and the truth-check sub-agents': Over-engineering is
    Should fix, never Blocker, and never on its own a reason to bounce or block. Then:
-   - **Deepening opportunity** → `scripts/super-review-file-refactor.sh`, then keep going. It is not a finding for merge purposes and never bounces a card.
+   - **Deepening opportunity** → `scripts/factory-review-file-refactor.sh`, then keep going. It is not a finding for merge purposes and never bounces a card.
    - **No findings (Over-engineering aside) + threads clean + truth ≥ threshold + tests green** → run the **merge protocol** (below). Never move a card to Done any other way.
    - **Over-engineering only** (from `ponytail:ponytail-review`, see factory-review step 3) → list it in the report, open no thread, and carry on to the merge decision; it never bounces a card alone. When the card bounces for another finding anyway, open a `[builder]` thread for each Over-engineering finding too, so the rebuild trims it.
    - **Code-side new finding** → new `[builder]`-prefixed thread, move card Review → Ready (`loop:rebuild-N`).
    - **Test-side new finding** → new `[qa]`-prefixed thread, move card Review → QA (`loop:rebuild-N`).
    - **Blocker finding (destructive schema, contract, money, auth, live-DB migration) or rebuild cap hit** → full §4 Block template, move card Review → Blocked. A *clean* PR that merely touches money, auth or schema is not a finding: run the merge protocol, and the gate's `merge_policy` hands it to a human (exit 7 → 🙋 Blocked).
-8. Write the Reviewer report (marker `<!-- super-review:report -->`, ids on every finding) — edit the existing report comment in place, post a new one only on the first review. It is the next re-review's `prior_report`.
+8. Write the Reviewer report (marker `<!-- factory-review:report -->`, ids on every finding) — edit the existing report comment in place, post a new one only on the first review. It is the next re-review's `prior_report`.
 9. Clean up worktree.
 
 ### Merge protocol — Done means merged

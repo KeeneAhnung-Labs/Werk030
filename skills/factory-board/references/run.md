@@ -2,7 +2,7 @@
 
 **Scope:** the lane lifecycles (Builder, Tester, Reviewer) that both backends use, and the legacy `claude-p` runner (`worker_backend: "claude-p"`). The default in-session wave loop is in `run-workflow.md`.
 
-**Where the legacy runner runs:** headless. Spawned as a `nohup`-backgrounded process; the current Claude session exits immediately after dispatch. The runner script (`scripts/super-board-run.sh`) is a pure shell while-loop that dispatches one `claude -p` worker per lane and never holds Claude session state. Each `claude -p` worker is its own short-lived headless context — load this file at the start of every lane.
+**Where the legacy runner runs:** headless. Spawned as a `nohup`-backgrounded process; the current Claude session exits immediately after dispatch. The runner script (`scripts/factory-run.sh`) is a pure shell while-loop that dispatches one `claude -p` worker per lane and never holds Claude session state. Each `claude -p` worker is its own short-lived headless context — load this file at the start of every lane.
 
 ## Required GitHub reads can pause a run
 
@@ -19,10 +19,10 @@ checkpoint limitations: [run-workflow.md](run-workflow.md#required-github-eviden
 
 ## Orchestrator delegation contract (NON-NEGOTIABLE)
 
-**Super-board is an autonomous trader. The interactive Claude session that invokes `factory-board run` is an orchestrator, NOT a worker.** Its only jobs are:
+**Factory board is an autonomous trader. The interactive Claude session that invokes `factory-board run` is an orchestrator, NOT a worker.** Its only jobs are:
 
 1. Verify preconditions (see table below).
-2. Spawn the headless `nohup ./scripts/super-board-run.sh <slug> &` runner.
+2. Spawn the headless `nohup ./scripts/factory-run.sh <slug> &` runner.
 3. Report runner PID + log path back to the user.
 4. Exit.
 
@@ -72,7 +72,7 @@ bounded receipt and delegate the external skill after normal final reconciliatio
 | Production-merge guard | If `base_branch == "main"` AND `human_approves_merge == false` AND `merge_policy.default != "human"` AND `merge_policy.allow_auto_on_production != true` AND production-detection signals fire (see onboard → base branch), halt with: `🛡 Refusing to start: would auto-merge to production main. Set merge_policy.default: "human", switch base_branch to staging, or re-run factory-board onboard to opt in explicitly.` |
 | Orphan-worker scan (added 2026-05-22 after #381 worker storm) | `pgrep -f 'claude -p .*factory-board run'` must return zero. If any factory-board worker is already alive from a prior crashed run, halt with: `🛑 ${N} factory-board workers already running. Stop them first: pkill -f 'claude -p .*factory-board run'`. The dispatcher must never run while orphan workers exist — they will collide on assignee claims and produce duplicate PRs. |
 | Database reach | Run every `migrations.checks[env]` for an env in `allowed_envs` (read-only, e.g. `supabase migration list --db-url …`). On failure halt with its error: "Migrate URL for <env> does not connect — fix it before a wave builds work the gate cannot land." |
-| GraphQL rate-limit guard | Before each tick, `sb_gh_guard_check` (factory-gh-guard.sh — it reads GraphQL's own `rateLimit`, because `gh api rate_limit` misreports the GraphQL bucket). If GraphQL remaining < 200, sleep until reset. Prevents the runner from dying mid-loop when the user has burned quota in another tool. |
+| GraphQL rate-limit guard | Before each tick, `factory_gh_guard_check` (factory-gh-guard.sh — it reads GraphQL's own `rateLimit`, because `gh api rate_limit` misreports the GraphQL bucket). If GraphQL remaining < 200, sleep until reset. Prevents the runner from dying mid-loop when the user has burned quota in another tool. |
 
 ## Lanes and label routing
 
@@ -110,7 +110,7 @@ Reviewer:  Review → Done
 **`qa` cards.** The Tester moves the card Ready → QA itself, creates `issue-<N>-<slug>` from the
 base branch, and tests what is already there against the ACs. Tests it writes are committed to
 that branch; a PR opens only when there is something to merge (tests, evidence). A failure it
-cannot fix with tests alone is filed as a `bug` card (`super-qa-file-bug.sh`) and named in the
+cannot fix with tests alone is filed as a `bug` card (`factory-qa-file-bug.sh`) and named in the
 handoff — the `qa` card still moves on to Review with the findings. The Reviewer reviews the QA
 report and any test diff.
 
@@ -162,12 +162,12 @@ read it — re-read, then redo the edit. Builder opens the PR with every block f
 | `redcheck` (only when merged with a failing check) | — | — | writes |
 
 ```markdown
-<!-- sb:status -->
+<!-- factory:status -->
 > [!NOTE]
 > ⏳ In QA · round 1 · ✅ 0/2 AC · Closes #<N> · head `<sha>`
-<!-- /sb:status -->
+<!-- /factory:status -->
 
-<!-- sb:problem -->
+<!-- factory:problem -->
 ## Problem
 - **Where:** <page>, `<route>`
   - a. <step>
@@ -176,23 +176,23 @@ read it — re-read, then redo the edit. Builder opens the PR with every block f
 - **What happened:** <one line>
 
 ![<page> · desktop](https://github.com/<OWNER>/<REPO>/raw/<sha>/<path>.png)
-<!-- /sb:problem -->
+<!-- /factory:problem -->
 
-<!-- sb:solution -->
+<!-- factory:solution -->
 ## Solution
 - <one change per bullet>
 - Docs: <url> — <the one fact it settled>   (or: Docs: none needed — no third-party surface)
-<!-- /sb:solution -->
+<!-- /factory:solution -->
 
-<!-- sb:ac -->
+<!-- factory:ac -->
 ## Acceptance criteria
 - [ ] <AC1 text>\
   ↳ not verified yet: QA has not run
 - [ ] <AC2 text>\
   ↳ not verified yet: QA has not run
-<!-- /sb:ac -->
+<!-- /factory:ac -->
 
-<!-- sb:history -->
+<!-- factory:history -->
 <details><summary>Iteration history</summary>
 
 | Lane | Done | Time | Details |
@@ -200,14 +200,14 @@ read it — re-read, then redo the edit. Builder opens the PR with every block f
 | 🔨 builder | ✅ | <factory-pr-body.sh --time> | draft · `<sha>` |
 
 </details>
-<!-- /sb:history -->
+<!-- /factory:history -->
 
-<!-- sb:risk -->
+<!-- factory:risk -->
 ## Risk
 🟢 **Low** · <one line: what could break and what limits it>
 - **Door:** <two-way | one-way> · <how to undo, or why it cannot be undone>
 - **Blast radius:** <short label> · <who breaks if this is wrong>
-<!-- /sb:risk -->
+<!-- /factory:risk -->
 ```
 
 History rows by lane: `🔨 builder` · `🔍 qa` (`❌ v1` / `✅ v2`, details = evidence folder) ·
@@ -256,7 +256,7 @@ cards, before `runLane('build')`. Legacy `claude-p` backend: the Builder runs it
 in a sub-agent, before touching a worktree.
 
 ```
-[ ] source .claude/bin/factory-gh-guard.sh; sb_gh_guard_check 200
+[ ] source .claude/bin/factory-gh-guard.sh; factory_gh_guard_check 200
 [ ] build the in-flight list: .claude/bin/factory-card.sh --config <cfg> items (one call) → [{number,title,status}] for
     Building / QA / Review / Ready cards; save it to a temp file
 [ ] bash .claude/bin/factory-preflight.sh --repo <owner/name> --issues <N[,M…]> \
@@ -328,7 +328,7 @@ column), never built unchecked. `qa` cards are not pre-flighted: nothing is buil
 2. Read PR review threads on this branch's PR; filter `[builder]` prefix.
 3. For each unresolved `[builder]` thread: read file:line + suggested fix, apply, resolve thread via graphql mutation.
 4. Address any new failure feedback from Tester's latest `❌` comment.
-   (A Reviewer bounce reaches you as those same `[builder]` threads, listed in the latest `<!-- super-review:report -->` comment. A finding the Reviewer re-opened as `not fixed` was resolved without a fix last time — fix the code, not just the thread.)
+   (A Reviewer bounce reaches you as those same `[builder]` threads, listed in the latest `<!-- factory-review:report -->` comment. A finding the Reviewer re-opened as `not fixed` was resolved without a fix last time — fix the code, not just the thread.)
 5. Commit + push to same branch.
 6. Verify ALL `[builder]` threads are resolved. If not, return to step 3.
 7. Refresh [PR author notes](pr-author-notes.md), rewrite `status`, `solution`, `history` blocks; post `[builder] [report]` PR + issue comments. Move Building → QA. Clean up worktree.
@@ -345,7 +345,7 @@ for affected feature selection, actual host readiness and new run-owned proof.
 Record uncovered/stale optional coverage alongside ordinary issue AC checks.
 4b. **Test-gap check** (factory-qa → "Test-gap check (after build)"): map every AC to unit / component / e2e tests, hunt edge cases, write the High gaps red-first. A High gap that needs app code changed → Fail (step 7) with the gap list. Medium/Low go in the handoff under `Test gaps (not written)`.
 4c. **Security pass** (factory-qa → "Security pass (every PR)"): run `pr-security-review` on the PR's diff against its base. Each kept finding is a failing check → Fail (step 7) with a `[builder]` thread on its file:line. Skill missing → Block.
-5. Run the tests. Capture evidence to `docs/super-board/runs/issue-<N>-qa-v<N>/`. For UI/visual ACs, capture screenshots at the standard viewports (1920×1080 desktop, 1024×768 tablet, 375×667 mobile). Commit the screenshots to the issue branch BEFORE writing the comment (the markdown image URLs depend on the files being present on the branch).
+5. Run the tests. Capture evidence to `docs/factory-board/runs/issue-<N>-qa-v<N>/`. For UI/visual ACs, capture screenshots at the standard viewports (1920×1080 desktop, 1024×768 tablet, 375×667 mobile). Commit the screenshots to the issue branch BEFORE writing the comment (the markdown image URLs depend on the files being present on the branch).
 6. **Pass** → commit test files + screenshots to same branch + push → tick the `ac` block with proof lines, write `visual` for UI, append a `history` row, rewrite `status` → `[qa] [report] ✅` PR comment with results + evidence path **+ inline screenshot embeds** (see "Screenshot embed format" below) → issue comment with the SAME inline screenshot embeds → move card QA → Review. Clean up worktree.
 7. **Fail** → leave failing ACs unchecked with the reason, append a `history` row, rewrite `status` → `[qa] [report] ❌` PR comment with per-AC expected/actual + repro file:line + evidence path + "what fixed should look like" **+ inline screenshot embeds of the broken state** → issue comment with the same inline screenshots (showing what's wrong) → increment rebuild counter → move card QA → Ready (label `loop:rebuild-N`). Clean up worktree.
 
@@ -356,9 +356,9 @@ Inline screenshots in the GitHub comment using raw-URL markdown so they render d
 ```markdown
 | Viewport | Screenshot |
 |---|---|
-| Desktop 1920×1080 | ![desktop](https://github.com/<OWNER>/<REPO>/raw/<SHA>/docs/super-board/runs/issue-<N>-qa-v<V>/desktop.png) |
-| Tablet 1024×768  | ![tablet](https://github.com/<OWNER>/<REPO>/raw/<SHA>/docs/super-board/runs/issue-<N>-qa-v<V>/tablet.png) |
-| Mobile 375×667   | ![mobile](https://github.com/<OWNER>/<REPO>/raw/<SHA>/docs/super-board/runs/issue-<N>-qa-v<V>/mobile.png) |
+| Desktop 1920×1080 | ![desktop](https://github.com/<OWNER>/<REPO>/raw/<SHA>/docs/factory-board/runs/issue-<N>-qa-v<V>/desktop.png) |
+| Tablet 1024×768  | ![tablet](https://github.com/<OWNER>/<REPO>/raw/<SHA>/docs/factory-board/runs/issue-<N>-qa-v<V>/tablet.png) |
+| Mobile 375×667   | ![mobile](https://github.com/<OWNER>/<REPO>/raw/<SHA>/docs/factory-board/runs/issue-<N>-qa-v<V>/mobile.png) |
 ```
 
 Substitution rules:
@@ -397,7 +397,7 @@ If a screenshot file is >5MB, downscale to ≤1920px wide before committing; Git
 3b. **Prior-report check (review remembers — added 2.5.0).** Load the last Reviewer report on this PR as `prior_report`. One call:
    ```
    gh pr view <PR> --json comments \
-     --jq '[.comments[] | select(.body | contains("<!-- super-review:report -->"))] | last | {url, body} // {}'
+     --jq '[.comments[] | select(.body | contains("<!-- factory-review:report -->"))] | last | {url, body} // {}'
    ```
    - Empty → first review of this card. Skip to step 4; behave exactly as before.
    - Non-empty → the card was bounced and rebuilt. **Round 1** walks every finding in `prior_report` and marks each one `fixed` / `not fixed` / `no longer applies` (code it pointed at is gone or the AC changed), citing the file:line that proves it. A resolved thread is not proof — check the code.
@@ -429,7 +429,7 @@ If a screenshot file is >5MB, downscale to ≤1920px wide before committing; Git
 8. Write the **Reviewer report** on every exit from step 3b on — bounce, block, human gate, merge (a Gate 1 thread bounce reviews nothing and writes none). It is ONE comment per PR, **edited in place** each round: find it by the marker (step 3b's lookup, plus `.url` — the number after `#issuecomment-` is its id) and `gh api -X PATCH repos/<owner>/<repo>/issues/comments/<id> -F body=@<file>`; post a new comment only when none exists. It is what step 3b reads next time, so the first line is the stable marker and every finding keeps its id (writing-standard.md § 4):
 
    ```
-   <!-- super-review:report -->
+   <!-- factory-review:report -->
    [reviewer] [report] ❌ bounced · round 2
    Did: checked R1–R2 against the code; fresh pass skipped (R2 open)
    ✅ Done: R1 fixed `src/api/stream.ts:54`
@@ -567,8 +567,8 @@ Local tests: npx playwright test e2e/streaming
 
 | Viewport | Screenshot |
 |---|---|
-| Desktop 1920×1080 | ![desktop](https://github.com/<OWNER>/<REPO>/raw/<SHA>/docs/super-board/runs/issue-42-qa-v1/desktop.png) |
-| Mobile 375×667 | ![mobile](https://github.com/<OWNER>/<REPO>/raw/<SHA>/docs/super-board/runs/issue-42-qa-v1/mobile.png) |
+| Desktop 1920×1080 | ![desktop](https://github.com/<OWNER>/<REPO>/raw/<SHA>/docs/factory-board/runs/issue-42-qa-v1/desktop.png) |
+| Mobile 375×667 | ![mobile](https://github.com/<OWNER>/<REPO>/raw/<SHA>/docs/factory-board/runs/issue-42-qa-v1/mobile.png) |
 ```
 
 A pass uses the same table with screenshots of the **working** UI per AC.
@@ -639,7 +639,7 @@ Worker-side assignee claim alone is **not sufficient** — `claude -p` cold-star
 The dispatcher MUST also:
 
 1. **Claim BEFORE spawning the worker** — `try_claim_assignee` runs in the dispatcher and only proceeds to `nohup claude -p` if it wins the assignee write. Closes the cold-start race.
-2. **Write a local in-flight lock** — `.claude/super-board/inflight/<issue-N>` contains the worker PID. `top_card_in_column` skips any issue with a live lock even if the assignee write hasn't propagated yet.
+2. **Write a local in-flight lock** — `.claude/factory-board/inflight/<issue-N>` contains the worker PID. `top_card_in_column` skips any issue with a live lock even if the assignee write hasn't propagated yet.
 3. **Cap one worker per lane** — track `BUILD_PID` / `QA_PID` / `REVIEW_PID`; do not dispatch to a lane whose prior PID is still alive.
 4. **Reap stale locks each tick** — `reap_finished_locks` removes any lock whose PID no longer exists.
 5. **Orphan-scan on startup** — refuse to start if any `claude -p .*factory-board run` worker is already running from a prior crashed dispatcher.
@@ -750,7 +750,7 @@ The loop exits cleanly when:
 ## Run manifest
 
 ```
-docs/super-board/runs/<YYYY-MM-DD>-<slug>.md
+docs/factory-board/runs/<YYYY-MM-DD>-<slug>.md
 ```
 
 Records: config used, columns, target, per-card history (claim → completion → next column with evidence links), halt gates, final counts, per-lane wall-clock, resume command.
@@ -771,9 +771,9 @@ Workers share the dispatcher's gh-auth token bucket. The dispatcher's `gh_rate_g
 - Move and read cards with `.claude/bin/factory-card.sh --config <cfg> move <issue> <Status>` / `status <issue>` — 1 GraphQL point. Every "move card X → Y" in the lifecycles above means this call. Comments, labels and PR reads go over REST (`rate-limit-etiquette.md` → "Price list").
 
 - Source `scripts/factory-gh-guard.sh` at worker start.
-- Call `sb_gh_guard_check 200` before any burst of gh calls (thread reads, sub-agent spawn, exit verification).
+- Call `factory_gh_guard_check 200` before any burst of gh calls (thread reads, sub-agent spawn, exit verification).
 - Adversarial sub-agents are capped at 50 gh calls each — prefer `git blame` (local) over `gh api graphql`.
-- Final PR handoff comment MUST include `gh-quota-on-exit: graphql=<n>/5000 rest=<n>/5000` (use `sb_gh_guard_summary`).
+- Final PR handoff comment MUST include `gh-quota-on-exit: graphql=<n>/5000 rest=<n>/5000` (use `factory_gh_guard_summary`).
 - On 403 / secondary-rate-limit: sleep 60s, re-check at threshold 500, then resume.
 
 ## Worker self-check (mandatory on exit, every lane)
@@ -807,7 +807,7 @@ Suspected causes:
 
 Different from the multi-attempt-move issue above: there the worker exited without moving the card; here the worker moved the card but didn't exit.
 
-**Auto-remediation (now implemented in `super-board-run.sh` as anti-zombie control #7):**
+**Auto-remediation (now implemented in `factory-run.sh` as anti-zombie control #7):**
 
 Every tick — both cheap and expensive — `sweep_lane_zombies` runs `check_lane_zombie` for each lane. For each lane whose PID is alive AND whose claimed issue's current column is NOT in the lane's expected source set:
 
