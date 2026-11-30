@@ -17,14 +17,14 @@ The **SoulTech Factory** is a delivery pipeline that turns business requests int
 ### 1. Prerequisites
 
 ```bash
-# Install stf (factory CLI)
-cd ~/Consulting/SoulTech/soultech-factory/stf
+# Install factory (factory CLI)
+cd ~/Consulting/SoulTech/soultech-factory/factory-cli
 cargo build --release
-sudo ln -sf $(pwd)/target/release/stf /usr/local/bin/stf
+sudo ln -sf $(pwd)/target/release/factory-cli /usr/local/bin/factory
 
 # Verify installation
-stf --version
-which stf  # should show /usr/local/bin/stf
+factory --version
+which factory  # should show /usr/local/bin/factory
 
 # Start factory infrastructure (if running console locally)
 cd ~/Consulting/SoulTech/soultech-factory
@@ -35,11 +35,11 @@ docker compose up -d
 
 ```bash
 # From any directory
-stf factory-adopt /path/to/your-product-repo --factory-dir ~/Consulting/SoulTech/soultech-factory
+factory factory-adopt /path/to/your-product-repo --factory-dir ~/Consulting/SoulTech/soultech-factory
 
 # Or with environment variable
-export SOULTECH_FACTORY_DIR=~/Consulting/SoulTech/soultech-factory
-stf factory-adopt /path/to/your-product-repo
+export FACTORY_DIR=~/Consulting/SoulTech/soultech-factory
+factory factory-adopt /path/to/your-product-repo
 ```
 
 **What this does:**
@@ -183,7 +183,7 @@ After factory updates (like the super-board → factory rename):
 
 ```bash
 # Re-adopt to pick up new structure
-stf factory-adopt /path/to/your-product-repo
+factory factory-adopt /path/to/your-product-repo
 
 # Clean up old references (if renaming occurred)
 cd /path/to/your-product-repo
@@ -214,16 +214,16 @@ unset GATEGUARD_BYPASS
 
 ## Troubleshooting
 
-### `stf: command not found`
+### `factory: command not found`
 
 ```bash
 # Add to ~/.zshrc or ~/.bashrc
 export PATH="/usr/local/bin:$PATH"
 
 # Or rebuild and symlink
-cd ~/Consulting/SoulTech/soultech-factory/stf
+cd ~/Consulting/SoulTech/soultech-factory/factory-cli
 cargo build --release
-sudo ln -sf $(pwd)/target/release/stf /usr/local/bin/stf
+sudo ln -sf $(pwd)/target/release/factory-cli /usr/local/bin/factory
 ```
 
 ### Factory scripts not found
@@ -233,7 +233,7 @@ sudo ln -sf $(pwd)/target/release/stf /usr/local/bin/stf
 ls -la .agents/bin/ | grep factory | head -5
 
 # Re-adopt if broken
-stf factory-adopt . --factory-dir ~/Consulting/SoulTech/soultech-factory
+factory factory-adopt . --factory-dir ~/Consulting/SoulTech/soultech-factory
 ```
 
 ### `/factory-board` skill not found
@@ -246,7 +246,7 @@ ls -la .claude/skills/factory-board
 # Which points to: ~/Consulting/SoulTech/soultech-factory/skills/factory-board
 
 # Re-adopt if missing
-stf factory-adopt . --factory-dir ~/Consulting/SoulTech/soultech-factory
+factory factory-adopt . --factory-dir ~/Consulting/SoulTech/soultech-factory
 ```
 
 ### GitHub Project not connecting
@@ -293,8 +293,8 @@ Agent({
   run_in_background: true
 })
 
-// Or use stf CLI directly
-Bash({ command: "stf factory-adopt /path/to/repo" })
+// Or use factory CLI directly
+Bash({ command: "factory factory-adopt /path/to/repo" })
 ```
 
 ### Extending Factory Skills
@@ -345,7 +345,7 @@ EOF
 
 ### For Factory Repo Maintainers
 
-1. **Preserve stf exit codes** — Scripts use semantic exit codes (7=human merge, 8=needs-you, 9=verify config)
+1. **Preserve factory exit codes** — Scripts use semantic exit codes (7=human merge, 8=needs-you, 9=verify config)
 2. **Keep scripts under 500 lines** — Split before hitting 500
 3. **Test before renaming** — Renames break symlinks; re-adoption needed
 4. **Document in CLAUDE.md** — Keep the central docs up-to-date

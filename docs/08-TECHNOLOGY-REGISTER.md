@@ -23,7 +23,7 @@ Production requires every column filled, a security review, and a tested exit.
 | **Drizzle ORM** | CTO | Apache 2.0 | `^0.44.0` | production | Type-safe SQL for Postgres; migrations | Prisma (heavier, different migration model) | Raw `postgres` driver queries | Any TypeScript engineer | 4 Jan 2026 |
 | **FastAPI** | CTO | MIT | `>=0.115.0` | production | Python HTTP framework for crews | Flask (less validation), Django (too heavy) | uvicorn + raw ASGI | Any Python engineer | FADR-05 / 25 Nov 2026 |
 | **crewAI** | CTO | MIT | `>=1.0.0` | production | Multi-agent orchestration for non-code crews | LangChain (more complex), custom loops | Remove crew wrapper; call Anthropic directly | Any crewAI engineer | FADR-05 / 25 Nov 2026 |
-| **Rust (stf)** | CTO | MIT | stable (Cargo.lock pinned) | production | Guard hooks and board scripts; zero-dep binary | Python (too slow per-call) | Bash shims already exist | Any Rust engineer | FADR-07 / 25 Nov 2026 |
+| **Rust (factory)** | CTO | MIT | stable (Cargo.lock pinned) | production | Guard hooks and board scripts; zero-dep binary | Python (too slow per-call) | Bash shims already exist | Any Rust engineer | FADR-07 / 25 Nov 2026 |
 | **openid-client v5** | CTO | MIT | `^5.7.0` | production | PKCE OIDC flow with ZITADEL | Passport.js (Express-coupled) | Use ZITADEL's own redirect flow | Any Node engineer | 27 Nov 2026 |
 | **nuxt-nats** | CTO | MIT | `^0.1.0` | production | NATS integration in Nitro server and browser WS | Manual nats.js setup | Direct `@nats-io/transport-node` | Any Nuxt engineer | 27 Nov 2026 |
 | **Tailwind CSS** | CTO | MIT | `^3.x` (via @nuxt/ui) | production | Utility-first CSS | CSS modules (more verbose) | Plain CSS | Any frontend engineer | 27 Nov 2026 |

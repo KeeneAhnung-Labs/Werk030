@@ -55,7 +55,7 @@ The `/factory-adopt` wizard (7 steps):
 
 | Step | What happens |
 |---|---|
-| 1 🔍 Checks | Verifies stf, postgres, gh — blocks if anything is missing |
+| 1 🔍 Checks | Verifies factory, postgres, gh — blocks if anything is missing |
 | 2 🔧 Super-board | Sets up the delivery board (or runs `/super-board onboard`) |
 | 3 🔗 Skills | Symlinks 17 factory skills into `.claude/skills/` |
 | 4 🏷️ Labels | Creates 8 factory labels on GitHub (lane:green/yellow/red, lane:spec, factory:approved, etc.) |
@@ -294,15 +294,15 @@ Load these at the start of every session:
 
 ---
 
-## Stf CLI quick reference
+## factory CLI quick reference
 
 ```bash
-stf factory-adopt <repo>              # symlink skills + merge guard hooks
-stf approval list <org-slug>          # list pending approvals
-stf approval decide <id> approved     # decide an approval
-stf hook guard-secrets                # guard hook (called by Claude Code)
-stf agents-md …                       # manage AGENTS.md
-stf settings hooks …                  # merge settings snippets
+factory factory-adopt <repo>              # symlink skills + merge guard hooks
+factory approval list <org-slug>          # list pending approvals
+factory approval decide <id> approved     # decide an approval
+factory hook guard-secrets                # guard hook (called by Claude Code)
+factory agents-md …                       # manage AGENTS.md
+factory settings hooks …                  # merge settings snippets
 ```
 
 ---

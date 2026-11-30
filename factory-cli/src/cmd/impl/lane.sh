@@ -185,7 +185,7 @@ Source .claude/bin/factory-gh-guard.sh and use its quota checks. Required GitHub
 Use .claude/bin/factory-card.sh for board reads/moves and .claude/bin/factory-pr-body.sh for owned PR blocks; follow writing-standard.md and pr-author-notes.md.
 Use your own worktree under .claude/worktrees/; never edit the main checkout. Clean up on ordinary exit, preserve work on halt/interruption.
 Run ID: {run_id} — add `Factory-Run: {run_id}` trailer to every git commit in this lane. Include {run_id} in every board comment and PR handoff comment.
-''' + ('''Lean lanes: immediately after `git worktree add`, run `stf settings hooks <worktree>/.claude/settings.json .claude/bin/../hooks/settings-lean-snippet.json` so the worktree uses only the stf guard hooks (no Python hook startup cost).
+''' + ('''Lean lanes: immediately after `git worktree add`, run `factory settings hooks <worktree>/.claude/settings.json .claude/bin/../hooks/settings-lean-snippet.json` so the worktree uses only the factory guard hooks (no Python hook startup cost).
 ''' if lean_lanes else '') + '''
 {backend.label} adaptation: do not launch Claude or other sub-agents. Perform preflight, classification, independent review and truth-check duties inline. This changes the execution host, never the evidence requirements, confidence threshold or merge policy.
 Return JSON: status=advanced|bounced|blocked|human-gate|failed|halted; column=current board column; detail=one line; prUrl/branch when known, otherwise null; priorFindings=review counts or null. A non-advanced exit ends this card's lane chain. On merge-gate exit 9, return status=halted with detail starting exactly "verification-readiness:"; preserve work and never bounce/retry.

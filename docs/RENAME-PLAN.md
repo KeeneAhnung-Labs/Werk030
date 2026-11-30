@@ -75,8 +75,8 @@ lockfiles and `.env` (30 Nov 2026). Reproduce with the command in §7.
 |---|---|---|
 | crate/binary `stf` (`stf/Cargo.toml`, `main.rs` `about`) | `factory` (folder `stf/` → `factory-cli/`) | Cargo, `Dockerfile.stf` → `Dockerfile.cli`, shims in `scripts/`, `hooks/settings-*.json`, `tests/test-stf-guards.sh`, `tests/bench-fnfr01.sh` |
 | `SOULTECH_FACTORY_DIR` | `FACTORY_DIR` | `stf/src/cmd/factory_adopt.rs`, `factory_update.rs`, `tests/test-factory-adopt.sh` |
-| `SUPER_BOARD_SKILLS_HOME`, `_CATALOG`, `_PACK`, `_QUIET_NEXT`, `SUPER_BOARD_BIN` | `FACTORY_SKILLS_HOME`, … | `lane.sh`, `skills_ready.py`, `factory-setup.py`, `install.sh` (both copies, see §8.3) |
-| `SB_ALLOW_PROTECTED_PUSH` | `FACTORY_ALLOW_PROTECTED_PUSH` | `hooks/guard-protected-push.py`, `stf/src/hook/` |
+| binary override env `STF` | `FACTORY_CLI` (not `FACTORY_BIN`: that name is kept for `SUPER_BOARD_BIN`, the installed-scripts folder) | all shims, `factory-build-dispatch.sh`, tests |
+| `SUPER_BOARD_*` (7 vars) and `SB_*` (about 40 vars, e.g. `SB_ALLOW_PROTECTED_PUSH`, `SB_GITHUB_HALT_FILE`) | `FACTORY_*`. Done together in **step 3**, not split across steps | scripts, hooks, `factory-cli/src`, skills, tests |
 | DB `soultech_factory`, user `stf` | DB `factory`, user `factory` | 3 compose files, `env.example`, scripts, `factory_approval.rs` |
 | container names `soultech-factory-*-1`, `soultech_factory_infisical*` | top-level `name: factory` in compose (staging `factory-staging`), so names are fixed (`factory-postgres-1`) wherever the repo lives; explicit Infisical `container_name`s dropped | compose, 2 scripts, `factory_approval.rs` |
 | images `soultech-factory-{console,workers,crews,stf}` | `factory-{console,workers,crews,cli}` | Dockerfiles, prod/staging compose |
@@ -131,7 +131,12 @@ Each step is one commit. Run the checks before and after each one.
 
    | Check | Result | Failing |
    |---|---|---|
-   | `bash tests/run-safety.sh` | 50/57 suites pass | `test-collect-file`, `test-file-bug`, `test-merge-gate` ("a hold must emit a pinned request"); `test-release` (missing `.github/scripts/publish-release.sh`); `test-stf-guards` (`env-check --file dotenv` now denied); `test_approval.py` ("current approval resumes even after an outsider fake block", see §8.2.4); `test_verification_readiness.py` (exit 66 vs 9 when the items file is absent) |
+   | `bash tests/run-safety.sh` | 50/57 suites pass | `test-collect-file`, `test-file-bug`, `test-merge-gate` ("a hold must emit a pinned request"); `test-release` (missing `.github/scripts/publish-release.sh`); `test-stf-guards` (`env-check --file dotenv` now denied); `test_approval.py` ("current approval resumes even after an outsider fake block"); `test_verification_readiness.py` (exit 66 vs 9 when the items file is absent) |
+
+   **Correction (step 2):** only `test-release` is a real failure. Built fresh from `a3d76f4` in a
+   separate worktree, `test-stf-guards`, `test-merge-gate`, `test_approval.py` and
+   `test_verification_readiness.py` all pass: the baseline ran against a stale `stf` release binary.
+   `test-collect-file` and `test-file-bug` failed only when all four suites ran in parallel.
    | `cd stf && cargo test` | 67/67 pass | — |
    | `cd console && bun test tests` | 28 pass, 9 fail, 3 errors | all in `tests/integration/{budget,queue,rbac}.test.ts`: no container runtime (testcontainers) |
    | `cd crews && uv run ruff check .` | 7 errors | import order, unused import, unused `noqa`, blind `except`, env default type |
@@ -151,6 +156,12 @@ Each step is one commit. Run the checks before and after each one.
 2. **CLI rename.**
    - Rename `stf` → `factory`, along with shims, hook settings snippets, env vars and tests.
    - Check: `cargo test`, `run-safety.sh`, `test-stf-guards.sh` (renamed), and `bench-fnfr01.sh` still meets FNFR-01.
+
+   **Done 30 Nov 2026.** Folder `stf/` → `factory-cli/`, binary and crate `factory`,
+   `Dockerfile.cli`, `tests/test-factory-guards.sh`, `SOULTECH_FACTORY_DIR` → `FACTORY_DIR`.
+   `cargo test` 67/67; safety suite 56/57 (only `test-release`); `test-factory-adopt.sh` passes;
+   FNFR-01 p95 8 ms, peak RSS 4.2 MB. Adopted repos must re-run `factory factory-update` so their
+   hook settings call `factory hook …` instead of `stf hook …`.
 3. **Skills.**
    - Rename the generic `soultech-*` skills to `factory-*` and update lane routing and tests.
    - Remove the product skills (`soultech-marketplace-*`, `tatu`) and move them to the overlay.

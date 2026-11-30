@@ -40,7 +40,7 @@ if (typeof execute !== "function") {
 }
 
 // ── prepare a fresh git worktree ────────────────────────────────────────────
-const workdir = await mkdtemp(join(tmpdir(), "stf-spike-"));
+const workdir = await mkdtemp(join(tmpdir(), "factory-spike-"));
 try {
   execSync("git init -q", { cwd: workdir });
   execSync("git -c user.email=spike@test -c user.name=Spike commit --allow-empty -m init", { cwd: workdir });

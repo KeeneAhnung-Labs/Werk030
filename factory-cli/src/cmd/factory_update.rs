@@ -15,7 +15,7 @@ pub fn run(args: Vec<String>) -> i32 {
         .collect();
 
     if positional.is_empty() {
-        eprintln!("usage: stf factory-update <target-repo-path> [--factory-dir <path>] [--dry-run]");
+        eprintln!("usage: factory factory-update <target-repo-path> [--factory-dir <path>] [--dry-run]");
         return 64;
     }
     let target_str = positional[0];
@@ -28,14 +28,14 @@ pub fn run(args: Vec<String>) -> i32 {
     let factory_root = match resolve_factory_root(factory_dir_flag) {
         Some(p) => p,
         None => {
-            eprintln!("error: cannot determine factory root. Set SOULTECH_FACTORY_DIR or use --factory-dir <path>");
+            eprintln!("error: cannot determine factory root. Set FACTORY_DIR or use --factory-dir <path>");
             return 64;
         }
     };
 
     let agents_dir = target.join(".agents");
     if !agents_dir.is_dir() {
-        eprintln!("error: {} not adopted yet — run 'stf factory-adopt {}' first", target_str, target_str);
+        eprintln!("error: {} not adopted yet — run 'factory factory-adopt {}' first", target_str, target_str);
         return 64;
     }
 
@@ -274,13 +274,13 @@ fn resolve_factory_root(override_dir: Option<&str>) -> Option<PathBuf> {
         let p = PathBuf::from(d);
         return if p.is_dir() && p.join("skills").is_dir() { Some(p) } else { None };
     }
-    if let Ok(d) = std::env::var("SOULTECH_FACTORY_DIR") {
+    if let Ok(d) = std::env::var("FACTORY_DIR") {
         let p = PathBuf::from(d);
         if p.is_dir() && p.join("skills").is_dir() { return Some(p); }
     }
     if let Ok(exe) = std::env::current_exe() {
         for ancestor in exe.ancestors().skip(1) {
-            if ancestor.join("skills").is_dir() && ancestor.join("stf").is_dir() {
+            if ancestor.join("skills").is_dir() && ancestor.join("factory-cli").is_dir() {
                 return Some(ancestor.to_path_buf());
             }
         }

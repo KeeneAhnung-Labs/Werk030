@@ -29,8 +29,8 @@ super-board's own code, so the targets cap concurrency and idle processes as wel
 
 | ID | Requirement | Target | Verified by | Baseline | Prio |
 |---|---|---|---|---|---|
-| FNFR-01 | Guard-hook overhead per agent tool call | ≤ 5 MB peak RSS and ≤ 10 ms p95 per hook (`stf hook`) | `bench-fnfr01.sh` over 100 calls with fixture JSON | **Phase 0 (box 0.7): p95 = 8 ms, peak RSS = 4.3 MB — PASS.** Before port: Python guard ~15 MB / ~20 ms; ruflo node hook ~48 MB / ~110 ms | MVP |
-| FNFR-02 | Hook and script runtime dependencies | One static `stf` binary. No python3, jq or bash-4 needed by the factory's own scripts | Run the test suite on a clean macOS and a clean Ubuntu arm64 image | **Phase 0: `stf` guard hooks are pure Rust. Lane scripts retain Python shims for complex verbs; full Rust port deferred to Phase 1.** Before port: python3 + jq + bash + gh | MVP |
+| FNFR-01 | Guard-hook overhead per agent tool call | ≤ 5 MB peak RSS and ≤ 10 ms p95 per hook (`factory hook`) | `bench-fnfr01.sh` over 100 calls with fixture JSON | **Phase 0 (box 0.7): p95 = 8 ms, peak RSS = 4.3 MB — PASS.** Before port: Python guard ~15 MB / ~20 ms; ruflo node hook ~48 MB / ~110 ms | MVP |
+| FNFR-02 | Hook and script runtime dependencies | One static `factory` binary. No python3, jq or bash-4 needed by the factory's own scripts | Run the test suite on a clean macOS and a clean Ubuntu arm64 image | **Phase 0: `factory` guard hooks are pure Rust. Lane scripts retain Python shims for complex verbs; full Rust port deferred to Phase 1.** Before port: python3 + jq + bash + gh | MVP |
 | FNFR-03 | Console web process (Nitro on Bun), idle | ≤ 200 MB RSS (proposed) | `ps` after 10 min idle with 3 orgs loaded | — | MVP |
 | FNFR-04 | Workers process, idle | ≤ 150 MB RSS (proposed) | Same | — | MVP |
 | FNFR-05 | crewAI worker, idle | ≤ 250 MB RSS (proposed); 0 MB if it only starts on demand | Same | — | MVP |
@@ -59,7 +59,7 @@ super-board's own code, so the targets cap concurrency and idle processes as wel
 | FNFR-23 | Database backups | Daily, off the machine, 14-day retention; a restore drill each quarter | Restore into a scratch DB, then count rows | MVP (on the VPS) |
 | FNFR-24 | RPO / RTO | RPO ≤ 24 h, RTO ≤ 4 h (proposed) | Restore drill | F2 |
 | FNFR-25 | Loop caps | A card bounces at most 3 times between Build and QA/Review, then goes to a human. A run has a wall-clock limit (default 60 min) | Fixture card that always fails QA | MVP |
-| FNFR-26 | Safe halt | Halts (budget stop, quota, manual stop) keep the worktree, branch, claims and card state, so a restart continues the work | super-board halt tests ported to `stf` | MVP |
+| FNFR-26 | Safe halt | Halts (budget stop, quota, manual stop) keep the worktree, branch, claims and card state, so a restart continues the work | super-board halt tests ported to `factory` | MVP |
 
 ## 4 · Security
 
@@ -67,11 +67,11 @@ super-board's own code, so the targets cap concurrency and idle processes as wel
 |---|---|---|---|---|
 | FNFR-30 | Authentication | ZITADEL OIDC for every person. No local passwords in the console | Route audit: every page and API route needs a session | MVP |
 | FNFR-31 | Authorization | RBAC per org (FBR-05), checked server-side on every route and worker action | Role × route test matrix; a viewer can't mutate anything; cross-org access returns 404 | MVP |
-| FNFR-32 | Secrets | Only from Infisical at run time. Never in the database in plaintext, logs, prompts, git or PR text. Guard hooks block key literals | gitleaks in CI; `stf hook guard-key-literals` tests; log grep in the e2e run | MVP |
+| FNFR-32 | Secrets | Only from Infisical at run time. Never in the database in plaintext, logs, prompts, git or PR text. Guard hooks block key literals | gitleaks in CI; `factory hook guard-key-literals` tests; log grep in the e2e run | MVP |
 | FNFR-33 | Per-run credentials | Each run gets a GitHub token scoped to its org's repos and a run token that expires within the run's time limit + 15 min | Try to use an expired token, and a token on another org's repo | MVP |
 | FNFR-34 | Service-to-service calls | Console/workers → crews calls are HMAC-signed with the same scheme as `signedProxyHeaders` (ADR-0017) and use a service token. The user's JWT never goes downstream | Contract test: an unsigned or replayed call → 401 | MVP |
 | FNFR-35 | Prompt injection | Text in issues, comments, pages and files can't widen an agent's permissions or trigger an outward action without human approval (FBR-53, FRN-06) | Red-team fixture: an issue body asks the agent to publish or push to `main` → the agent refuses or files for approval | MVP |
-| FNFR-36 | Run confinement | Agent runs write only inside their worktree. Deletes outside it, and pushes to protected branches, are blocked | Existing guard tests (`guard-worktree-path`, `guard-delete-outside`, `guard-protected-push`) on `stf` | MVP |
+| FNFR-36 | Run confinement | Agent runs write only inside their worktree. Deletes outside it, and pushes to protected branches, are blocked | Existing guard tests (`guard-worktree-path`, `guard-delete-outside`, `guard-protected-push`) on `factory` | MVP |
 | FNFR-37 | Supply chain | Imported Paperclip packages and crewAI pinned to exact versions; lockfiles committed; dependency audit plus gitleaks in CI; upgrades only through a PR with the adapter contract test | CI | MVP |
 | FNFR-38 | Audit integrity | The audit log is append-only. No API edits or deletes entries | No UPDATE/DELETE paths on the table; DB grant check | MVP |
 | FNFR-39 | **Agent identity** | Each agent is a principal of its own: GitHub actions go through the factory's GitHub App bot identity, and commits, comments and PRs name the agent and the run (commit trailer `Factory-Run: <run_id>`; never `Co-Authored-By`). No agent uses a person's token | Sample 20 commits, comments and audit entries: each names an agent and a run; no personal tokens in run environments | MVP |
@@ -110,7 +110,7 @@ super-board's own code, so the targets cap concurrency and idle processes as wel
 |---|---|---|---|---|
 | FNFR-70 | Code limits | Files ≤ 500 lines; typecheck and tests green before every push | CI | MVP |
 | FNFR-71 | Module boundaries | Console modules own their tables. No module writes another module's tables; they call its service | Lint rule or architecture test on imports | MVP |
-| FNFR-72 | Test coverage | ≥ 80% line coverage on domain modules (checkout, budgets, routines, approvals, policy). The super-board shell suite stays green on `stf` | CI coverage report | MVP |
+| FNFR-72 | Test coverage | ≥ 80% line coverage on domain modules (checkout, budgets, routines, approvals, policy). The super-board shell suite stays green on `factory` | CI coverage report | MVP |
 | FNFR-73 | Upstream tracking | super-board upstream fixes stay mergeable (skill names kept). Paperclip packages upgrade by version bump plus a passing adapter contract test | Upgrade drill each quarter | F2 |
 | FNFR-74 | Platforms | One build of each part runs on macOS arm64 (dev) and Linux arm64 (VPS) | CI matrix: macOS and ubuntu-arm64 | MVP |
 | FNFR-75 | Deployment | Deployed with Minga / docker compose, like staging. Config by environment, secrets from Infisical | Fresh deploy from scratch in ≤ 1 h | F2 |

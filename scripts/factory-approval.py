@@ -265,20 +265,20 @@ def main():
 
 
 if __name__ == "__main__":
-    # shim: delegate to stf approval on POSIX with stf available (box 0.5)
+    # shim: delegate to factory approval on POSIX with factory available (box 0.5)
     import os as _os
-    def _find_stf():
+    def _find_factory_cli():
         _d = _os.path.dirname(_os.path.abspath(__file__))
-        if _os.environ.get('STF'): return _os.environ['STF']
+        if _os.environ.get('FACTORY_CLI'): return _os.environ['FACTORY_CLI']
         here = _d
         for _ in range(8):
-            for _r in ['stf/target/release/stf', 'stf']:
+            for _r in ['factory-cli/target/release/factory', 'factory']:
                 _c = _os.path.join(here, _r)
                 if _os.path.isfile(_c) and _os.access(_c, _os.X_OK): return _c
             here = _os.path.dirname(here)
-        import shutil as _sh; return _sh.which('stf')
-    _stf = _find_stf()
-    if _stf: _os.execv(_stf, [_stf, 'approval'] + sys.argv[1:])
+        import shutil as _sh; return _sh.which('factory')
+    _factory_cli = _find_factory_cli()
+    if _factory_cli: _os.execv(_factory_cli, [_factory_cli, 'approval'] + sys.argv[1:])
     try:
         main()
     except github_read.ReadHalted as error:

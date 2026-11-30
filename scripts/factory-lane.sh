@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# shim: delegates to stf lane (box 0.5) when stf is available; else runs original code
+# shim: delegates to factory lane (box 0.5) when factory is available; else runs original code
 _d="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-_stf="${STF:-}"; [ -z "$_stf" ] && _stf="$_d/../stf/target/release/stf"
-[ -x "$_stf" ] && exec "$_stf" lane "$@"
-# Original implementation follows (fallback when stf not found):
+_factory_cli="${FACTORY_CLI:-}"; [ -z "$_factory_cli" ] && _factory_cli="$_d/../factory-cli/target/release/factory"
+[ -x "$_factory_cli" ] && exec "$_factory_cli" lane "$@"
+# Original implementation follows (fallback when factory not found):
 # One headless board lane on a non-Claude worker host, chosen by --backend.
 # Usage: --backend codex --config f --card '<JSON>' --lane build|qa|review
 #        [--<backend>[=model]] [--tier low|medium|high] [--complexity low|medium|high]

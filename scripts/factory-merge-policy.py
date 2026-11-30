@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-# shim: delegates to stf merge-policy (box 0.5)
+# shim: delegates to factory merge-policy (box 0.5)
 if __name__ == '__main__':
     import os, sys
     _d = os.path.dirname(os.path.abspath(__file__))
-    def _find_stf():
-        if os.environ.get('STF'): return os.environ['STF']
+    def _find_factory_cli():
+        if os.environ.get('FACTORY_CLI'): return os.environ['FACTORY_CLI']
         here = _d
         for _ in range(8):
-            for _r in ['stf/target/release/stf', 'stf']:
+            for _r in ['factory-cli/target/release/factory', 'factory']:
                 _c = os.path.join(here, _r)
                 if os.path.isfile(_c) and os.access(_c, os.X_OK): return _c
             here = os.path.dirname(here)
-        import shutil; return shutil.which('stf') or 'stf'
-    os.execv(_find_stf(), [_find_stf(), 'merge-policy'] + sys.argv[1:])
+        import shutil; return shutil.which('factory') or 'factory'
+    os.execv(_find_factory_cli(), [_find_factory_cli(), 'merge-policy'] + sys.argv[1:])
     sys.exit(127)

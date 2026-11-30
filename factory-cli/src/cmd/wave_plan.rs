@@ -91,7 +91,7 @@ pub fn run(args: Vec<String>) -> i32 {
             None => { eprintln!("items file not found: {}", path); return 66; }
         }
     } else {
-        // Live fetch via stf card items
+        // Live fetch via factory card items
         let card_args: Vec<String> = ["--owner", owner, "--number", &number, "items"].iter().map(|s| s.to_string()).collect();
         let rc = super::card::run(card_args);
         if rc != 0 { return rc; }
@@ -197,7 +197,7 @@ pub fn run(args: Vec<String>) -> i32 {
 fn find_script(name: &str) -> Option<String> {
     // Look relative to the executable, then relative to common known paths
     if let Ok(exe) = std::env::current_exe() {
-        // stf/target/release/stf → stf/target/release/../../../scripts/name
+        // factory-cli/target/release/factory → factory-cli/target/release/../../../scripts/name
         for ancestor in exe.ancestors().skip(1).take(5) {
             let p = ancestor.join("scripts").join(name);
             if p.exists() { return Some(p.to_string_lossy().into_owned()); }

@@ -202,7 +202,7 @@ echo "=== OPEN TASKS ===" && \
 ## Finding the factory root
 
 ```bash
-FACTORY="${SOULTECH_FACTORY_DIR:-~/Consulting/SoulTech/soultech-factory}"
+FACTORY="${FACTORY_DIR:-~/Consulting/SoulTech/soultech-factory}"
 [ -d "$FACTORY/skills" ] && echo "✓ factory: $FACTORY" || echo "✗ factory not found"
 ```
 

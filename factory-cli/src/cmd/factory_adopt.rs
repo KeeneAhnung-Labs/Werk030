@@ -14,7 +14,7 @@ pub fn run(args: Vec<String>) -> i32 {
         .collect();
 
     if positional.is_empty() {
-        eprintln!("usage: stf factory-adopt <target-repo-path> [--factory-dir <path>] [--dry-run]");
+        eprintln!("usage: factory factory-adopt <target-repo-path> [--factory-dir <path>] [--dry-run]");
         return 64;
     }
     let target_str = positional[0];
@@ -27,7 +27,7 @@ pub fn run(args: Vec<String>) -> i32 {
     let factory_root = match resolve_factory_root(factory_dir_flag) {
         Some(p) => p,
         None => {
-            eprintln!("error: cannot determine factory root. Set SOULTECH_FACTORY_DIR or use --factory-dir <path>");
+            eprintln!("error: cannot determine factory root. Set FACTORY_DIR or use --factory-dir <path>");
             return 64;
         }
     };
@@ -247,15 +247,15 @@ fn resolve_factory_root(override_dir: Option<&str>) -> Option<PathBuf> {
         let p = PathBuf::from(d);
         return if p.is_dir() && p.join("skills").is_dir() { Some(p) } else { None };
     }
-    if let Ok(d) = std::env::var("SOULTECH_FACTORY_DIR") {
+    if let Ok(d) = std::env::var("FACTORY_DIR") {
         let p = PathBuf::from(d);
         if p.is_dir() && p.join("skills").is_dir() { return Some(p); }
     }
-    // Derive from binary: <factory>/stf/target/{release|debug}/stf
-    // ancestors: stf -> target -> stf-crate -> factory
+    // Derive from binary: <factory>/factory-cli/target/{release|debug}/factory
+    // ancestors: factory -> target -> factory-cli -> factory root
     if let Ok(exe) = std::env::current_exe() {
         for ancestor in exe.ancestors().skip(1) {
-            if ancestor.join("skills").is_dir() && ancestor.join("stf").is_dir() {
+            if ancestor.join("skills").is_dir() && ancestor.join("factory-cli").is_dir() {
                 return Some(ancestor.to_path_buf());
             }
         }

@@ -6,8 +6,8 @@ pub fn run(args: Vec<String>) -> i32 {
         Some("list")   => list(&argv[1..]),
         Some("decide") => decide(&argv[1..]),
         _ => {
-            eprintln!("usage: stf factory-approval list <org-slug>");
-            eprintln!("       stf factory-approval decide <id> <decision> [--reason <text>]");
+            eprintln!("usage: factory factory-approval list <org-slug>");
+            eprintln!("       factory factory-approval decide <id> <decision> [--reason <text>]");
             eprintln!("decision: approved | rejected | accepted | sent-back");
             64
         }
@@ -29,7 +29,7 @@ fn psql(sql: &str) -> Result<String, String> {
 fn list(argv: &[&str]) -> i32 {
     let slug = match argv.first() {
         Some(s) => *s,
-        None => { eprintln!("usage: stf factory-approval list <org-slug>"); return 64; }
+        None => { eprintln!("usage: factory factory-approval list <org-slug>"); return 64; }
     };
     let sql = format!(
         "SELECT ar.id, ar.kind, ar.status, ar.created_at::date, p.name \
@@ -63,7 +63,7 @@ fn decide(argv: &[&str]) -> i32 {
     let (id, decision) = match (id, decision) {
         (Some(a), Some(b)) => (a, b),
         _ => {
-            eprintln!("usage: stf factory-approval decide <id> <decision> [--reason <text>]");
+            eprintln!("usage: factory factory-approval decide <id> <decision> [--reason <text>]");
             return 64;
         }
     };

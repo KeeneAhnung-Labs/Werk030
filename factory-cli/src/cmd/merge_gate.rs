@@ -65,7 +65,7 @@ fn pr_head(github_read_path: &str, pr: &str, repo: &str) -> Result<(String, Stri
         if !out.status.success() { return Err(out.status.code().unwrap_or(1)); }
         String::from_utf8_lossy(&out.stdout).into_owned()
     } else {
-        // Use stf github-read
+        // Use factory github-read
         let (txt, _) = github_read::read(&args, "head", None, false).map_err(|e| e)?;
         txt
     };
@@ -257,7 +257,7 @@ pub fn run(args: Vec<String>) -> i32 {
 
     // Fetch and merge base
     let _ = Command::new("git").args(["-C", &repo_path, "fetch", "origin", &head_ref, &base, "--quiet"]).status();
-    let scratch = std::env::temp_dir().join(format!("stf-merge-scratch-{}", std::process::id()));
+    let scratch = std::env::temp_dir().join(format!("factory-merge-scratch-{}", std::process::id()));
     let _ = fs::create_dir_all(&scratch);
     let _scratch_guard = ScratchGuard { repo: repo_path.clone(), path: scratch.clone() };
     let wt_ok = Command::new("git")
@@ -369,7 +369,7 @@ pub fn run(args: Vec<String>) -> i32 {
 }
 
 fn tempfile() -> Option<String> {
-    let p = std::env::temp_dir().join(format!("stf-merge-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0)));
+    let p = std::env::temp_dir().join(format!("factory-merge-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0)));
     fs::write(&p, "").ok()?;
     Some(p.to_string_lossy().into_owned())
 }
@@ -422,8 +422,8 @@ fn run_merge_policy(script: &Path, config: &str, meta: &str, diff: &str) -> Resu
         serde_json::from_slice(&out.stdout).map_err(|_| ())
     } else {
         // Use the Rust implementation directly
-        // Fallback: call stf merge-policy via exec path
-        let out = Command::new(env::current_exe().unwrap_or_else(|_| PathBuf::from("stf")))
+        // Fallback: call factory merge-policy via exec path
+        let out = Command::new(env::current_exe().unwrap_or_else(|_| PathBuf::from("factory")))
             .args(["merge-policy", "--config", config, "--meta", meta, "--diff", diff])
             .output().map_err(|_| ())?;
         if !out.status.success() { return Err(()); }

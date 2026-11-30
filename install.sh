@@ -226,17 +226,17 @@ for skill in $PRIMARY_SKILLS $SECONDARY_SKILLS; do
   install_skill "$skill" "$SHARED/skills/$skill" || true
 done
 
-SCRIPTS="factory-project-verifier.py factory-skills-ready.py factory-calibration.py factory-verification-ready.py factory-github-read.py factory-collect-state.py factory-gh-guard.sh factory-card.sh factory-status.py factory-wave-plan.sh factory-lane.sh factory-deps.sh factory-preflight.sh factory-merge-gate.sh factory-merge-policy.py factory-approval.py factory-env-check.sh factory-agents-md.py factory-settings.py factory-setup.py factory-usage.sh factory-throttle.sh factory-pr-body.sh super-review-file-refactor.sh super-qa-file-bug.sh factory-stop.sh stf"
+SCRIPTS="factory-project-verifier.py factory-skills-ready.py factory-calibration.py factory-verification-ready.py factory-github-read.py factory-collect-state.py factory-gh-guard.sh factory-card.sh factory-status.py factory-wave-plan.sh factory-lane.sh factory-deps.sh factory-preflight.sh factory-merge-gate.sh factory-merge-policy.py factory-approval.py factory-env-check.sh factory-agents-md.py factory-settings.py factory-setup.py factory-usage.sh factory-throttle.sh factory-pr-body.sh super-review-file-refactor.sh super-qa-file-bug.sh factory-stop.sh factory"
 for script in $SCRIPTS; do
   if [ -f "$REPO_ROOT/scripts/$script" ]; then
     copy_file "$REPO_ROOT/scripts/$script" "$SHARED/bin/$script"
     chmod +x "$SHARED/bin/$script"
   fi
 done
-# Copy stf binary so installed script shims can find it (box 0.5)
-_STF_BIN="$REPO_ROOT/stf/target/release/stf"
-[ -x "$_STF_BIN" ] && copy_file "$_STF_BIN" "$SHARED/bin/stf" && chmod +x "$SHARED/bin/stf" || true
-unset _STF_BIN
+# Copy factory binary so installed script shims can find it (box 0.5)
+_FACTORY_CLI="$REPO_ROOT/factory-cli/target/release/factory"
+[ -x "$_FACTORY_CLI" ] && copy_file "$_FACTORY_CLI" "$SHARED/bin/factory" && chmod +x "$SHARED/bin/factory" || true
+unset _FACTORY_CLI
 WORKFLOWS="factory-wave.js ui-refine-loop.js"
 for wf in $WORKFLOWS; do
   if [ -f "$REPO_ROOT/workflows/$wf" ]; then

@@ -177,7 +177,7 @@ Schema conventions:
 | Concern | Choice | Reference |
 |---|---|---|
 | Human identity | **ZITADEL** (self-hosted, v4, PKCE for public clients) | factory, bridge-latam |
-| Agent identity | Short-lived **HMAC run tokens** (factory), GitHub App installation tokens (stf) | factory |
+| Agent identity | Short-lived **HMAC run tokens** (factory), GitHub App installation tokens (factory) | factory |
 | Authorization | **OPA** (Open Policy Agent) as PDP; Nuxt server as PEP | bridge-latam |
 | OPA policy structure | `authz.rego` (allow/deny), `roles.rego` (route→role), `approval.rego` (gates) | bridge-latam |
 | OPA call | `POST /v1/data/<package>/authz` with `{input: {route, roles, amr}}` | bridge-latam |
@@ -231,7 +231,7 @@ Schema conventions:
 | Concern | Choice | Reference |
 |---|---|---|
 | Monorepo | No — one repo per product (factory is one repo, marketplace-web is another) | all repos |
-| Git hooks | **lefthook** (marketplace-web, bridge-latam) · stf hooks (factory) | — |
+| Git hooks | **lefthook** (marketplace-web, bridge-latam) · factory hooks (factory) | — |
 | API testing | **Bruno** (`@usebruno/cli`) | marketplace-web |
 | Code review | PR-based; human approves within 48 h | factory rules |
 | Commit style | Short: what changed and why. No `Co-Authored-By`. | factory rules |
@@ -248,7 +248,7 @@ Schema conventions:
 | **OpenAI / Gemini / Mistral** | Rejected | Product ADR-0004: only Anthropic via Bedrock `eu.`. Not evaluated. |
 | **Redis** | Not used by factory | Infisical uses it internally; factory has no direct Redis dependency. |
 | **Kubernetes** | Not planned | Docker Compose at this scale; revisit at Phase 4+ if multi-region. |
-| **GraphQL** | Not used | REST + typed contracts. One product uses GraphQL only for the GitHub API (stf). |
+| **GraphQL** | Not used | REST + typed contracts. One product uses GraphQL only for the GitHub API (factory). |
 
 ---
 

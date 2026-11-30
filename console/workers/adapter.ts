@@ -62,7 +62,7 @@ export function isCrewAgent(agentRole: string | null | undefined): boolean {
 }
 
 export async function runWithAdapter(run: Run, task: Task): Promise<RunResult> {
-  const workdir = await mkdtemp(join(tmpdir(), `stf-run-${run.id}-`))
+  const workdir = await mkdtemp(join(tmpdir(), `factory-run-${run.id}-`))
   try {
     // Initialise a bare worktree so the agent has a git context
     await execFileAsync('git', ['init', '-q'], { cwd: workdir })

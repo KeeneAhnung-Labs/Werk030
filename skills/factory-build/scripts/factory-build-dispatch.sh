@@ -49,11 +49,11 @@ REPO_DIR="${REPO_DIR:-$PWD}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILL_DIR="${SKILL_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 MAX_TURNS="${MAX_TURNS:-250}"
-# Export STF so shimmed scripts can find the binary (box 0.5)
-if [ -z "${STF:-}" ]; then
-  _stf_dev="$(cd "$SCRIPT_DIR/../../.." && pwd)/stf/target/release/stf"
-  [ -x "$_stf_dev" ] && export STF="$_stf_dev"
-  unset _stf_dev
+# Export FACTORY_CLI so shimmed scripts can find the binary (box 0.5)
+if [ -z "${FACTORY_CLI:-}" ]; then
+  _factory_cli_dev="$(cd "$SCRIPT_DIR/../../.." && pwd)/factory-cli/target/release/factory"
+  [ -x "$_factory_cli_dev" ] && export FACTORY_CLI="$_factory_cli_dev"
+  unset _factory_cli_dev
 fi
 
 PREAMBLE="$SKILL_DIR/references/worker-preamble.md"

@@ -752,15 +752,15 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    # shim: delegate to stf status when run directly (box 0.5)
+    # shim: delegate to factory status when run directly (box 0.5)
     import os as _os, subprocess as _sp
-    def _find_stf():
-        if _os.environ.get('STF'): return _os.environ['STF']
+    def _find_factory_cli():
+        if _os.environ.get('FACTORY_CLI'): return _os.environ['FACTORY_CLI']
         _here = _os.path.dirname(_os.path.abspath(__file__))
         for _ in range(8):
-            for _r in ['stf/target/release/stf', 'stf']:
+            for _r in ['factory-cli/target/release/factory', 'factory']:
                 _c = _os.path.join(_here, _r)
                 if _os.path.isfile(_c) and _os.access(_c, _os.X_OK): return _c
             _here = _os.path.dirname(_here)
-        import shutil as _sh; return _sh.which('stf') or 'stf'
-    sys.exit(_sp.run([_find_stf(), 'status'] + sys.argv[1:]).returncode)
+        import shutil as _sh; return _sh.which('factory') or 'factory'
+    sys.exit(_sp.run([_find_factory_cli(), 'status'] + sys.argv[1:]).returncode)

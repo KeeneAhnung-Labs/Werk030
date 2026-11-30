@@ -22,7 +22,7 @@ console/ workers  Bun process — queue, runs, routines, budgets, metrics
 crews/            FastAPI + crewAI — spec, launch, marketing, SEO crews    :8001
   ↕ Anthropic API
 Agent runs        @paperclipai/adapter-claude-local — code work, isolated worktrees
-stf               Rust binary — merge-gate guard hooks, board scripts
+factory               Rust binary — merge-gate guard hooks, board scripts
 ```
 
 Three long-running processes (console server, workers, crews) plus on-demand agent runs.
@@ -60,7 +60,7 @@ They share one Postgres database and one NATS server. ZITADEL handles human auth
 | NATS | `nats-py` |
 | Env | `python-dotenv` |
 
-### stf/ — Rust
+### factory-cli/ — Rust
 
 | Concern | Detail |
 |---|---|
@@ -254,17 +254,17 @@ Replay window: 300 s. Comparison: `hmac.compare_digest` (timing-safe).
 
 ---
 
-## 6 · stf conventions
+## 6 · factory conventions
 
-`stf` is the single Rust binary for all hooks and board/GitHub scripts. Each old script is a one-line shim:
+`factory` is the single Rust binary for all hooks and board/GitHub scripts. Each old script is a one-line shim:
 
 ```bash
-exec stf <subcommand> "$@"
+exec factory <subcommand> "$@"
 ```
 
 Exit codes match super-board semantics: `7` human merge, `8` needs-you, `9` verify config, `64` bad read, `78`/`79` halt.
 
-Adding a command: implement in `stf/src/cmd/`, add to the match in `stf/src/cmd/run.rs`, add shim, add test in `tests/`.
+Adding a command: implement in `factory-cli/src/cmd/`, add to the match in `factory-cli/src/cmd/run.rs`, add shim, add test in `tests/`.
 
 Allowed dependencies: `clap`, `serde`/`serde_json`, `anyhow`, `regex`, `globset`. Ask CTO before adding anything else.
 
@@ -278,7 +278,7 @@ Allowed dependencies: `clap`, `serde`/`serde_json`, `anyhow`, `regex`, `globset`
 | Auth errors | Re-throw `createError({ status: 401/403 })` |
 | Workers | Log and mark run `failed`; never crash the process |
 | Crews | Return `{ "error": "...", "run_id": "..." }` JSON — never 500 |
-| stf | Use `anyhow::Result`; print error to stderr, exit non-zero |
+| factory | Use `anyhow::Result`; print error to stderr, exit non-zero |
 
 ---
 
@@ -290,7 +290,7 @@ Allowed dependencies: `clap`, `serde`/`serde_json`, `anyhow`, `regex`, `globset`
 | Integration | `testcontainers` (GenericContainer postgres:16, nats:2) | `console/tests/integration/` | `cd console && bun test tests/integration` |
 | E2E | Playwright | `console/tests/e2e/` | `cd console && playwright test` |
 | Hook safety | bash | `tests/run-safety.sh` | `bash tests/run-safety.sh` |
-| stf unit | `cargo test` | `stf/src/` | `cd stf && cargo test` |
+| factory unit | `cargo test` | `factory-cli/src/` | `cd factory-cli && cargo test` |
 | crews | pytest | `crews/tests/` | `cd crews && uv run pytest -m "not live"` |
 
 Integration tests use real containers — no mocks for Postgres or NATS. Start containers with `Wait.forLogMessage('ready', 2)` for Postgres (second occurrence = fully ready).
@@ -340,4 +340,4 @@ Mailpit (dev email): `http://localhost:8025`
 7. **No Co-Authored-By** in commits.
 8. **At most 2 Opus agents at a time** (FNFR-08; 3+ hit rate limits).
 9. **Files under 500 lines.**
-10. **Run verify commands before every push:** `bash tests/run-safety.sh` + `cd stf && cargo test`.
+10. **Run verify commands before every push:** `bash tests/run-safety.sh` + `cd factory-cli && cargo test`.

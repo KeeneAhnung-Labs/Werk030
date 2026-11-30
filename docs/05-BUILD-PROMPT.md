@@ -17,11 +17,11 @@ How to work:
 - Run `bash tests/run-safety.sh` before and after each step. If it fails before you change anything, tell me and stop: don't fix upstream failures without asking.
 - Rust port (boxes 0.3–0.6):
   - Behaviour stays identical, including stdout, stderr meaning and exit codes (7, 8, 9, 64, 78, 79).
-  - Each ported script keeps its path as a one-line shim `exec stf <subcommand> "$@"`, so skills, workflows and tests don't change.
-  - Hooks call `stf hook <name>` directly.
+  - Each ported script keeps its path as a one-line shim `exec factory <subcommand> "$@"`, so skills, workflows and tests don't change.
+  - Hooks call `factory hook <name>` directly.
   - Every guard gets a `cargo test` for its blocking and allowing cases.
   - Compare old and new outputs on tests/fixtures before deleting a Python or bash original.
-- Dependencies for stf: only clap, serde/serde_json, anyhow, regex, globset. Shell out to `gh` and `git`. No tokio and no GitHub SDK. Ask me before adding anything else.
+- Dependencies for factory: only clap, serde/serde_json, anyhow, regex, globset. Shell out to `gh` and `git`. No tokio and no GitHub SDK. Ask me before adding anything else.
 - Measure FNFR-01 and FNFR-02 the way docs/02-NFR.md describes, and record the numbers with the commit SHA.
 - Phase 1 skills and process: write in English, except what Business or Marketing reads (issue templates, launch drafts, acceptance requests), which is es-419. Encode the rules from docs/04-SOULTECH-CONTEXT.md. Don't restate upstream skills.
 - Never touch discover-stc-*, other products' boards, the staging VPS or any product repo. Ask me before any GitHub write, including creating a repo or the sandbox repo and Project for the Phase 1 exit test.

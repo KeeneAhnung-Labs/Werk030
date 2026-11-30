@@ -40,7 +40,7 @@ If you prefer to run the steps individually:
 
 ```bash
 # 1. Link skills + merge guard hooks
-SOULTECH_FACTORY_DIR="$(pwd)" stf factory-adopt ../acme-web
+FACTORY_DIR="$(pwd)" factory factory-adopt ../acme-web
 
 # 2. Create the org in the factory DB
 bash scripts/factory-org-bootstrap.sh acme "Acme" \
@@ -68,10 +68,10 @@ Slash commands available in the product repo:
 | `/super-collect` | Triage — finds problems and files them on the board |
 
 Guard hooks active in the repo:
-- `stf hook guard-secrets` — blocks commits with potential secrets
-- `stf hook guard-key-literals` — blocks hardcoded API key patterns
-- `stf hook guard-worktree-path` — blocks agents escaping their worktree
-- `stf hook guard-protected-push` — blocks force-pushes to main
+- `factory hook guard-secrets` — blocks commits with potential secrets
+- `factory hook guard-key-literals` — blocks hardcoded API key patterns
+- `factory hook guard-worktree-path` — blocks agents escaping their worktree
+- `factory hook guard-protected-push` — blocks force-pushes to main
 
 ---
 
@@ -141,24 +141,24 @@ description: Repo profile for <name>. Load before making any changes to this rep
 
 ---
 
-## stf binary
+## factory binary
 
-The `stf` binary must be available in PATH or at `$SOULTECH_FACTORY_DIR/stf/target/debug/stf`.
+The `factory` binary must be available in PATH or at `$FACTORY_DIR/factory-cli/target/debug/factory`.
 
 Build it from source (takes ~30s):
 ```bash
-cd /path/to/soultech-factory/stf && cargo build
-# Binary at: target/debug/stf
+cd /path/to/soultech-factory/factory-cli && cargo build
+# Binary at: target/debug/factory-cli
 ```
 
 Add to PATH for the current shell:
 ```bash
-export PATH="$PATH:/path/to/soultech-factory/stf/target/debug"
+export PATH="$PATH:/path/to/soultech-factory/factory-cli/target/debug"
 ```
 
 Add to PATH permanently (zsh):
 ```bash
-echo 'export PATH="$PATH:/path/to/soultech-factory/stf/target/debug"' >> ~/.zshrc
+echo 'export PATH="$PATH:/path/to/soultech-factory/factory-cli/target/debug"' >> ~/.zshrc
 ```
 
 **FNFR-74** (cross-compile CI matrix for macOS arm64 + Linux arm64) is not yet wired — this is a future automation. For now, build from source.

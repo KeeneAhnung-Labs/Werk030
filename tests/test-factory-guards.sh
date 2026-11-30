@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Tests stf hook guard-* against the same cases as test-guard-hooks.sh.
+# Tests factory hook guard-* against the same cases as test-guard-hooks.sh.
 # The Rust binary must produce equivalent deny/allow/context decisions.
 set -euo pipefail
 trap '' PIPE
 cd "$(dirname "$0")"
-STF="../stf/target/release/stf"
-[ -x "$STF" ] || { echo "build stf first: cd stf && cargo build --release" >&2; exit 1; }
+FACTORY_CLI="../factory-cli/target/release/factory"
+[ -x "$FACTORY_CLI" ] || { echo "build factory first: cd factory-cli && cargo build --release" >&2; exit 1; }
 PASS=0
 fail() { echo "FAIL: $1" >&2; exit 1; }
 
@@ -16,7 +16,7 @@ payload() {
 expect() {
   local mode="$1" hook="$2" data="$3" label="$4"
   local out
-  out=$($STF hook "$hook" <<< "$data" 2>/dev/null) || true
+  out=$($FACTORY_CLI hook "$hook" <<< "$data" 2>/dev/null) || true
   case "$mode" in
     deny)    jq -e '.hookSpecificOutput.permissionDecision == "deny"' <<< "$out" >/dev/null || fail "$label: expected deny, got '$out'" ;;
     context) jq -e '.hookSpecificOutput.additionalContext | length > 0' <<< "$out" >/dev/null || fail "$label: expected context, got '$out'" ;;
@@ -66,7 +66,7 @@ expect allow guard-key-literals "$(write_p "api_key = \"YOUR_KEY_placeholder_val
 expect allow guard-key-literals "$(payload PreToolUse Read '{"file_path":"/x"}')"   "other tool ignored"
 TMPF=$(mktemp); printf 'line1\ntoken = "%s"\n' "$ANT" > "$TMPF"
 expect context guard-key-literals "$(payload PostToolUse Write "$(jq -cn --arg f "$TMPF" '{file_path:$f}')")" "PostToolUse flags file on disk"
-OUT=$($STF hook guard-key-literals <<< "$(payload PostToolUse Write "$(jq -cn --arg f "$TMPF" '{file_path:$f}')")" 2>/dev/null) || true
+OUT=$($FACTORY_CLI hook guard-key-literals <<< "$(payload PostToolUse Write "$(jq -cn --arg f "$TMPF" '{file_path:$f}')")" 2>/dev/null) || true
 case "$OUT" in *"$ANT"*) fail "the key value must never be echoed" ;; esac
 grep -q 'line(s) 2' <<< "$OUT" || fail "reason should name line 2"
 PASS=$((PASS + 2))
@@ -108,7 +108,7 @@ pp allow 'git push --force-with-lease origin feat'      "force push to feature b
 pp allow 'git push'                                     "bare push on a feature branch"
 pp allow 'git push origin --tags'                       "tags only"
 pp allow 'echo "git push --force origin main"'          "quoted text is not a command"
-OUT=$(SB_ALLOW_PROTECTED_PUSH=1 CLAUDE_PROJECT_DIR="$REPO" $STF hook guard-protected-push <<< "$(bash_cmd 'git push --force origin main' "$REPO")" 2>/dev/null) || true
+OUT=$(SB_ALLOW_PROTECTED_PUSH=1 CLAUDE_PROJECT_DIR="$REPO" $FACTORY_CLI hook guard-protected-push <<< "$(bash_cmd 'git push --force origin main' "$REPO")" 2>/dev/null) || true
 [ -z "$OUT" ] || fail "SB_ALLOW_PROTECTED_PUSH=1 should turn the guard off"; PASS=$((PASS + 1))
 rm -rf "$REPO"
 
@@ -138,4 +138,4 @@ dd allow 'T=$(mktemp -d); rm -rf "$T/x"'           "unknowable value is allowed"
 dd allow 'echo "rm -rf /"'                         "quoted text is not a command"
 dd allow 'ls -la ~ && git status'                  "no deletion"
 
-echo "PASS: test-stf-guards.sh ($PASS cases)"
+echo "PASS: test-factory-guards.sh ($PASS cases)"

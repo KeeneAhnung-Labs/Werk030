@@ -47,10 +47,10 @@ A modular monolith in this one repo:
 - **Root keeps super-board's layout** (`skills/`, `scripts/`, `hooks/`, `workflows/`, `tests/`) so
   upstream fixes still merge. These are the engineering lanes: build → QA → review → merge gate,
   driven by a GitHub Project board.
-- **`stf/`** is a Rust CLI that replaces super-board's bash/Python glue.
-  - Each old script path stays as a one-line shim (`exec stf <subcommand> "$@"`), so skills,
+- **`factory-cli/`** is a Rust CLI that replaces super-board's bash/Python glue.
+  - Each old script path stays as a one-line shim (`exec factory <subcommand> "$@"`), so skills,
     workflows and the shell test suite don't change.
-  - Hooks call `stf hook <name>` directly.
+  - Hooks call `factory hook <name>` directly.
   - Behaviour and exit codes stay identical: 7 human merge, 8 needs you, 9 verify config, 64 bad
     read, 78, 79 halt.
   - Dependencies are limited to clap, serde/serde_json, anyhow, regex and globset. It shells out to
@@ -87,11 +87,11 @@ bash tests/test-guard-hooks.sh
 ```
 
 ```bash
-cd stf && cargo test
+cd factory-cli && cargo test
 ```
 
 ```bash
-cd stf && cargo build --release
+cd factory-cli && cargo build --release
 ```
 
 `tests/run-safety.sh` is super-board's offline suite: run it before and after every step. Each

@@ -26,7 +26,7 @@ console/server   Nuxt 4 / Nitro BFF — API, auth, webhooks, WebSocket      :300
 console/workers  Bun process — queue, runs, routines, budgets, GitHub sync
 crews/           FastAPI + crewAI — spec, launch, marketing, SEO crews     :8001
 
-stf/             Rust binary — guard hooks, board scripts (not a process)
+factory-cli/             Rust binary — guard hooks, board scripts (not a process)
 ```
 
 They share one Postgres database and one NATS server (JetStream enabled).
@@ -40,8 +40,8 @@ ZITADEL at `:8080` handles human auth. Workers and crews communicate over NATS w
 # Hook safety (super-board lanes)
 bash tests/run-safety.sh
 
-# stf unit tests
-cd stf && cargo test
+# factory unit tests
+cd factory-cli && cargo test
 
 # Console unit + integration tests
 cd console && bun test tests
@@ -126,9 +126,9 @@ Never UPDATE or DELETE rows in the `activity` table. Corrections go in new rows.
 Never commit `.env`, credentials, PEM keys, or any real secret. Dev secrets live in `console/.env`
 (gitignored). Production secrets come from Infisical. `env.example` files use only placeholder values.
 
-### 12 · stf dependencies are locked (FADR-07)
+### 12 · factory dependencies are locked (FADR-07)
 
-`stf/` uses only: `clap`, `serde`/`serde_json`, `anyhow`, `regex`, `globset`. It shells out to `gh` and `git`.
+`factory-cli/` uses only: `clap`, `serde`/`serde_json`, `anyhow`, `regex`, `globset`. It shells out to `gh` and `git`.
 No `tokio`, no GitHub SDK. Ask the CTO before adding any dependency to `Cargo.toml`.
 
 ### 13 · Don't install or run Paperclip
@@ -275,11 +275,11 @@ factory.crew.marketing-seo            workers → crews (HMAC-signed)
 
 ---
 
-## stf (Rust) rules
+## factory (Rust) rules
 
-- One entry point: `stf <subcommand> [args]`. Every old script is a one-line shim: `exec stf <subcommand> "$@"`.
+- One entry point: `factory <subcommand> [args]`. Every old script is a one-line shim: `exec factory <subcommand> "$@"`.
 - Exit codes are semantic: 7 human merge, 8 needs-you, 9 verify config, 64 bad read, 78/79 halt.
-- Adding a command: implement in `stf/src/cmd/`, add to `stf/src/cmd/run.rs`, create shim, add test.
+- Adding a command: implement in `factory-cli/src/cmd/`, add to `factory-cli/src/cmd/run.rs`, create shim, add test.
 - All tests in `tests/`: run with `bash tests/run-safety.sh` (offline suite, no network).
 
 ---
@@ -358,7 +358,7 @@ Skills in `.claude/skills/` that are relevant to this repo. Load before starting
 ## What this repo is NOT
 
 - **Not a product.** It doesn't serve end-users. It serves the CTO, engineers, the commercial lead and the marketing team.
-- **Not a Paperclip clone.** The adapter is an npm package. This repo owns the console, workers, crews and stf.
+- **Not a Paperclip clone.** The adapter is an npm package. This repo owns the console, workers, crews and factory.
 - **Not the product repos.** Never commit to marketplace or discover-stc from here.
 - **Not a Fastify app.** The BFF is Nitro. There is no Fastify anywhere in this repo.
 - **Not a monorepo.** One repo; each product lives in its own repo.

@@ -32,12 +32,12 @@ REPO_URL=https://github.com/<owner>/acme-web
 git -C "$TARGET" rev-parse --show-toplevel && echo "✓ repo found" || echo "✗ wrong path"
 ```
 
-### P2 — Build `stf` if needed
+### P2 — Build `factory` if needed
 
 ```bash
-STF="$FACTORY_DIR/stf/target/debug/stf"
-[ -x "$STF" ] || (cd "$FACTORY_DIR/stf" && cargo build -q)
-"$STF" --version && echo "✓ stf ready"
+FACTORY_CLI="$FACTORY_DIR/factory-cli/target/debug/factory"
+[ -x "$FACTORY_CLI" ] || (cd "$FACTORY_DIR/factory-cli" && cargo build -q)
+"$FACTORY_CLI" --version && echo "✓ factory ready"
 ```
 
 ### P3 — Factory stack running
@@ -64,7 +64,7 @@ finish the wizard, then come back here.
 
 ```bash
 cd "$FACTORY_DIR"
-SOULTECH_FACTORY_DIR="$FACTORY_DIR" "$STF" factory-adopt "$TARGET"
+FACTORY_DIR="$FACTORY_DIR" "$FACTORY_CLI" factory-adopt "$TARGET"
 ```
 
 Or interactively: `/factory-adopt <path>` in a session in this repo.

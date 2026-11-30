@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# FNFR-01: guard-hook overhead — ≤ 5 MB peak RSS and ≤ 10 ms p95 per stf hook call.
+# FNFR-01: guard-hook overhead — ≤ 5 MB peak RSS and ≤ 10 ms p95 per factory hook call.
 # Usage: bash tests/bench-fnfr01.sh [N]  (default N=100 calls)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 N="${1:-100}"
-STF="${STF:-./stf/target/release/stf}"
-[ -x "$STF" ] || { echo "build stf first: cd stf && cargo build --release" >&2; exit 1; }
+FACTORY_CLI="${FACTORY_CLI:-./factory-cli/target/release/factory}"
+[ -x "$FACTORY_CLI" ] || { echo "build factory first: cd factory-cli && cargo build --release" >&2; exit 1; }
 FIXTURE='{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git status"},"cwd":"/tmp"}'
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 times=()
 for i in $(seq 1 "$N"); do
   t0=$(date +%s%N 2>/dev/null || python3 -c 'import time; print(int(time.time_ns()))')
-  echo "$FIXTURE" | "$STF" hook guard-secrets >/dev/null 2>/dev/null || true
+  echo "$FIXTURE" | "$FACTORY_CLI" hook guard-secrets >/dev/null 2>/dev/null || true
   t1=$(date +%s%N 2>/dev/null || python3 -c 'import time; print(int(time.time_ns()))')
   times+=("$(( (t1 - t0) / 1000000 ))")
 done
@@ -23,7 +23,7 @@ sum=0; for t in "${times[@]}"; do sum=$((sum + t)); done
 avg=$(( sum / N ))
 RSS_MB=$(python3 -c "
 import subprocess,sys
-p=subprocess.Popen(['$STF','hook','guard-secrets'],stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+p=subprocess.Popen(['$FACTORY_CLI','hook','guard-secrets'],stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 p.communicate(b'$FIXTURE')
 import resource; r=resource.getrusage(resource.RUSAGE_CHILDREN)
 sys.stdout.write(f'{r.ru_maxrss/1024/1024:.1f}')

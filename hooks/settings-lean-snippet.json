@@ -6,19 +6,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "stf hook guard-worktree-path",
+            "command": "factory hook guard-worktree-path",
             "timeout": 5000,
             "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "stf hook guard-delete-outside",
+            "command": "factory hook guard-delete-outside",
             "timeout": 5000,
             "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "stf hook guard-protected-push",
+            "command": "factory hook guard-protected-push",
             "timeout": 5000,
             "onFailure": "block"
           }
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "stf hook guard-secrets",
+            "command": "factory hook guard-secrets",
             "timeout": 5000,
             "onFailure": "block"
           }
@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "stf hook guard-key-literals",
+            "command": "factory hook guard-key-literals",
             "timeout": 5000,
             "onFailure": "block"
           }
@@ -53,7 +53,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "stf hook guard-key-literals",
+            "command": "factory hook guard-key-literals",
             "timeout": 5000
           }
         ]

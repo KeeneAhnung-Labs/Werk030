@@ -7,7 +7,7 @@ use std::process::Command;
 #[cfg(unix)] use std::os::unix::process::CommandExt;
 
 fn tmp_path(suffix: &str) -> PathBuf {
-    env::temp_dir().join(format!("stf-delegate-{}-{}", std::process::id(), suffix))
+    env::temp_dir().join(format!("factory-delegate-{}-{}", std::process::id(), suffix))
 }
 
 fn exec_python_script(script: &str, args: &[String], extra: Option<(&str, &str)>) -> i32 {
@@ -70,7 +70,7 @@ pub fn collect_state(args: Vec<String>) -> i32 {
 pub fn project_verifier(args: Vec<String>) -> i32 { exec_python_script(PROJECT_VERIFIER, &args, None) }
 pub fn verification_ready(args: Vec<String>) -> i32 { exec_python_script(VERIFICATION_READY, &args, None) }
 
-// Find a file in the repo root (ancestors of the stf binary).
+// Find a file in the repo root (ancestors of the factory binary).
 fn find_repo_file(rel: &str) -> Option<PathBuf> {
     let exe = env::current_exe().ok()?;
     for anc in exe.ancestors().skip(1).take(6) {
@@ -83,9 +83,9 @@ fn find_repo_file(rel: &str) -> Option<PathBuf> {
     None
 }
 
-// Box 0.6: stf onboard / stf install / stf get
+// Box 0.6: factory onboard / factory install / factory get
 // These delegate to the original Python/bash files in the repo.
-// The originals are NOT shimmed (they're distributable and need to work without stf).
+// The originals are NOT shimmed (they're distributable and need to work without factory).
 pub fn onboard(args: Vec<String>) -> i32 {
     if let Some(script) = find_repo_file("scripts/factory-setup.py") {
         let mut cmd = Command::new("python3");

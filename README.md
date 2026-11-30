@@ -17,7 +17,7 @@ Commercial lead files a Business request
   → Spec agent drafts cards (crewAI)
   → Commercial lead approves cards
     → Build / QA / Review agents run in isolated git worktrees
-      → Merge-gate guard runs stf hooks
+      → Merge-gate guard runs factory hooks
         → Launch agent drafts launch content (crewAI, es-419)
           → Marketing team reviews and publishes
 ```
@@ -34,7 +34,7 @@ Two supporting pieces:
 
 | Part | Stack | Does |
 |---|---|---|
-| `stf/` | Rust | Merge-gate guard hooks, board/GitHub scripts |
+| `factory-cli/` | Rust | Merge-gate guard hooks, board/GitHub scripts |
 | `skills/`, `hooks/`, `scripts/` | factory-board layout | Engineering lanes: build → QA → review → merge gate |
 
 ---
@@ -64,7 +64,7 @@ Run the safety suite before every push:
 
 ```bash
 bash tests/run-safety.sh
-cd stf && cargo test
+cd factory-cli && cargo test
 ```
 
 Run console unit and integration tests:

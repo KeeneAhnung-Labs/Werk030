@@ -39,8 +39,8 @@ Save progress to `<target-repo>/.claude/factory-onboard-answers.json` after each
 Run all in parallel, report one line each:
 
 ```bash
-# stf in PATH?
-which stf 2>/dev/null && echo "✓ stf: $(which stf)" || echo "✗ stf not found"
+# factory in PATH?
+which factory 2>/dev/null && echo "✓ factory: $(which factory)" || echo "✗ factory not found"
 
 # Factory root
 FACTORY=~/Consulting/SoulTech/soultech-factory
@@ -57,7 +57,7 @@ ls <target-repo>/package.json 2>/dev/null && echo "✓ target: found" || ls <tar
 ```
 
 **Blockers — stop and instruct:**
-- `stf not found` → `cd ~/Consulting/SoulTech/soultech-factory/stf && cargo build`, then symlink to `/usr/local/bin/stf`
+- `factory not found` → `cd ~/Consulting/SoulTech/soultech-factory/factory-cli && cargo build`, then symlink to `/usr/local/bin/factory`
 - `postgres not running` → `cd ~/Consulting/SoulTech/soultech-factory && docker compose up -d`
 - `gh not authenticated` → `gh auth login`
 
@@ -97,8 +97,8 @@ If "Skip": note it as pending, continue. Factory skills will work but `super-bui
 **Fixed for you — no question needed:**
 
 ```bash
-SOULTECH_FACTORY_DIR=~/Consulting/SoulTech/soultech-factory \
-  stf factory-adopt <target-repo-path>
+FACTORY_DIR=~/Consulting/SoulTech/soultech-factory \
+  factory factory-adopt <target-repo-path>
 ```
 
 This symlinks all factory skills into `<target-repo>/.claude/skills/` and merges guard hooks into `<target-repo>/.claude/settings.json`.
@@ -312,7 +312,7 @@ super-build/qa    → executes the cards
 
 | Error | Fix |
 |---|---|
-| `stf not found` | `cd ~/Consulting/SoulTech/soultech-factory/stf && cargo build && sudo ln -sf $(pwd)/target/debug/stf /usr/local/bin/stf` |
+| `factory not found` | `cd ~/Consulting/SoulTech/soultech-factory/factory-cli && cargo build && sudo ln -sf $(pwd)/target/debug/factory-cli /usr/local/bin/factory` |
 | `postgres not running` | `cd ~/Consulting/SoulTech/soultech-factory && docker compose up -d` |
 | `gh not authenticated` | `gh auth login` |
 | `org slug already exists` | Safe to re-run — bootstrap uses `ON CONFLICT DO NOTHING` |

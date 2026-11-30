@@ -35,7 +35,7 @@ console/workers/      Bun process         — queue, runs, routines, budgets, me
 crews/                FastAPI + crewAI    — spec, launch, marketing, SEO crews       :8001
   ↕ Anthropic API
 Agent runs            Claude Code adapter — code work, isolated git worktrees
-stf                   Rust binary         — merge-gate guard hooks, board scripts
+factory                   Rust binary         — merge-gate guard hooks, board scripts
 ```
 
 **Sources of truth** — one home per fact (FRN-01):
