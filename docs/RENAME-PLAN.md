@@ -323,10 +323,18 @@ risk. They are reported from reading the code; none was confirmed by running it.
    - `visual.py` (905) split into `visual.py` (404), `visual_skillmap.py`, `visual_chrome.py` and
      `visual_common.py`. Old and new output are byte-identical for `detect`, `facts`, `skillmap`
      and `render`.
-9. Still over 500 lines: `skills/visual/assets/template.html` (2505), `scripts/factory-setup.py`
-   (1057), `skills/factory-qa/references/iteration-preamble.md` (824), `scripts/factory-status.py`
-   (766) and its copy `factory-cli/src/cmd/impl/status.py` (755), `skills/factory-qa/SKILL.md` (722),
-   `hooks/cleanup-wt.py` (549), `tests/test-merge-gate.sh` (548),
-   `skills/factory-board/references/onboard.md` (512), `scripts/factory-skills-ready.py` (502).
+9. **Done 30 Nov 2026: no tracked file is over 500 lines.** Two agents split the remaining ten.
+   - **Code:** split into siblings that load by path. Main files re-export the old names. New
+     scripts are installed by `install.sh` and the adopt/update links, and `factory status` passes
+     its embedded render module as the delegate's extra file. Old-vs-new output was byte-identical
+     for status, setup, skills-ready and `visual.py render`.
+   - **Skill docs:** split following the skill-creator guidance:
+     - `SKILL.md` keeps the workflow, plus a table saying when to read each reference.
+     - References over 300 lines got a table of contents.
+     - Old headings keep pointer stubs.
+   - **Skill review:** all 15 skills reviewed. Findings, fixes and the skills worth a real
+     with-vs-without eval run are in `skills/REVIEW.md`. Open decisions from it:
+     - `factory-rules` and `factory-copy-review` are not loaded by any lane.
+     - Two contradictions in the QA iteration preamble.
 8. Not verified: a fresh ZITADEL init with the renamed dev instance, and
    `factory-run-trigger.sh` reaching the crews end to end.

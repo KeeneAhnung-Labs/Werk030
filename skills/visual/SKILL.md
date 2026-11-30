@@ -5,7 +5,7 @@ description: Turn the current work into one polished, self-contained HTML visual
 
 # /visual
 
-One command, one page. You write a `data.json`; `scripts/visual.py render` injects it into `assets/template.html`, which draws everything inline (SVG diagrams, file map, diffs) with no build step and no runtime CDN. Paths below are relative to this skill's folder; run the script from inside the project being visualised.
+One command, one page. You write a `data.json`; `scripts/visual.py render` injects it into `assets/template.html` (a shell that inlines the `assets/*.css` and `assets/*.js` files at render time), which draws everything inline (SVG diagrams, file map, diffs) with no build step and no runtime CDN. Paths below are relative to this skill's folder; run the script from inside the project being visualised.
 
 ## Pick the mode
 
