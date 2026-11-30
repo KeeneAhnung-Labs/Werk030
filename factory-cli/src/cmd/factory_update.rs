@@ -4,8 +4,11 @@ use std::io::Write as IoWrite;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use super::legacy;
+
 pub fn run(args: Vec<String>) -> i32 {
     let dry = args.iter().any(|a| a == "--dry-run");
+    let no_pull = args.iter().any(|a| a == "--no-pull");
     let factory_dir_flag = args.iter().position(|a| a == "--factory-dir")
         .and_then(|i| args.get(i + 1))
         .map(String::as_str);
@@ -15,7 +18,7 @@ pub fn run(args: Vec<String>) -> i32 {
         .collect();
 
     if positional.is_empty() {
-        eprintln!("usage: factory factory-update <target-repo-path> [--factory-dir <path>] [--dry-run]");
+        eprintln!("usage: factory factory-update <target-repo-path> [--factory-dir <path>] [--dry-run] [--no-pull]");
         return 64;
     }
     let target_str = positional[0];
@@ -43,9 +46,20 @@ pub fn run(args: Vec<String>) -> i32 {
     println!("⏺ Factory update for: {}", repo_name);
     println!();
 
+    // Step 0: Migrate pre-Werk030 names (state folders, dead links, hook commands)
+    let migrated = legacy::migrate(target, dry);
+    if !migrated.is_empty() {
+        println!("Migrating old names:");
+        for line in &migrated { println!("  {}", line); }
+        println!("  Delete {} once the repo works as before.", legacy::ARCHIVE);
+        println!();
+    }
+
     // Step 1: Pull latest factory changes
     println!("Checking factory for updates...");
-    if !dry {
+    if no_pull {
+        println!("(--no-pull: skipped)");
+    } else if !dry {
         let pull_output = Command::new("git")
             .arg("-C")
             .arg(&factory_root)
@@ -128,6 +142,8 @@ pub fn run(args: Vec<String>) -> i32 {
             }
         }
     }
+
+    let host_links = legacy::link_hosts(target, &skill_names, &script_names, dry);
 
     // Step 3: Update GitHub templates
     let mut new_templates = Vec::new();
@@ -250,7 +266,11 @@ pub fn run(args: Vec<String>) -> i32 {
         }
     }
 
-    if new_skills == 0 && new_scripts == 0 && new_templates.is_empty() && new_hooks.is_empty() {
+    if host_links > 0 {
+        println!("✓ Host links: {} new (.claude/.codex → .agents)", host_links);
+    }
+
+    if new_skills == 0 && new_scripts == 0 && host_links == 0 && new_templates.is_empty() && new_hooks.is_empty() {
         println!("✓ No new files to link");
     }
 

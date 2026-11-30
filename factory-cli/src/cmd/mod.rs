@@ -15,4 +15,5 @@ pub mod agents_md;
 pub mod delegate;
 pub mod factory_adopt;
 pub mod factory_update;
+pub mod legacy;
 pub mod factory_approval;

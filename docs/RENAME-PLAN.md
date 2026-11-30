@@ -167,6 +167,24 @@ Each step is one commit. Run the checks before and after each one.
    - Remove the product skills (`soultech-marketplace-*`, `tatu`) and move them to the overlay.
    - Finish the `super-*` names, and fix `run.md` and `families.json`.
    - Check: `run-safety.sh`, `test-factory-adopt.sh` into a scratch repo.
+
+   **Done 30 Nov 2026** in three commits, with a hard rename as decided:
+   - **3a:** `soultech-{spec,launch,rules,copy-review}` → `factory-*`. Product profiles moved to
+     `archive/` for later deletion. `diagrams/` and its three tests removed.
+   - **3b:** all `super-*` names, the `SUPER_BOARD_*`/`SB_*`/`SUPER_*` variables, `sb_gh_*` helpers,
+     PR-body markers (`<!-- factory:… -->`), GitHub markers (`<!-- factory-review:report -->`,
+     `<!-- factory-collect-fingerprint: -->`) and state paths (`.claude/factory-board/`,
+     `docs/factory-board/`). Upstream credit links stay.
+   - **3c:** `factory factory-update` step 0 migrates an adopted repo:
+     - copies old state to the new paths, with names rewritten
+     - parks the originals in `.factory-archive/`
+     - drops dead old-name links and restores host links
+     - rewrites `stf hook` → `factory hook`
+
+     Covered by `tests/test-factory-update-migrate.sh`.
+
+   Markers already on GitHub tickets are not recognized after the rename. Old findings may be filed
+   again once.
 4. **Console and crews text.**
    - Add `appName` config, switch to English strings, set the email sender, pass the locale and org name into crew prompts, and add neutral eval fixtures.
    - Check: `bun test tests`, crews tests, one crew run per type in dev.
