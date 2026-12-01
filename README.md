@@ -1,35 +1,21 @@
 # Werk030
 
-> AI is the workforce. Architecture is the blueprint. Werk030 is the factory.
+**AI is the workforce. Architecture is the blueprint. Werk030 is the factory.** *(Die Agenten schuften. Du sagst ja oder nee.)*
 
-Werk030 is an open-source software factory for a small team that runs several products. People set
-goals and approve; agents do the work. Business requests become specs, specs become tested pull
-requests, and merged PRs become launch content. Every step has a budget, a human gate where it
+Werk030 — 030 is Berlin's dialling code, and a *Werk* is where things get
+made. An open-source software factory for a small team that runs several
+products: people set goals and approve; agents do the work. Business
+requests become specs, specs become tested pull requests, and merged PRs
+become launch content. Every step has a budget, a human gate where it
 matters, and an audit record.
 
-## Status
+Werk030 by KeeneAhnung-Labs · *Keene Ahnung. Handwerk statt Hype.*
 
-Werk030 is early. It was one company's internal factory and is being made
-company-neutral (`docs/RENAME-PLAN.md`).
+## Was ist hier eigentlich passiert?
 
-**Works today:**
-- The engineering lanes (build → QA → review → merge gate) driven by a GitHub Project board, with
-  Rust guard hooks (`factory hook …`).
-- `factory factory-adopt` installs the skills and hooks into a product repo;
-  `factory update <repo>` refreshes an installed repo and migrates repos adopted under the old names.
-- The console: ZITADEL login, orgs, members, approvals, inbox, budgets, routines, run records.
-- The crews service: spec, launch, marketing and SEO crews behind HMAC-signed calls.
-
-**Does not work yet** (details in [`docs/RENAME-PLAN.md` §8](docs/RENAME-PLAN.md)):
-- The console run path is not end to end: the queue claim, admission and agent-run steps have
-  known bugs, runs don't execute in a worktree of the target repo, and cost does not accrue.
-- The audit log is append-only by convention only, not enforced by the database.
-- Agent runs have no container or network isolation.
-- OPA policies exist but are never evaluated.
-- There is no CI.
-- There is no production deploy; it runs locally with docker compose.
-
-## How it works
+Werk030 started as one company's internal factory and is being made
+company-neutral ([`docs/RENAME-PLAN.md`](docs/RENAME-PLAN.md)). It is early,
+but the lanes are real:
 
 ```text
 Approver files a business request
@@ -41,18 +27,25 @@ Approver files a business request
           → Marketing reviews and publishes (a human, never an agent)
 ```
 
-Three processes share one Postgres database and one NATS server:
+**Works today:**
+- The engineering lanes (build → QA → review → merge gate) driven by a GitHub Project board, with
+  Rust guard hooks (`factory hook …`).
+- `factory factory-adopt` installs the skills and hooks into a product repo;
+  `factory update <repo>` refreshes an installed repo and migrates repos adopted under the old names.
+- The console: ZITADEL login, orgs, members, approvals, inbox, budgets, routines, run records.
+- The crews service: spec, launch, marketing and SEO crews behind HMAC-signed calls.
 
-| Process | Stack | Does |
+What doesn't work yet is in [the honesty ledger](#the-honesty-ledger) below.
+
+## Who's who
+
+Three processes share one Postgres database and one NATS server; the rest is tooling.
+
+| Part | Stack | What it actually does |
 |---|---|---|
 | `console/` server | Nuxt 4 · Nitro · Bun | Web UI (English), API, auth (ZITADEL), webhooks · `:3000` |
 | `console/workers/` | Bun | Queue, agent runs, routines, budgets, GitHub sync |
 | `crews/` | FastAPI · crewAI | Spec, launch, marketing, SEO crews · `:8001` |
-
-Supporting parts:
-
-| Part | Stack | Does |
-|---|---|---|
 | `factory-cli/` | Rust | The `factory` binary: guard hooks, board and GitHub scripts, adopt/update |
 | `skills/`, `hooks/`, `scripts/`, `workflows/` | Claude Code skills, shell | Engineering lanes (`factory-board`, `factory-build`, `factory-qa`, `factory-review`, …) |
 
@@ -83,7 +76,7 @@ bun run workers:dev
 
 Build the CLI with `cd factory-cli && cargo build --release`.
 
-## Verify
+## Proof, or it didn't happen
 
 ```bash
 bash tests/run-safety.sh                      # offline lane and hook suite
@@ -91,6 +84,18 @@ cd factory-cli && cargo test                  # factory CLI
 cd console && bun test tests                  # console unit + integration (Docker for integration)
 cd crews && uv run ruff check . && uv run pytest -m "not live"
 ```
+
+## The honesty ledger
+
+What does **not** work yet (details in [`docs/RENAME-PLAN.md` §8](docs/RENAME-PLAN.md)):
+
+- The console run path is not end to end: the queue claim, admission and agent-run steps have
+  known bugs, runs don't execute in a worktree of the target repo, and cost does not accrue.
+- The audit log is append-only by convention only, not enforced by the database.
+- Agent runs have no container or network isolation.
+- OPA policies exist but are never evaluated.
+- There is no CI.
+- There is no production deploy; it runs locally with docker compose.
 
 ## Documentation
 
@@ -106,10 +111,20 @@ cd crews && uv run ruff check . && uv run pytest -m "not live"
 | [`docs/10-WORKFLOW.md`](docs/10-WORKFLOW.md) | The full workflow end to end |
 | [`docs/RENAME-PLAN.md`](docs/RENAME-PLAN.md) | The rename, and the known gaps (§8) |
 
-## Upstream and license
+## The KeeneAhnung Labs ecosystem
 
-The engineering lanes come from [super-board](https://github.com/EricTechPro/super-board) by
+| | Product | Role |
+|---|---|---|
+| ⛰️ | **KryptXberg** | Shared cryptographic foundation |
+| 🚪 | **KryptoKumpel** | Cryptographic gateway and protocol integrations |
+| 🛡️ | **OpenSchild** | Secure communications and collaboration |
+| 📮 | **PostFritze** | Open-source mail infrastructure |
+| 🏭 | **Werk030** | Software factory: agents do the work, people approve |
+
+## License & pedigree
+
+**MIT.** The engineering lanes come from [super-board](https://github.com/EricTechPro/super-board) by
 Eric Tech, at commit [`d0b7d5a`](https://github.com/EricTechPro/super-board/tree/d0b7d5a), under
-the MIT license. Werk030 is MIT licensed too. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+the MIT license, and Werk030 keeps the same license. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 
-*Handwerk statt Hype.*
+Not legal advice; for the big decisions, a human lawyer still beats a README.
