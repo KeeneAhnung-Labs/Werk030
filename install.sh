@@ -237,7 +237,7 @@ done
 _FACTORY_CLI="$REPO_ROOT/factory-cli/target/release/factory"
 [ -x "$_FACTORY_CLI" ] && copy_file "$_FACTORY_CLI" "$SHARED/bin/factory" && chmod +x "$SHARED/bin/factory" || true
 unset _FACTORY_CLI
-WORKFLOWS="factory-wave.js ui-refine-loop.js"
+WORKFLOWS="factory-wave.js ui-refine-loop.js bug-finder.js test-generator.js impact-analyzer.js"
 for wf in $WORKFLOWS; do
   if [ -f "$REPO_ROOT/workflows/$wf" ]; then
     copy_file "$REPO_ROOT/workflows/$wf" "$SHARED/workflows/$wf"

@@ -271,6 +271,19 @@ factory factory-approval list acme   # pending approvals (headless)
 /factory-collect            # find bugs → file tickets
 ```
 
+### Multi-agent workflows (any repo with the pack installed)
+
+Run these with the Workflow tool, by name, when you want many agents on one question. Each
+fans out, then checks its own results. They report only; `/factory-collect` files tickets.
+
+| Workflow | Ask | Args | Returns |
+|---|---|---|---|
+| `bug-finder` | "use a workflow to find bugs in console/server" | `{ path }` | Findings from 4 scans (security, performance, logic, quality); every critical or high one survived a skeptic |
+| `test-generator` | "use a workflow to generate tests for console/server/utils" | `{ path, max? }` (default 10 modules) | One new, run test file per untested module, each reviewed |
+| `impact-analyzer` | "use a workflow to analyze the impact of changing console/server/middleware/org.ts" | `{ file, change? }` | Dependents, then API, data, security and testing impact with an overall risk |
+
+`factory-wave` (board waves) and `ui-refine-loop` are started by their skills, not by hand.
+
 ### For development work (in product repo)
 
 ```bash

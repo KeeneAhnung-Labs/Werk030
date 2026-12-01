@@ -36,7 +36,7 @@ BIN = ["factory-project-verifier.py", "factory-skills-ready.py", "factory-skills
        "factory-settings.py", "factory-setup.py", "factory-setup-common.py", "factory-setup-board.py",
        "factory-usage.sh", "factory-pr-body.sh",
        "factory-review-file-refactor.sh", "factory-qa-file-bug.sh", "factory-stop.sh"]
-WORKFLOWS = ["factory-wave.js", "ui-refine-loop.js"]
+WORKFLOWS = ["factory-wave.js", "ui-refine-loop.js", "bug-finder.js", "test-generator.js", "impact-analyzer.js"]
 HELPERS_CMD = "npx -y skills@latest add mattpocock/skills --skill '*' -a claude-code -y"
 # Cloudflare's standalone whole-repo audit. Optional: installed by default, never
 # required by a lane, so a missing copy is a note, not a red check.

@@ -36,7 +36,7 @@ T=$(mktemp -d)
 for s in $ALL_SKILLS; do
   [ -f "$T/.claude/skills/$s/SKILL.md" ] || fail "plain layout: $s/SKILL.md missing"
 done
-for w in factory-wave.js ui-refine-loop.js; do
+for w in factory-wave.js ui-refine-loop.js bug-finder.js test-generator.js impact-analyzer.js; do
   [ -f "$T/.claude/workflows/$w" ] || fail "workflow $w was not installed"
 done
 rm -rf "$T"

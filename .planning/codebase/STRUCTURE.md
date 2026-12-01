@@ -18,7 +18,7 @@ Werk030/
 ├── skills/             # Claude Code skills (factory-* lanes, gsd-bridge, git-sync, ...)
 ├── scripts/            # One-line shims → `factory <subcommand>`
 ├── hooks/              # Hook entry scripts + settings snippets
-├── workflows/          # factory-wave.js, ui-refine-loop.js
+├── workflows/          # factory-wave.js, ui-refine-loop.js, bug-finder.js, test-generator.js, impact-analyzer.js
 ├── tests/              # Offline safety suite (run-safety.sh, test-*.sh, test_*.py, fixtures/)
 ├── evals/              # Skill/agent eval cases
 ├── opa/                # OPA policies

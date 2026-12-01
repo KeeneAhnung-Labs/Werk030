@@ -73,7 +73,8 @@ async def _handle(subject: str, raw: bytes) -> dict:
             )
         else:
             output = await asyncio.to_thread(run_spec_crew, text)
-        return {"run_id": run_id, "output": output, "error": None}
+        # crewAI returns a CrewOutput object, which json.dumps can't serialize.
+        return {"run_id": run_id, "output": str(output), "error": None}
     except Exception as exc:  # noqa: BLE001
         log.exception("crew error run_id=%s", run_id)
         return {"run_id": run_id, "output": None, "error": str(exc)}
