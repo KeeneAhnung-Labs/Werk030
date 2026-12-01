@@ -126,14 +126,14 @@ Each step is one commit. Run the checks before and after each one.
    - Add a root `.gitignore` (`.env`, `node_modules`, `.nuxt`, `.output`, `target`, `__pycache__`, `test-results`, `.DS_Store`). Check that `console/.env` stays untracked.
    - Run `git init` and commit the current state as-is.
    - Run the checks once and record what already fails: `bash tests/run-safety.sh`, `cd stf && cargo test`, `cd console && bun test tests`, `cd crews && uv run pytest -m "not live"`. The last Playwright run shows `failed`.
-   **Done 30 Nov 2026, commit `a3d76f4`.** 571 files tracked, gitleaks clean on the staged set. Baseline
+   **Done 30 Nov 2026, commit `1a0776e`.** 571 files tracked, gitleaks clean on the staged set. Baseline
    (Docker was down):
 
    | Check | Result | Failing |
    |---|---|---|
    | `bash tests/run-safety.sh` | 50/57 suites pass | `test-collect-file`, `test-file-bug`, `test-merge-gate` ("a hold must emit a pinned request"); `test-release` (missing `.github/scripts/publish-release.sh`); `test-stf-guards` (`env-check --file dotenv` now denied); `test_approval.py` ("current approval resumes even after an outsider fake block"); `test_verification_readiness.py` (exit 66 vs 9 when the items file is absent) |
 
-   **Correction (step 2):** only `test-release` is a real failure. Built fresh from `a3d76f4` in a
+   **Correction (step 2):** only `test-release` is a real failure. Built fresh from `1a0776e` in a
    separate worktree, `test-stf-guards`, `test-merge-gate`, `test_approval.py` and
    `test_verification_readiness.py` all pass: the baseline ran against a stale `stf` release binary.
    `test-collect-file` and `test-file-bug` failed only when all four suites ran in parallel.

@@ -98,7 +98,7 @@ in item 3 does not misroute: QA, review and security prompts each fired only the
 
 ### Behaviour after the splits (item 1 Tester, item 5 onboard)
 
-Each eval ran the current skill and the pre-split snapshot (`574a589`), one run each, offline.
+Each eval ran the current skill and the pre-split snapshot (`209a8ac`), one run each, offline.
 
 | Eval | Current | Pre-split | Current read the moved file |
 |---|---|---|---|
