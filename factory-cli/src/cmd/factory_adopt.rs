@@ -203,7 +203,7 @@ pub fn run(args: Vec<String>) -> i32 {
     let snippet: Value = serde_json::from_str(&snippet_text).unwrap_or(json!({}));
     let settings_path_str = settings_path.to_str().unwrap_or("");
     let mut settings = load_settings(settings_path_str);
-    let changed_hooks = merge_hooks(&mut settings, &snippet);
+    let changed_hooks = crate::cmd::settings::merge_hooks(&mut settings, std::slice::from_ref(&snippet));
 
     if dry {
         for h in &changed_hooks { println!("+ hook: {}", h); }
@@ -312,44 +312,6 @@ fn save_settings(path: &str, data: &Value) -> Result<(), String> {
     f.write_all(b"\n").map_err(|e| e.to_string())?;
     f.flush().map_err(|e| e.to_string())?;
     fs::rename(&tmp, path).map_err(|e| e.to_string())
-}
-
-fn merge_hooks(settings: &mut Value, snippet: &Value) -> Vec<String> {
-    if settings.get("hooks").is_none() { settings["hooks"] = json!({}); }
-    let mut added = Vec::new();
-    let snippet_hooks = match snippet.get("hooks").and_then(Value::as_object) {
-        Some(h) => h.clone(), None => return added,
-    };
-    for (event, entries) in &snippet_hooks {
-        let entries = match entries.as_array() { Some(a) => a.clone(), None => continue };
-        if settings["hooks"].get(event).is_none() { settings["hooks"][event] = json!([]); }
-        for entry in &entries {
-            let matcher = entry.get("matcher").and_then(Value::as_str).map(String::from);
-            let entry_hooks = match entry.get("hooks").and_then(Value::as_array) {
-                Some(h) => h.clone(), None => continue,
-            };
-            let have: Vec<String> = settings["hooks"][event].as_array().unwrap_or(&vec![])
-                .iter()
-                .filter(|e| e.get("matcher").and_then(Value::as_str).map(String::from) == matcher)
-                .flat_map(|e| e.get("hooks").and_then(Value::as_array).map(Vec::clone).unwrap_or_default()
-                    .into_iter().filter_map(|h| h.get("command").and_then(Value::as_str).map(String::from)))
-                .collect();
-            let arr = settings["hooks"][event].as_array_mut().unwrap();
-            if !arr.iter().any(|e| e.get("matcher").and_then(Value::as_str).map(String::from) == matcher) {
-                let new = if let Some(ref m) = matcher { json!({"matcher": m, "hooks": []}) } else { json!({"hooks": []}) };
-                arr.push(new);
-            }
-            let idx = arr.iter().position(|e| e.get("matcher").and_then(Value::as_str).map(String::from) == matcher).unwrap();
-            for h in &entry_hooks {
-                let cmd = h.get("command").and_then(Value::as_str).unwrap_or("");
-                if !have.contains(&cmd.to_string()) {
-                    arr[idx]["hooks"].as_array_mut().unwrap().push(h.clone());
-                    added.push(format!("{}/{}: {}", event, matcher.as_deref().unwrap_or("*"), cmd));
-                }
-            }
-        }
-    }
-    added
 }
 
 #[cfg(not(unix))]

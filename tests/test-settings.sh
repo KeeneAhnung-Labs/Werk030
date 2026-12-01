@@ -25,4 +25,18 @@ printf '{ nope' > "$F"; RC=0; python3 "$S" allow "$F" 'X' >/dev/null 2>&1 || RC=
 [ "$RC" -eq 2 ] && [ "$(cat "$F")" = "{ nope" ] || fail "invalid settings must be untouched (rc $RC)"
 python3 "$S" allow "$T/new/settings.json" 'X' >/dev/null && jq -e '.permissions.allow == ["X"]' "$T/new/settings.json" >/dev/null || fail "a missing file should be created"
 
-echo "PASS: test-settings.sh (3 scenarios)"
+# 4 — hooks: an adopter's wrapped command for the same .claude/hooks/<script> counts as present,
+#     so installing over it never wires a guard twice; a missing guard is still added.
+H="$T/h/.claude/settings.json"; mkdir -p "$T/h/.claude"
+cat > "$H" <<'EOF'
+{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-worktree-path.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\""}]}]}}
+EOF
+cat > "$T/snip.json" <<'EOF'
+{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-worktree-path.py"},{"type":"command","command":"python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-delete-outside.py"}]}]}}
+EOF
+python3 "$S" hooks "$H" "$T/snip.json" >/dev/null
+N=$(jq '[.hooks.PreToolUse[].hooks[].command | select(test("guard-worktree-path"))] | length' "$H")
+[ "$N" -eq 1 ] || fail "a wrapped guard-worktree-path must not be added again (found $N)"
+jq -e '[.hooks.PreToolUse[].hooks[].command | select(test("guard-delete-outside"))] | length == 1' "$H" >/dev/null || fail "the missing guard should be added"
+
+echo "PASS: test-settings.sh (4 scenarios)"

@@ -89,7 +89,14 @@ fn chrono_like_ts(ts: u64) -> String {
     format!("{:04}{:02}{:02}{:02}{:02}{:02}", year, month, day, h, m, s)
 }
 
-fn merge_hooks(settings: &mut Value, snippets: &[Value]) -> Vec<String> {
+// Two commands that run the same .claude/hooks/<script> are one hook, whatever wrapper an adopter
+// put around it (existence check, exec, quoting); otherwise the guard would run twice.
+fn hook_key(cmd: &str) -> String {
+    let re = regex::Regex::new(r"\.claude/hooks/([A-Za-z0-9._-]+)").unwrap();
+    re.captures(cmd).map(|c| c[1].to_string()).unwrap_or_else(|| cmd.to_string())
+}
+
+pub fn merge_hooks(settings: &mut Value, snippets: &[Value]) -> Vec<String> {
     if settings.get("hooks").is_none() { settings["hooks"] = json!({}); }
     let mut added = Vec::new();
     for snippet in snippets {
@@ -108,7 +115,7 @@ fn merge_hooks(settings: &mut Value, snippets: &[Value]) -> Vec<String> {
                 let have: Vec<String> = settings["hooks"][event].as_array().unwrap_or(&vec![]).iter()
                     .filter(|e| e.get("matcher").and_then(Value::as_str).map(String::from) == matcher)
                     .flat_map(|e| e.get("hooks").and_then(Value::as_array).map(Vec::clone).unwrap_or_default().into_iter()
-                        .filter_map(|h| h.get("command").and_then(Value::as_str).map(String::from)))
+                        .filter_map(|h| h.get("command").and_then(Value::as_str).map(hook_key)))
                     .collect();
                 // Find or create the group
                 let arr = settings["hooks"][event].as_array_mut().unwrap();
@@ -120,7 +127,7 @@ fn merge_hooks(settings: &mut Value, snippets: &[Value]) -> Vec<String> {
                 let idx = arr.iter().position(|e| e.get("matcher").and_then(Value::as_str).map(String::from) == matcher).unwrap();
                 for h in &entry_hooks {
                     let cmd = h.get("command").and_then(Value::as_str).unwrap_or("");
-                    if !have.contains(&cmd.to_string()) {
+                    if !have.contains(&hook_key(cmd)) {
                         let arr = settings["hooks"][event].as_array_mut().unwrap();
                         arr[idx]["hooks"].as_array_mut().unwrap().push(h.clone());
                         added.push(format!("{} {}: {}", event, matcher.as_deref().unwrap_or("*"), cmd));
