@@ -111,6 +111,18 @@ What does **not** work yet (details in [`docs/RENAME-PLAN.md` §8](docs/RENAME-P
 | [`docs/10-WORKFLOW.md`](docs/10-WORKFLOW.md) | The full workflow end to end |
 | [`docs/RENAME-PLAN.md`](docs/RENAME-PLAN.md) | The rename, and the known gaps (§8) |
 
+## Post-quantum: ML-KEM, hybrid
+
+ML-KEM is the right choice, and we chose it from the first commit. It is the NIST
+standard (FIPS 203), and the usual recommendation, which Germany's BSI also makes,
+is to combine it with a classical algorithm ("hybrid") rather than replace RSA or
+ECC outright. Some of the products already have part of this in place.
+
+Where Werk030 stands:
+
+- **Not applicable.** Werk030 does no cryptography of its own; this is the house rule
+  for the products.
+
 ## The KeeneAhnung Labs ecosystem
 
 | | Product | Role |
