@@ -5,7 +5,8 @@
 # merges the hook settings into .claude/settings.json (backed up first, never duplicated).
 #
 # Usage:
-#   ./install.sh [--no-hooks] [--protect-main] [--hosts claude,codex,opencode] [target-project-dir]
+#   ./install.sh [--no-hooks] [--protect-main] [--hosts claude,codex,opencode] [--dry-run] [target-project-dir]
+# --dry-run lists what a run would add or change in .agents/ and writes nothing.
 # Defaults to the current working directory. --no-hooks skips the guard hooks
 # and leaves settings.json untouched. --protect-main also wires the opt-in
 # guard that blocks direct and force pushes to main/master/base_branch; with
@@ -34,6 +35,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOKS=1
 PROTECT=0
+DRY=0
 TARGET=""
 ASKED_HOSTS=""
 want_hosts=0
@@ -42,6 +44,7 @@ for arg in "$@"; do
   case "$arg" in
     --no-hooks) HOOKS=0 ;;
     --protect-main) PROTECT=1 ;;
+    --dry-run) DRY=1 ;;
     --hosts) want_hosts=1 ;;
     --hosts=*) ASKED_HOSTS="$ASKED_HOSTS,${arg#--hosts=}" ;;
     -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
@@ -90,6 +93,24 @@ QUIET="${FACTORY_QUIET_NEXT:-}"
 PACK_VERSION="$(tr -d '[:space:]' < "$REPO_ROOT/VERSION" 2>/dev/null || echo '?')"
 SHARED="$TARGET/.agents"
 
+# A re-install also refreshes every other factory skill the repo already has (factory-spec,
+# factory-rules, gsd-bridge, ...), so one update brings all of them current. The glob skips dot folders.
+for d in "$REPO_ROOT"/skills/*/; do
+  s="$(basename "$d")"
+  case " $PRIMARY_SKILLS $SECONDARY_SKILLS " in *" $s "*) continue ;; esac
+  if [ -d "$SHARED/skills/$s" ]; then SECONDARY_SKILLS="$SECONDARY_SKILLS $s"; fi
+done
+
+SCRIPTS="factory-project-verifier.py factory-skills-ready.py factory-skills-ready-codex.py factory-calibration.py factory-verification-ready.py factory-github-read.py factory-collect-state.py factory-gh-guard.sh factory-host.sh factory-card.sh factory-status.py factory-status-render.py factory-wave-plan.sh factory-lane.sh factory-deps.sh factory-preflight.sh factory-merge-gate.sh factory-merge-policy.py factory-approval.py factory-env-check.sh factory-agents-md.py factory-settings.py factory-setup.py factory-setup-common.py factory-setup-board.py factory-usage.sh factory-throttle.sh factory-pr-body.sh factory-review-file-refactor.sh factory-qa-file-bug.sh factory-stop.sh factory"
+WORKFLOWS="factory-wave.js ui-refine-loop.js bug-finder.js test-generator.js impact-analyzer.js"
+HOOK_FILES=""
+if [ "$HOOKS" -eq 1 ]; then
+  # hooks/*.py only: hooks/dev/ holds gates for repos that author skills, never installed.
+  for h in "$REPO_ROOT"/hooks/*.py; do [ -f "$h" ] && HOOK_FILES="$HOOK_FILES $(basename "$h")"; done
+elif [ "$PROTECT" -eq 1 ]; then
+  HOOK_FILES="guard-protected-push.py"
+fi
+
 # Record an upgrade BEFORE the copy overwrites the old VERSION. An install made
 # before .agents/ existed keeps its VERSION under .claude/skills/factory-board.
 PREV_VERSION=""
@@ -105,6 +126,32 @@ if [ -n "$PREV_VERSION" ]; then
   for skill in $PRIMARY_SKILLS $SECONDARY_SKILLS; do
     [ -e "$SHARED/skills/$skill" ] || [ -e "$TARGET/.claude/skills/$skill" ] || ADDED_SKILLS="$ADDED_SKILLS $skill"
   done
+fi
+
+
+# --dry-run: name what a run would add (+) or change (~) in .agents/, then stop before any write.
+if [ "$DRY" -eq 1 ]; then
+  echo "🔎 dry run: nothing is written"
+  changes=0
+  compare() {
+    if [ ! -e "$3" ]; then echo "   + $1"; changes=$((changes + 1))
+    elif ! diff -rq "$2" "$3" >/dev/null 2>&1; then echo "   ~ $1"; changes=$((changes + 1)); fi
+  }
+  for s in $PRIMARY_SKILLS $SECONDARY_SKILLS; do
+    if [ -d "$REPO_ROOT/skills/$s" ]; then compare "skills/$s" "$REPO_ROOT/skills/$s" "$SHARED/skills/$s"; fi
+  done
+  for f in $SCRIPTS; do
+    if [ -f "$REPO_ROOT/scripts/$f" ]; then compare "bin/$f" "$REPO_ROOT/scripts/$f" "$SHARED/bin/$f"; fi
+  done
+  if [ -x "$REPO_ROOT/factory-cli/target/release/factory" ]; then
+    compare "bin/factory" "$REPO_ROOT/factory-cli/target/release/factory" "$SHARED/bin/factory"
+  fi
+  for f in $WORKFLOWS; do
+    if [ -f "$REPO_ROOT/workflows/$f" ]; then compare "workflows/$f" "$REPO_ROOT/workflows/$f" "$SHARED/workflows/$f"; fi
+  done
+  for f in $HOOK_FILES; do compare "hooks/$f" "$REPO_ROOT/hooks/$f" "$SHARED/hooks/$f"; done
+  echo "   $changes to add or update; host links and settings are re-checked on a real run"
+  exit 0
 fi
 
 [ -n "$QUIET" ] || echo "🧩 factory-board $PACK_VERSION → $TARGET"
@@ -226,7 +273,6 @@ for skill in $PRIMARY_SKILLS $SECONDARY_SKILLS; do
   install_skill "$skill" "$SHARED/skills/$skill" || true
 done
 
-SCRIPTS="factory-project-verifier.py factory-skills-ready.py factory-skills-ready-codex.py factory-calibration.py factory-verification-ready.py factory-github-read.py factory-collect-state.py factory-gh-guard.sh factory-host.sh factory-card.sh factory-status.py factory-status-render.py factory-wave-plan.sh factory-lane.sh factory-deps.sh factory-preflight.sh factory-merge-gate.sh factory-merge-policy.py factory-approval.py factory-env-check.sh factory-agents-md.py factory-settings.py factory-setup.py factory-setup-common.py factory-setup-board.py factory-usage.sh factory-throttle.sh factory-pr-body.sh factory-review-file-refactor.sh factory-qa-file-bug.sh factory-stop.sh factory"
 for script in $SCRIPTS; do
   if [ -f "$REPO_ROOT/scripts/$script" ]; then
     copy_file "$REPO_ROOT/scripts/$script" "$SHARED/bin/$script"
@@ -237,20 +283,12 @@ done
 _FACTORY_CLI="$REPO_ROOT/factory-cli/target/release/factory"
 [ -x "$_FACTORY_CLI" ] && copy_file "$_FACTORY_CLI" "$SHARED/bin/factory" && chmod +x "$SHARED/bin/factory" || true
 unset _FACTORY_CLI
-WORKFLOWS="factory-wave.js ui-refine-loop.js bug-finder.js test-generator.js impact-analyzer.js"
 for wf in $WORKFLOWS; do
   if [ -f "$REPO_ROOT/workflows/$wf" ]; then
     copy_file "$REPO_ROOT/workflows/$wf" "$SHARED/workflows/$wf"
   fi
 done
 
-HOOK_FILES=""
-if [ "$HOOKS" -eq 1 ]; then
-  # hooks/*.py only: hooks/dev/ holds gates for repos that author skills, never installed.
-  for h in "$REPO_ROOT"/hooks/*.py; do [ -f "$h" ] && HOOK_FILES="$HOOK_FILES $(basename "$h")"; done
-elif [ "$PROTECT" -eq 1 ]; then
-  HOOK_FILES="guard-protected-push.py"
-fi
 if [ -n "$HOOK_FILES" ]; then
   mkdir -p "$SHARED/hooks"
   for h in $HOOK_FILES; do

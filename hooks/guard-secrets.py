@@ -17,9 +17,15 @@ E = r"(?:[^A-Za-z0-9._-]|$)"   # boundary after a name
 SECRET_RE = re.compile("|".join([
     B + r"\.env" + E,
     r"\.env\.(?:local|production|prod|staging|development|dev|test)" + E,
+    # every dotenv variant (.env.production.local, .env.staging.bak) except the checked-in examples
+    B + r"\.env(?:\.(?!(?:example|sample|template|dist)(?![A-Za-z0-9_-]))[A-Za-z0-9_-]+)+" + E,
     B + r"id_(?:rsa|ed25519|ecdsa)" + E,
+    B + r"infisical\.env" + E,
+    B + r"\.secrets" + E,
     B + r"\.npmrc" + E,
-    B + r"credentials(?:\.json)?" + E,
+    # the file, not the word: `git commit -m "rotate credentials"` must not trip it
+    B + r"credentials\.json" + E,
+    r"\.aws/credentials" + E,
     r"service-account[A-Za-z0-9._-]*\.json",
     r"\.pem" + E,
 ]))

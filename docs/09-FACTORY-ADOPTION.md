@@ -184,17 +184,32 @@ Pending approvals: `factory factory-approval list acme`.
 
 ## Updating an adopted repo
 
-Skill and script changes arrive through the symlinks. After a structural change (new skills,
-renamed paths, new hooks) run:
+The repo holds copies of the factory's skills, scripts, workflows and guard hooks in `.agents/`,
+so it keeps working for every teammate and in CI without a factory checkout. To bring it up to
+the current factory, run from anywhere:
 
 ```bash
-factory factory-update ../acme-web --dry-run    # show what would change
-factory factory-update ../acme-web
+factory update ../acme-web --dry-run    # list what would be added (+) or changed (~); writes nothing
+factory update ../acme-web              # pull the factory, then refresh the repo
 ```
 
-`factory-update` also migrates repos adopted under the old names: it moves board state to
-`.claude/factory-board/` and `docs/factory-board/`, parks the originals in `.factory-archive/`,
-removes dead old-name links and rewrites old hook commands to `factory hook …`.
+`factory update` (long form `factory factory-update`) runs the factory's `install.sh` against the
+repo, so an update does exactly what a fresh install does:
+
+- **Refreshed:** every factory skill the repo has (the board lanes plus any other, such as
+  `factory-spec` or `gsd-bridge`), the scripts, the `factory` binary, the workflows and the guard
+  hooks. Stale files inside a factory skill are removed.
+- **Untouched:** the team's own skills, scripts and hooks, and the keys of `.claude/settings.json`;
+  guard hooks are merged in once, never duplicated. A repo installed with `--no-hooks` stays without them.
+- **Linked:** `.claude/`, `.codex/` and `.opencode/` point at `.agents/` with relative links, so
+  the result can be committed.
+- **Migrated first:** a repo adopted under the old names gets its board state moved to
+  `.claude/factory-board/` and `docs/factory-board/`, the originals parked in `.factory-archive/`,
+  dead old-name links removed and old hook commands rewritten to `factory hook …`.
+
+The command finds the factory through `FACTORY_DIR`, `--factory-dir <path>`, or the binary's own
+place inside the factory checkout. `--no-pull` skips the `git pull`. Review the diff in the
+product repo and commit it there like any other change.
 
 ---
 

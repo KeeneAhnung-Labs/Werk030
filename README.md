@@ -16,7 +16,7 @@ company-neutral (`docs/RENAME-PLAN.md`).
 - The engineering lanes (build → QA → review → merge gate) driven by a GitHub Project board, with
   Rust guard hooks (`factory hook …`).
 - `factory factory-adopt` installs the skills and hooks into a product repo;
-  `factory factory-update` migrates repos adopted under the old names.
+  `factory update <repo>` refreshes an installed repo and migrates repos adopted under the old names.
 - The console: ZITADEL login, orgs, members, approvals, inbox, budgets, routines, run records.
 - The crews service: spec, launch, marketing and SEO crews behind HMAC-signed calls.
 

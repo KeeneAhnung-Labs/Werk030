@@ -12,12 +12,29 @@ fn secret_re() -> Regex {
         format!("{b}\\.env{e}"),
         format!("\\.env\\.(?:local|production|prod|staging|development|dev|test){e}"),
         format!("{b}id_(?:rsa|ed25519|ecdsa){e}"),
+        format!("{b}infisical\\.env{e}"),
+        format!("{b}\\.secrets{e}"),
         format!("{b}\\.npmrc{e}"),
-        format!("{b}credentials(?:\\.json)?{e}"),
+        // the file, not the word: `git commit -m "rotate credentials"` must not trip it
+        format!("{b}credentials\\.json{e}"),
+        format!("\\.aws/credentials{e}"),
         "service-account[A-Za-z0-9._-]*\\.json".to_string(),
         format!("\\.pem{e}"),
     ].join("|"))
     .unwrap()
+}
+
+/// Every dotenv variant (.env.production.local, .env.staging.bak) except the checked-in
+/// examples. The regex crate has no lookahead, so the example check runs on the capture.
+fn dotenv_variant(text: &str) -> bool {
+    let re = Regex::new(r"(?:^|[^A-Za-z0-9._-])\.env\.([A-Za-z0-9_-]+)").unwrap();
+    let found = re.captures_iter(text)
+        .any(|c| !matches!(&c[1], "example" | "sample" | "template" | "dist"));
+    found
+}
+
+fn is_secret(text: &str) -> bool {
+    secret_re().is_match(text) || dotenv_variant(text)
 }
 
 fn env_check_re() -> Regex {
@@ -49,7 +66,7 @@ pub fn run() {
         if payload.tool == "Bash" && env_check_re().is_match(&text) {
             return Ok(());
         }
-        if !text.is_empty() && secret_re().is_match(&text) {
+        if !text.is_empty() && is_secret(&text) {
             deny(REASON);
         }
         Ok(())
@@ -62,7 +79,7 @@ mod tests {
     use super::*;
 
     fn matches(text: &str) -> bool {
-        secret_re().is_match(text)
+        is_secret(text)
     }
 
     #[test]
@@ -80,6 +97,22 @@ mod tests {
     #[test]
     fn test_allow_example() {
         assert!(!matches("cat .env.example"));
+    }
+
+    #[test]
+    fn test_deny_more_secret_files() {
+        for t in ["cat .env.production.local", "cat .env.staging.bak", "cat infisical.env",
+                  "cat .secrets", "cat ~/.aws/credentials", "cat credentials.json"] {
+            assert!(matches(t), "{t}");
+        }
+    }
+
+    #[test]
+    fn test_allow_examples_and_the_word_credentials() {
+        for t in ["cat .env.sample", "cat .env.template", "cat .env.dist",
+                  "git commit -m \"rotate credentials\"", "cat github.secrets.ts"] {
+            assert!(!matches(t), "{t}");
+        }
     }
 
     #[test]

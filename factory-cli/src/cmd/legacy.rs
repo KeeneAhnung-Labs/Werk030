@@ -20,27 +20,6 @@ pub fn migrate(target: &Path, dry: bool) -> Vec<String> {
     log
 }
 
-/// Links skills and scripts already in `.agents/` into each host folder that exists.
-pub fn link_hosts(target: &Path, skills: &[String], scripts: &[String], dry: bool) -> usize {
-    let mut linked = 0;
-    for host in HOSTS {
-        for (kind, names) in [("skills", skills), ("bin", scripts)] {
-            let dir = target.join(host).join(kind);
-            if !dir.is_dir() { continue; }
-            for name in names {
-                let link = dir.join(name);
-                if link.exists() || link.is_symlink() || !target.join(".agents").join(kind).join(name).exists() { continue; }
-                if dry { println!("+ symlink {}/{}/{} → .agents/{}/{}", host, kind, name, kind, name); linked += 1; continue; }
-                #[cfg(unix)]
-                {
-                    if std::os::unix::fs::symlink(Path::new("../../.agents").join(kind).join(name), &link).is_ok() { linked += 1; }
-                }
-            }
-        }
-    }
-    linked
-}
-
 fn move_state(t: &Path, old: &str, new: &str, archived: &str, dry: bool, log: &mut Vec<String>) {
     let (o, n, a) = (t.join(old), t.join(new), t.join(ARCHIVE).join(archived));
     if !o.is_dir() { return; }

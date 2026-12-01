@@ -88,8 +88,8 @@ enum Cmd {
     // Phase 4.0b: adopt a product repo into the factory pipeline
     #[command(name = "factory-adopt", trailing_var_arg = true)]
     FactoryAdopt { #[arg(allow_hyphen_values = true)] args: Vec<String> },
-    // Update adopted repo with latest factory changes
-    #[command(name = "factory-update", trailing_var_arg = true)]
+    // Update an installed repo to the current factory (runs install.sh); `factory update` for short
+    #[command(name = "factory-update", alias = "update", trailing_var_arg = true)]
     FactoryUpdate { #[arg(allow_hyphen_values = true)] args: Vec<String> },
     // Phase 4.0b: headless approval workflow
     #[command(name = "factory-approval", trailing_var_arg = true)]
