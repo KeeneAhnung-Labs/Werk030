@@ -36,8 +36,8 @@ class VerificationReadiness(unittest.TestCase):
         self.assertEqual(result.stdout, "")
 
     def test_codex_entry_points_halt_before_launching_or_touching_owned_state(self):
-        for launcher in ("factory-lane.sh",):
-            with self.subTest(launcher=launcher), tempfile.TemporaryDirectory() as tmp:
+        for launcher, host in (("factory-lane.sh", "codex"), ("factory-lane.sh", "opencode")):
+            with self.subTest(launcher=launcher, host=host), tempfile.TemporaryDirectory() as tmp:
                 root = pathlib.Path(tmp)
                 subprocess.run(["git", "init", "-q", str(root)], check=True)
                 config = root / "config.json"
@@ -45,7 +45,7 @@ class VerificationReadiness(unittest.TestCase):
                 lock = root / ".claude/factory-board/inflight/1"
                 lock.parent.mkdir(parents=True)
                 lock.write_text("owned state")
-                binary = root / "bin/codex"
+                binary = root / "bin" / host
                 binary.parent.mkdir()
                 binary.write_text("#!/bin/sh\ntouch called\nexit 9\n")
                 binary.chmod(0o755)
@@ -53,9 +53,9 @@ class VerificationReadiness(unittest.TestCase):
                 args = (["--card", json.dumps(card), "--lane", "review"] if "lane" in launcher
                         else ["--cards", json.dumps([card])])
                 if launcher == "factory-lane.sh":
-                    args = ["--backend", "codex"] + args
+                    args = ["--backend", host] + args
                 result = subprocess.run(["bash", str(ROOT / "scripts" / launcher),
-                                         "--config", str(config), "--codex"] + args,
+                                         "--config", str(config), "--" + host] + args,
                                         cwd=root, env=dict(os.environ, PATH=str(binary.parent) + ":" + os.environ["PATH"]),
                                         capture_output=True, text=True)
                 self.assertEqual(result.returncode, 9, result.stderr)

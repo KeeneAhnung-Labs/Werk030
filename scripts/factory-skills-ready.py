@@ -209,6 +209,12 @@ class Inventory:
         if host == 'claude':
             self.roots = [self.root / '.claude/skills', self.home / '.claude/skills']
             self.claude_plugins()
+        elif host == 'opencode':
+            # OpenCode reads .opencode/skills plus the Claude and agents compatibility folders,
+            # project first, then global (https://opencode.ai/docs/skills/).
+            self.roots = [self.root / folder / 'skills' for folder in ('.opencode', '.claude', '.agents')]
+            config_home = self.home / '.config' if home else Path(os.environ.get('XDG_CONFIG_HOME', self.home / '.config'))
+            self.roots += [config_home / 'opencode/skills', self.home / '.claude/skills', self.home / '.agents/skills']
         else:
             # Codex discovery stops at this independent repository's root.
             process = subprocess.run(['git', '-C', str(self.root), 'rev-parse', '--show-toplevel'],
@@ -399,7 +405,7 @@ class UsageParser(argparse.ArgumentParser):
 def main(argv=None):
     parser = UsageParser(description=__doc__)
     parser.add_argument('--root', required=True)
-    parser.add_argument('--host', required=True, choices=['claude', 'codex'])
+    parser.add_argument('--host', required=True, choices=['claude', 'codex', 'opencode'])
     selection = parser.add_mutually_exclusive_group(required=True)
     selection.add_argument('--cards')
     selection.add_argument('--profile', choices=['setup'])

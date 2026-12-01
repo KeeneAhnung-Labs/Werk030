@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One headless board lane on a non-Claude worker host, chosen by --backend.
-# Usage: --backend codex --config f --card '<JSON>' --lane build|qa|review
+# Usage: --backend codex|opencode --config f --card '<JSON>' --lane build|qa|review
 #        [--<backend>[=model]] [--tier low|medium|high] [--complexity low|medium|high]
 # --<backend> (e.g. --codex) is the run owner's explicit opt-in; without it,
 # usage fallback may build/test but must never own a review or merge, and the
@@ -63,10 +63,67 @@ class Codex:
         return run['output'].read_text()
 
 
+def last_lane_json(output):
+    """The last lane-shaped JSON object (it has "status" and "column") in a run's output."""
+    # shortcut: OpenCode does not document its --format json events, so read every line plus the
+    # text parts nested in JSON event lines, and take the last lane-shaped object; event objects
+    # that only carry a "status" don't match. Switch to the event schema once it is documented.
+    texts = []
+    def collect(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == 'text' and isinstance(value, str):
+                    texts.append(value)
+                else:
+                    collect(value)
+        elif isinstance(node, list):
+            for value in node:
+                collect(value)
+    for line in output.splitlines():
+        texts.append(line)
+        try:
+            collect(json.loads(line))
+        except ValueError:
+            pass
+    blob, decoder, found = '\n'.join(texts), json.JSONDecoder(), None
+    for index, char in enumerate(blob):
+        if char == '{':
+            try:
+                value, _ = decoder.raw_decode(blob, index)
+            except ValueError:
+                continue
+            if isinstance(value, dict) and {'status', 'column'} <= set(value):
+                found = value
+    if found is None:
+        raise ValueError('no lane result JSON in the output')
+    return json.dumps(found)
+
+
+class OpenCode:
+    """`opencode run --format json --auto`; the answer is the last lane-shaped JSON it prints."""
+    name, label = 'opencode', 'OpenCode'
+    # Models are provider/model ids from the adopter's own OpenCode setup, so there is no
+    # shared ladder: --opencode=<provider/model>, else opencode.model, else OpenCode's default.
+    LADDERS = None
+    capture_stdout = True
+
+    def command(self, run):
+        # --auto approves whatever the project's OpenCode permissions do not explicitly deny, so a
+        # headless lane never stalls on a prompt; deny rules in opencode.json still apply. The
+        # run starts in the target repo (cwd), and the prompt is the message argument.
+        command = ['opencode', 'run', '--format', 'json', '--auto', '--title', 'factory-board lane']
+        if run['model'] and run['model'].strip():
+            command += ['--model', run['model']]
+        return command + [run['prompt']], None
+
+    def final_message(self, run, stdout):
+        return last_lane_json(stdout)
+
+
 # One entry per worker host. A new host is one more class with the same members:
 # name, label, LADDERS (or None), capture_stdout (True hands stdout to final_message),
 # command(run) and final_message(run, stdout). Everything else in this file is shared.
-BACKENDS = {backend.name: backend for backend in [Codex()]}
+BACKENDS = {backend.name: backend for backend in [Codex(), OpenCode()]}
 
 raw = sys.argv[2:]
 choice = None

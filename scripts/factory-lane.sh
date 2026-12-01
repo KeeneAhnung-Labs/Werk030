@@ -5,7 +5,7 @@ _factory_cli="${FACTORY_CLI:-}"; [ -z "$_factory_cli" ] && _factory_cli="$_d/../
 [ -x "$_factory_cli" ] && exec "$_factory_cli" lane "$@"
 # Original implementation follows (fallback when factory not found):
 # One headless board lane on a non-Claude worker host, chosen by --backend.
-# Usage: --backend codex --config f --card '<JSON>' --lane build|qa|review
+# Usage: --backend codex|opencode --config f --card '<JSON>' --lane build|qa|review
 #        [--<backend>[=model]] [--tier low|medium|high] [--complexity low|medium|high]
 # --<backend> (e.g. --codex) is the run owner's explicit opt-in; without it,
 # usage fallback may build/test but must never own a review or merge, and the
@@ -55,9 +55,9 @@ class Codex:
                       str(run['root']): 'write', str(run['git_dir']): 'write', str(run['common_dir']): 'write'}
         grants = '{' + ', '.join(json.dumps(key) + '=' + json.dumps(value) for key, value in filesystem.items()) + '}'
         command = ['codex', 'exec', '-C', str(run['root']), '-c', 'approval_policy="never"',
-                   '-c', 'default_permissions="factory-lane"',
-                   '-c', 'permissions.factory-lane.filesystem=' + grants,
-                   '-c', 'permissions.factory-lane.network.enabled=true',
+                   '-c', 'default_permissions="factory-board-lane"',
+                   '-c', 'permissions.factory-board-lane.filesystem=' + grants,
+                   '-c', 'permissions.factory-board-lane.network.enabled=true',
                    '--output-schema', str(run['schema_path']), '--output-last-message', str(run['output']), '-']
         if run['model'] and run['model'].strip():
             command[2:2] = ['-m', run['model']]
@@ -68,10 +68,67 @@ class Codex:
         return run['output'].read_text()
 
 
+def last_lane_json(output):
+    """The last lane-shaped JSON object (it has "status" and "column") in a run's output."""
+    # shortcut: OpenCode does not document its --format json events, so read every line plus the
+    # text parts nested in JSON event lines, and take the last lane-shaped object; event objects
+    # that only carry a "status" don't match. Switch to the event schema once it is documented.
+    texts = []
+    def collect(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == 'text' and isinstance(value, str):
+                    texts.append(value)
+                else:
+                    collect(value)
+        elif isinstance(node, list):
+            for value in node:
+                collect(value)
+    for line in output.splitlines():
+        texts.append(line)
+        try:
+            collect(json.loads(line))
+        except ValueError:
+            pass
+    blob, decoder, found = '\n'.join(texts), json.JSONDecoder(), None
+    for index, char in enumerate(blob):
+        if char == '{':
+            try:
+                value, _ = decoder.raw_decode(blob, index)
+            except ValueError:
+                continue
+            if isinstance(value, dict) and {'status', 'column'} <= set(value):
+                found = value
+    if found is None:
+        raise ValueError('no lane result JSON in the output')
+    return json.dumps(found)
+
+
+class OpenCode:
+    """`opencode run --format json --auto`; the answer is the last lane-shaped JSON it prints."""
+    name, label = 'opencode', 'OpenCode'
+    # Models are provider/model ids from the adopter's own OpenCode setup, so there is no
+    # shared ladder: --opencode=<provider/model>, else opencode.model, else OpenCode's default.
+    LADDERS = None
+    capture_stdout = True
+
+    def command(self, run):
+        # --auto approves whatever the project's OpenCode permissions do not explicitly deny, so a
+        # headless lane never stalls on a prompt; deny rules in opencode.json still apply. The
+        # run starts in the target repo (cwd), and the prompt is the message argument.
+        command = ['opencode', 'run', '--format', 'json', '--auto', '--title', 'factory-board lane']
+        if run['model'] and run['model'].strip():
+            command += ['--model', run['model']]
+        return command + [run['prompt']], None
+
+    def final_message(self, run, stdout):
+        return last_lane_json(stdout)
+
+
 # One entry per worker host. A new host is one more class with the same members:
 # name, label, LADDERS (or None), capture_stdout (True hands stdout to final_message),
 # command(run) and final_message(run, stdout). Everything else in this file is shared.
-BACKENDS = {backend.name: backend for backend in [Codex()]}
+BACKENDS = {backend.name: backend for backend in [Codex(), OpenCode()]}
 
 raw = sys.argv[2:]
 choice = None
@@ -89,7 +146,7 @@ flag = '--' + backend.name
 parser = argparse.ArgumentParser(description=f'Run one {backend.label} board lane (no Claude sub-agents).')
 parser.add_argument('--config', required=True)
 parser.add_argument('--card', required=True, help='card JSON or a JSON file')
-parser.add_argument('--lane', required=True, choices=['build', 'qa', 'review'])
+parser.add_argument('--lane', required=True, choices=['build', 'qa', 'review', 'spec', 'launch'])
 parser.add_argument('--tier', choices=['low', 'medium', 'high'], help='run ladder (--low / default / --high)')
 parser.add_argument('--complexity', choices=['low', 'medium', 'high'], help="router's grade for this card")
 explicit = False
@@ -117,6 +174,11 @@ try:
         raise ValueError('config/card must be objects')
     if type(card.get('number')) is not int or card['number'] < 1 or not isinstance(card.get('status'), str):
         raise ValueError('card needs a positive issue number and status')
+    lean_lanes = bool(config.get('lean_lanes'))
+    import datetime as _dt
+    _slug = config_path.stem
+    _hex_ts = format(int(_dt.datetime.now().timestamp()), '06x')
+    run_id = f"{_slug}-{_hex_ts}"
     configured = config.get(backend.name, {}).get('model') if config.get(backend.name) else None
     if configured is not None and not isinstance(configured, str):
         raise ValueError(f'{backend.name}.model must be a string')
@@ -173,8 +235,8 @@ if not skills['ready']:
     result('halted', 'skills-readiness: missing ' + ', '.join(dict.fromkeys(e['name'] for e in skills['entries'] if e['status'] == 'missing')))
     sys.exit(10)
 
-skill = {'build': 'factory-build', 'qa': 'factory-qa', 'review': 'factory-review'}[args.lane]
-section = {'build': 'Builder', 'qa': 'Tester', 'review': 'Reviewer'}[args.lane]
+skill = {'build': 'factory-build', 'qa': 'factory-qa', 'review': 'factory-review', 'spec': 'factory-spec', 'launch': 'factory-launch'}[args.lane]
+section = {'build': 'Builder', 'qa': 'Tester', 'review': 'Reviewer', 'spec': 'Spec agent', 'launch': 'Launch agent'}[args.lane]
 prompt = f'''Run {skill} for issue #{card['number']} as a {backend.label} lane worker.
 First operation: recheck .claude/bin/factory-skills-ready.py --root {root} --host {backend.name} --cards - --lane {args.lane} with the Card JSON below as a one-element stdin array, before worktree creation, classification or lifecycle writes. Exit 10 means status=halted, detail=skills-readiness:, preserve all state. Load resolved_path files and only declared fallback IDs from the report. Before activating any conditional helper, repeat with --require <exact-name>.
 Resolved skill report: {json.dumps(skills)}
@@ -184,6 +246,9 @@ Read .claude/skills/{skill}/SKILL.md and .claude/skills/factory-board/references
 Source .claude/bin/factory-gh-guard.sh and use its quota checks. Required GitHub reads go through .claude/bin/factory-github-read.py; a read that misses its --kind shape exits 64 for that call only and prints the valid form, so fix the read. A --kind diff read needs --meta <file> from a --kind metadata read first. Check --check before new writes, migrations and merges; exit 79 means status=halted, no more GitHub calls, preserve claims/worktree/card/approval. Never retry a mutation.
 Use .claude/bin/factory-card.sh for board reads/moves and .claude/bin/factory-pr-body.sh for owned PR blocks; follow writing-standard.md and pr-author-notes.md.
 Use your own worktree under .claude/worktrees/; never edit the main checkout. Clean up on ordinary exit, preserve work on halt/interruption.
+Run ID: {run_id} — add `Factory-Run: {run_id}` trailer to every git commit in this lane. Include {run_id} in every board comment and PR handoff comment.
+''' + ('''Lean lanes: immediately after `git worktree add`, run `factory settings hooks <worktree>/.claude/settings.json .claude/bin/../hooks/settings-lean-snippet.json` so the worktree uses only the factory guard hooks (no Python hook startup cost).
+''' if lean_lanes else '') + '''
 {backend.label} adaptation: do not launch Claude or other sub-agents. Perform preflight, classification, independent review and truth-check duties inline. This changes the execution host, never the evidence requirements, confidence threshold or merge policy.
 Return JSON: status=advanced|bounced|blocked|human-gate|failed|halted; column=current board column; detail=one line; prUrl/branch when known, otherwise null; priorFindings=review counts or null. A non-advanced exit ends this card's lane chain. On merge-gate exit 9, return status=halted with detail starting exactly "verification-readiness:"; preserve work and never bounce/retry.
 '''
@@ -235,7 +300,7 @@ def interrupted(signum, frame):
     sys.exit(128 + signum)
 signal.signal(signal.SIGTERM, interrupted)
 signal.signal(signal.SIGINT, interrupted)
-with tempfile.TemporaryDirectory(prefix=f'factory-{backend.name}-') as temporary:
+with tempfile.TemporaryDirectory(prefix=f'factory-board-{backend.name}-') as temporary:
     run = dict(root=root, git_dir=git_dir, common_dir=common_dir, model=model, prompt=prompt,
                schema_path=Path(temporary) / 'schema.json', output=Path(temporary) / 'result.json')
     run['schema_path'].write_text(json.dumps(schema))

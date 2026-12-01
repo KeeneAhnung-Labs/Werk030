@@ -35,7 +35,7 @@
   // worker_backend. Onboard and setup's fix ALWAYS write it (setup fills a missing key
   // from --host and never replaces a set one); setup's check flags any other value.
   // `factory-host.sh --config <this file>` uses it only when FACTORY_HOST and
-  // every env sign (Codex ids, OPENCODE, CLAUDECODE) are absent. See docs/hosts.md.
+  // every env sign (Codex ids, OPENCODE, CLAUDECODE) are absent. See run-workflow.md → Codex runs.
   "host": "claude",
 
   // Optional post-completion adapter; never bundles or installs the external skill.
@@ -64,7 +64,14 @@
   "codex": {
     // Optional model name passed to `codex exec -m` for every card, over the
     // Codex ladder. `--codex=<model>` wins; absent/null lets the ladder pick
-    // (run tier x card grade, see scripts/factory-codex-lane.sh).
+    // (run tier x card grade, see scripts/factory-lane.sh).
+    "model": null
+  },
+
+  // Optional OpenCode lane settings. Used by `run --opencode` and by an OpenCode host.
+  "opencode": {
+    // provider/model passed to `opencode run --model` for every card. `--opencode=<model>`
+    // wins; absent/null uses OpenCode's own default model (there is no ladder).
     "model": null
   },
 
@@ -282,7 +289,7 @@
   // What the orchestrator does while the usage guard pauses (exit 10).
   //   "none"  — (default) launch nothing; wait for the reset.
   //   "codex" — keep Build and QA moving one card at a time on Codex, headless
-  //             (factory-codex-lane.sh without --codex). Review stays on
+  //             (factory-lane.sh --backend codex without --codex). Review stays on
   //             Claude: cards that reach Review wait there for the next Claude
   //             wave. The launcher refuses a fallback lane without this value.
   "usage_fallback": "none",

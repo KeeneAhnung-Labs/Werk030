@@ -55,6 +55,8 @@ enum Cmd {
     Deps { #[arg(allow_hyphen_values = true)] args: Vec<String> },
     #[command(name = "agents-md", trailing_var_arg = true)]
     AgentsMd { #[arg(allow_hyphen_values = true)] args: Vec<String> },
+    #[command(name = "host", trailing_var_arg = true)]
+    Host { #[arg(allow_hyphen_values = true)] args: Vec<String> },
     // Delegated scripts (box 0.5, embed original logic)
     #[command(name = "lane", trailing_var_arg = true)]
     Lane { #[arg(allow_hyphen_values = true)] args: Vec<String> },
@@ -164,6 +166,7 @@ fn main() {
         Cmd::Preflight { args } => cmd::preflight::run(args),
         Cmd::Deps { args } => cmd::deps::run(args),
         Cmd::AgentsMd { args } => cmd::agents_md::run(args),
+        Cmd::Host { args } => cmd::host::run(args),
         Cmd::Lane { args } => cmd::delegate::lane(args),
         Cmd::Stop { args } => cmd::delegate::stop(args),
         Cmd::Usage { args } => cmd::delegate::usage(args),

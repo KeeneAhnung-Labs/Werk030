@@ -8,7 +8,7 @@ workers. Lane lifecycles, branch/PR model, comment cadence, Block
 templates, halt gates, and done conditions are all inherited from `run.md`
 unchanged.
 
-**Contents:** Codex runs · Required GitHub evidence and a paused run ·
+**Contents:** Codex runs (and OpenCode) · Required GitHub evidence and a paused run ·
 Orchestrator delegation contract · Preconditions · The wave loop · Stop / resume ·
 Mid-run permission prompts
 
@@ -29,9 +29,19 @@ the host detection prints `codex` → run as `--codex` (tier flags and
 `--codex=<model>` still apply); it counts as explicit `--codex`, Review included.
 Say so once, in the first wave report: `🔁 codex host — running as --codex`. Never improvise a Claude workflow wave in Codex.
 
-**Unknown host halts.** Run the host check before preconditions. Exit 65 (no host sign) or
-`opencode` (no OpenCode backend yet) halts before any claim, even with no Workflow tool, with one line:
-`⛔ unknown host — set FACTORY_HOST=claude|codex and re-run`. Never guess a backend.
+**Inside OpenCode, plain `run` is `--opencode`.** The host check
+(`bash .claude/bin/factory-host.sh --config <config>`) prints `opencode` → run every lane as
+`factory-lane.sh --backend opencode --opencode`, exactly like the Codex runs above; it counts as
+explicit `--opencode`, Review included. There is no OpenCode ladder or router: `--opencode=<provider/model>`,
+else optional `opencode.model`, else OpenCode's own default model; tier flags are ignored. Lanes run
+`opencode run --format json --auto`, so OpenCode approves what the project's OpenCode permissions do
+not explicitly deny: keep deny rules in the adopted repo's `opencode.json` for anything a lane must
+never do (pushes to the base branch, `external_directory`, secrets). Claude Code's guard hooks do not
+run under OpenCode. Say so once: `🔁 opencode host — running as --opencode`.
+
+**Unknown host halts.** Run the host check before preconditions. Exit 65 (no host sign)
+halts before any claim, even with no Workflow tool, with one line:
+`⛔ unknown host — set FACTORY_HOST=claude|codex|opencode and re-run`. Never guess a backend.
 
 After the same plan and claim steps, launch the Codex wave as a background task
 (`factory-lane.sh --backend codex` per card/lane).
@@ -143,7 +153,7 @@ Repeat until a done condition or halt gate fires:
    quota: `gh api repos/<o>/<r>/issues/<n>/comments -f body=…` for a comment,
    `gh api -X DELETE repos/<o>/<r>/issues/<n>/assignees -f 'assignees[]=<bot>'`
    to release a claim. Board moves have no REST route; they wait for the reset.
-   **Usage guard** (Claude waves only; skip for `--codex`, explicit or host-switched) — `bash .claude/bin/factory-usage.sh check --config <config-path>`
+   **Usage guard** (Claude waves only; skip for `--codex` and `--opencode`, explicit or host-switched) — `bash .claude/bin/factory-usage.sh check --config <config-path>`
    (Claude 5-hour and weekly plan usage; threshold `usage_pause_pct`, default 95):
    - exit 0 → launch.
    - exit 10 with `usage_fallback: "codex"` → resolve the selected remaining
@@ -187,7 +197,7 @@ Repeat until a done condition or halt gate fires:
    read-only with `.claude/bin/factory-github-read.py --kind issue -- issue
    view <N> --json number,title,body`. Keep number, status, labels and literal body
    in a JSON array file. Run `python3 .claude/bin/factory-skills-ready.py
-   --root <repo-root> --host <claude|codex> --cards <cards.json>` for the actual
+   --root <repo-root> --host <claude|codex|opencode> --cards <cards.json>` for the actual
    worker host before sweep/resume/refresh/flag/stranded actions or Claim.
    Exit 10 names missing helpers: halt, preserve all state, repair the exact
    visible skill files and restart explicitly. Exit 64 means invalid input.
@@ -248,8 +258,9 @@ Repeat until a done condition or halt gate fires:
    there is no cross-session claim at all, so never run two orchestrators
    (or /loop re-entries) against the same board without bot_identity.
 4. **Launch** — With `--codex`, or no Workflow tool, or the host check printing `codex`, use
-   "Codex runs" above. The host check printing `claude` uses the Workflow tool; exit 65 or
-   `opencode` never reaches Launch (see "Unknown host halts"). Workflow tool with
+   "Codex runs" above; with `--opencode` or the host check printing `opencode`, the same flow with
+   `--backend opencode`. The host check printing `claude` uses the Workflow tool; exit 65
+   never reaches Launch (see "Unknown host halts"). Workflow tool with
    `scriptPath: .claude/workflows/factory-wave.js` and
    `args: { configPath, cards, humanApprovesMerge, tier }` (`cards` hydrated after the planner: each
    carries `lane` and `labels`, and a `qa` card skips the Builder). Runs in the background; the
@@ -344,6 +355,7 @@ don't stall on prompts:
     "Bash(python3 .claude/bin/factory-verification-ready.py:*)",
     "Bash(python3 .claude/bin/factory-skills-ready.py:*)",
     "Bash(bash .claude/bin/factory-usage.sh:*)",
+    "Bash(bash .claude/bin/factory-host.sh:*)",
     "Bash(bash .claude/bin/factory-throttle.sh:*)",
     "Bash(bash .claude/bin/factory-pr-body.sh:*)", "Bash(gh pr edit:*)",
     "Bash(bash .claude/bin/factory-stop.sh:*)",

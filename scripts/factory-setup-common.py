@@ -30,7 +30,7 @@ OLD_LABELS = {
 }
 SKILLS = ["factory-board", "factory-build", "factory-qa", "factory-review", "factory-collect", "visual", "git-sync", "ui-refine-loop", "pr-security-review"]
 OLD_SKILL_DIRS = ["super-refine", "cleanup-wt", "arch-loop"]
-BIN = ["factory-project-verifier.py", "factory-skills-ready.py", "factory-skills-ready-codex.py", "factory-lane.sh", "factory-calibration.py", "factory-verification-ready.py", "factory-github-read.py", "factory-collect-state.py", "factory-gh-guard.sh", "factory-card.sh", "factory-status.py", "factory-status-render.py", "factory-wave-plan.sh",
+BIN = ["factory-project-verifier.py", "factory-skills-ready.py", "factory-skills-ready-codex.py", "factory-lane.sh", "factory-calibration.py", "factory-verification-ready.py", "factory-github-read.py", "factory-collect-state.py", "factory-gh-guard.sh", "factory-host.sh", "factory-card.sh", "factory-status.py", "factory-status-render.py", "factory-wave-plan.sh",
        "factory-deps.sh", "factory-preflight.sh", "factory-merge-gate.sh",
        "factory-merge-policy.py", "factory-approval.py", "factory-env-check.sh", "factory-agents-md.py",
        "factory-settings.py", "factory-setup.py", "factory-setup-common.py", "factory-setup-board.py",
