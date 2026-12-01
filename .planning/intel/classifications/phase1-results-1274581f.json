@@ -1,0 +1,13 @@
+{
+  "source_path": "/root/repos/Werk030/docs/phase1-results.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Phase 1 — Pilot and spike results",
+  "summary": "Tracks pending Phase 1 pilot, adapter spike and Gate G1 results, with metric tables and unticked decision checkboxes (D3, G1); no results recorded yet.",
+  "scope": ["Paperclip pilot (D3)", "adapter spike", "Gate G1", "model access (D5)", "commercial scope (D2)"],
+  "cross_refs": [],
+  "locked": false,
+  "precedence": null,
+  "notes": "No ADR status, PRD user stories or acceptance criteria, or SPEC contracts. Decision lines are unticked placeholders. Treated as status/context documentation (DOC)."
+}

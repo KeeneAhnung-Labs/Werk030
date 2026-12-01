@@ -1,0 +1,13 @@
+{
+  "source_path": "/root/repos/Werk030/docs/06-ARCHITECTURE.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Werk030 — Architecture reference",
+  "summary": "Practical reference for the Werk030 stack, conventions and patterns: system map, console/Nuxt stack tables and related tooling.",
+  "scope": ["console", "Nuxt 4", "Nitro BFF", "Drizzle ORM", "Postgres", "workers", "crews", "factory CLI", "NATS", "ZITADEL", "agent runs"],
+  "cross_refs": ["03-DELIVERY-PLAN.md §4", "AGENTS.md", "templates/ADOPTER-CONTEXT.md", "docs/ADOPTER-CONTEXT.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Frontmatter declares type: reference and status: current, which is not a recognised taxonomy value. Body is a guide: system map, stack tables and conventions, with no Accepted status, user stories, or requirement statements. Stack tables are not endpoint or schema specs, so SPEC was rejected. Classified DOC at medium confidence. The source_hash in the filename could not be computed because this agent has no shell or hashing tool. The file is named with the placeholder token UNHASHED and must be renamed once the SHA-256 prefix of the source path is available."
+}

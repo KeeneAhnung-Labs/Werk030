@@ -1,0 +1,13 @@
+{
+  "source_path": "/root/repos/Werk030/docs/01-BRD.md",
+  "type": "PRD",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Werk030 — Business Requirements Document",
+  "summary": "Business requirements, roles, goals and pending decisions for a multi-product software factory where agents do work and humans approve.",
+  "scope": ["Werk030 factory", "business requirements", "roles (human and agent)", "RACI", "business rules", "goals G1-G8", "pending decisions D1-D6", "marketing users", "approver role", "sponsor"],
+  "cross_refs": ["03-DELIVERY-PLAN.md", "02-NFR.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Frontmatter declares type: brd, which is not in the taxonomy; mapped to PRD because the body is requirements (FBR-xx IDs, priorities MVP/F2/F3), business rules and goals, with no technical design. Not an ADR: no Status/Context/Decision/Consequences structure. Confidence medium because only content signals apply; filename convention gives no signal. Body was read only through line 50, so scope and cross_refs may be incomplete. Also: the SHA-256 source_hash suffix could not be computed (no shell tool available), so the file is written as 01-BRD-UNHASHED.json and should be renamed by the orchestrator."
+}

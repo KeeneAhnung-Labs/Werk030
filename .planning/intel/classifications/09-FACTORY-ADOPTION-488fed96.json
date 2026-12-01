@@ -1,0 +1,13 @@
+{
+  "source_path": "/root/repos/Werk030/docs/09-FACTORY-ADOPTION.md",
+  "type": "DOC",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "Werk030 — adoption guide for product repos",
+  "summary": "How-to guide for connecting a product repo to Werk030 across a pipeline layer and an agent-runs layer, with prerequisites and adopter context setup.",
+  "scope": ["factory binary", "adopter context", "pipeline layer (guard hooks, factory-* skills, board automation)", "agent runs layer (spec, launch, marketing crews, console)", "GitHub Project board", "docker compose stack"],
+  "cross_refs": ["runbook/onboard-org.md", "templates/ADOPTER-CONTEXT.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Frontmatter type is 'guide', which is not in the ADR|PRD|SPEC|DOC enum; it maps to DOC. Content is a prose and step-based how-to with no decisions or requirements."
+}

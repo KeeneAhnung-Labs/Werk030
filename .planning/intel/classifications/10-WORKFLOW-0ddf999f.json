@@ -1,0 +1,13 @@
+{
+  "source_path": "/root/repos/Werk030/docs/10-WORKFLOW.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Werk030 — Full workflow guide",
+  "summary": "End-to-end guide to the Werk030 factory workflow: GSD planning, repo adoption, development cycle, console, guard hooks and change lanes.",
+  "scope": ["Werk030 factory", "GSD planning", "factory-adopt", "factory-board", "factory CLI", "console", "guard hooks", "change lanes", "crews"],
+  "cross_refs": ["console/env.example"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Tutorial/runbook-style guide: step-by-step onboarding, command reference, console page table, headless operation. No ADR status or decision record, no numbered requirements, no API or schema contracts. Frontmatter has id/title/audience/created but no type field. Filename gives no convention signal. Output file name uses placeholder hash suffix HASH_PENDING because SHA-256 could not be computed with the available tools (Read, Write, Grep, Glob); the orchestrator must rename it to {slug}-{first 8 hex of sha256('/root/repos/Werk030/docs/10-WORKFLOW.md')}.json."
+}
