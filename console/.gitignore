@@ -1,1 +1,32 @@
+# Console (Nuxt 4 / Bun / Nitro) build artifacts and local config.
+
+# Nuxt generated code — contains app-secret, do not commit
+.nuxt/
+.output/
+.data/
+.nitro/
+.cache/
+dist/
+
+# Dependencies
+node_modules/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Test artifacts
 test-results/
+playwright-report/
+blob-report/
+.playwright/
+coverage/
+.nyc_output/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

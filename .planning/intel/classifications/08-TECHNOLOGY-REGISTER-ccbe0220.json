@@ -1,0 +1,13 @@
+{
+  "source_path": "/root/repos/Werk030/docs/08-TECHNOLOGY-REGISTER.md",
+  "type": "SPEC",
+  "confidence": "low",
+  "manifest_override": false,
+  "title": "Werk030 — Technology register",
+  "summary": "Register of approved tools with pinned versions, rings, exit criteria and approvers for the Werk030 stack.",
+  "scope": ["PostgreSQL", "NATS + JetStream", "ZITADEL", "Infisical", "Nuxt 4", "Bun", "Drizzle ORM", "FastAPI", "crewAI", "Rust factory CLI", "openid-client", "nuxt-nats", "Tailwind CSS", "@nuxt/ui", "Testcontainers", "Playwright", "Mailpit", "Docker Compose", "Prometheus + Loki + Grafana", "OPA"],
+  "cross_refs": ["01-BRD.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Frontmatter type is 'reference', which is not a taxonomy value. Content is a table of tools with pinned versions, rings and exit criteria, which reads as technical constraints, so SPEC is the best fit. Competing DOC signal: the file is a register/reference, not a contract, and approvals point to FADR IDs in 03-DELIVERY-PLAN.md rather than defining them here. Confidence is low; the user may want to type-tag via manifest. The source_hash filename suffix could not be computed: this agent has no shell or hashing tool, so the file is written as 08-TECHNOLOGY-REGISTER-unhashed.json and needs renaming to {slug}-{sha256(path)[:8]}.json by the orchestrator."
+}

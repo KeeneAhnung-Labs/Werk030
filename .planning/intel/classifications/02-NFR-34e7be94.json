@@ -1,0 +1,13 @@
+{
+  "source_path": "/root/repos/Werk030/docs/02-NFR.md",
+  "type": "SPEC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Werk030 — Non-functional requirements (NFR)",
+  "summary": "Sets measurable non-functional targets (resources, performance, concurrency, cost) for Werk030, each with a verification method and baseline.",
+  "scope": ["Werk030", "factory hook (factory binary)", "console web process", "workers process", "crews (crewAI)", "Claude Code agent sessions", "concurrency caps", "API latency", "security", "cost"],
+  "cross_refs": ["01-BRD.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Filename-based SPEC signal absent (path is docs/02-NFR.md). Content signals: measurable targets, verification method, baselines, SLO-style latency targets, and non-functional requirements, which the taxonomy maps to SPEC. No ADR status/Decision+Consequences, no user stories or acceptance criteria. Classified SPEC at medium confidence. The source_hash could not be computed: this agent has no shell or hashing tool, so the file is named 02-NFR-hashpending.json instead of {slug}-{source_hash}.json. The orchestrator must rename it to the hash-based name."
+}

@@ -1,0 +1,26 @@
+{
+  "source_path": "/root/repos/Werk030/docs/03-DELIVERY-PLAN.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Werk030 \u2014 Architecture and delivery plan",
+  "summary": "Architecture, options, decisions (FADR-xx), phases, risks and progress checklist for the Werk030 factory; implements the BRD under NFR targets.",
+  "scope": [
+    "Werk030",
+    "factory-board lanes",
+    "factory CLI (Rust)",
+    "Paperclip claude-local adapter",
+    "Nuxt 4 console",
+    "workers",
+    "crewAI crews",
+    "delivery phases",
+    "progress checklist"
+  ],
+  "cross_refs": [
+    "01-BRD.md",
+    "02-NFR.md"
+  ],
+  "locked": true,
+  "precedence": 0,
+  "notes": "Frontmatter declares type: plan, which is not in the ADR|PRD|SPEC|DOC taxonomy. Signals observed: contains options table with verdict, architecture (section 3), decisions labelled FADR-xx, phases with exit criteria, risks, and a progress checklist (section 8). Status is 'draft \u2014 pending the owner's review'. Frontmatter tags include 'adr' but the body is a single plan, not one ADR, so no locked status is assigned. Its decisions may be higher precedence than DOC, so the user should confirm the type via manifest. Filename-hash suffix could not be computed (no shell tool available to the classifier); the output file name lacks the SHA-256 suffix and should be renamed by the orchestrator. | Owner override: treat as ADR, locked. It holds the FADR-xx decisions that CLAUDE.md says decide; .planning/ only plans."
+}

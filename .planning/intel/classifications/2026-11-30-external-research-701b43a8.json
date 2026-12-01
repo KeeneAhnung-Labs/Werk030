@@ -1,0 +1,13 @@
+{
+  "source_path": "/root/repos/Werk030/docs/research/2026-11-30-external-research.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "External research for the Werk030 architecture discovery",
+  "summary": "Raw, unverified external research notes on coding-agent headless surfaces, workflow engines, sandboxing, policy engines, GitHub, supply chain and identity, feeding architecture discovery.",
+  "scope": ["headless coding agents", "Claude Code", "OpenCode", "Paperclip", "ACP", "MCP", "A2A", "durable workflow engines", "NATS JetStream", "execution isolation", "policy engines", "GitHub App tokens and webhooks", "SLSA", "Sigstore", "SPIFFE", "OWASP LLM and agentic threat framing"],
+  "cross_refs": ["docs/03-DELIVERY-PLAN.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Frontmatter status says 'raw notes, input to the discovery docs, not decisions'. Context only; many entries marked UNVERIFIED and must not be treated as settled facts."
+}
