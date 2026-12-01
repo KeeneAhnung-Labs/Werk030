@@ -351,6 +351,8 @@ NATS monitoring: `http://localhost:8222`
 | `pr-security-review` | Security review of one PR's diff |
 | `git-sync` | "commit and push" in one pass |
 | `ui-refine-loop`, `visual` | UI refinement loop; one-page HTML visual of current work |
+| `rust-best-practices`, `nuxt4-patterns`, `postgres-patterns` | Writing or reviewing `factory-cli/` Rust, the console's Nuxt 4 app, or its Postgres schema and queries |
+| `antislop` + `antislop-ui`, `antislop-human`, `antislop-copywriting` | Building console UI, checking accessibility, or writing launch drafts and other copy (FBR-33) |
 
 ---
 

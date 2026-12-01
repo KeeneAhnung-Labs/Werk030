@@ -10,3 +10,31 @@ This product includes software from super-board:
 
 The engineering lanes (skills/, scripts/, hooks/, workflows/, tests/) started from super-board.
 They have since been renamed to factory-* and partly ported to the Rust CLI in factory-cli/.
+The host check (factory host, scripts/factory-host.sh, tests/test-host.sh) is ported from its
+super-board-host.sh.
+
+The following skills under skills/ are adapted from other MIT-licensed projects. Each folder keeps
+the original LICENSE; changes are noted here.
+
+skills/rust-best-practices/ — from the Rust Best Practices handbook skill:
+  https://github.com/apollographql/rust-best-practices (skill metadata: license MIT)
+  Changes: names and links to the publisher removed, chapter 1 split in two, a note on this repo's
+  locked dependencies (FADR-07) added.
+
+skills/nuxt4-patterns/, skills/postgres-patterns/ — from ECC 2.2.3:
+  https://github.com/affaan-m/ECC
+  Copyright (c) 2026 Affaan Mustafa. Licensed under the MIT License.
+  postgres-patterns credits Supabase Agent Skills (MIT) as its source.
+  Changes: vendor credits removed, a section on this repo's Postgres and Drizzle rules added,
+  and a note on the console's Nuxt 4 / Bun / Nitro setup.
+
+skills/antislop/, skills/antislop-copywriting/, skills/antislop-ui/, skills/antislop-human/ —
+from antislop 3.2.24:
+  https://github.com/miqdadbadjuber/anti-slop
+  Copyright (c) 2026 Miqdad Badjuber. Licensed under the MIT License.
+  Changes: the install wizard and update instructions removed, the 40 rules moved to
+  skills/antislop/references/rules.md, product-name examples replaced with neutral descriptions,
+  the contrast MCP server left out.
+  The references in antislop-ui and antislop-human adapt web-quality-skills:
+  https://github.com/addyosmani/web-quality-skills
+  Copyright (c) 2026 Addy Osmani. Licensed under the MIT License (LICENSE-web-quality-skills).
