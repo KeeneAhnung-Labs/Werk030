@@ -1,0 +1,64 @@
+# docker/dev/zitadel.yaml — ZITADEL server config for local dev.
+# Mounted read-only by docker-compose.yml.
+# DEV ONLY — no TLS, throwaway credentials.
+
+Log:
+  Level: info
+  Formatter:
+    Format: text
+
+Port: 8080
+ExternalDomain: localhost
+ExternalPort: 8080
+ExternalSecure: false
+
+TLS:
+  Enabled: false
+
+Database:
+  postgres:
+    Host: zitadel-db
+    Port: 5432
+    Database: zitadel
+    MaxOpenConns: 20
+    MaxIdleConns: 10
+    MaxConnLifetime: 30m
+    MaxConnIdleTime: 5m
+    User:
+      Username: zitadel
+      Password: zitadel_dev
+      SSL:
+        Mode: disable
+    Admin:
+      Username: zitadel
+      Password: zitadel_dev
+      SSL:
+        Mode: disable
+
+# Auto-create the first instance and admin user on fresh init.
+# DEV ONLY — these are throwaway credentials.
+# SMTP — dev only, all outgoing email goes to Mailpit at :8025
+Notifications:
+  SMTP:
+    Host: mailpit
+    Port: 1025
+    TLS:
+      Enabled: false
+    From: noreply@zitadel.localhost
+    FromName: ZITADEL Dev
+
+FirstInstance:
+  InstanceName: Factory Dev
+  DefaultLanguage: en
+  Org:
+    Name: Factory
+    Human:
+      UserName: zitadel-admin
+      Password: "RootPassword1!"
+      PasswordChangeRequired: false
+      Email:
+        Address: zitadel-admin@zitadel.localhost
+        Verified: true
+      Pat:
+        ExpirationDate: "2030-01-01T00:00:00Z"
+

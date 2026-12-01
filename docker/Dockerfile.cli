@@ -1,0 +1,35 @@
+# Build context: . (repo root)
+# docker build -f docker/Dockerfile.cli -t factory-cli .
+#
+# Produces a minimal image carrying the factory binary.
+# Use in CI to cross-compile or to extract the binary for a release artifact.
+
+ARG RUST_VERSION=1.82
+
+# ── 1. Build ──────────────────────────────────────────────────────────────────
+FROM rust:${RUST_VERSION}-slim AS builder
+WORKDIR /build
+# Cache cargo registry separately: build a stub first, then replace with real source
+COPY factory-cli/Cargo.toml factory-cli/Cargo.lock ./factory-cli/
+RUN mkdir -p factory-cli/src && echo 'fn main(){}' > factory-cli/src/main.rs \
+ && cd factory-cli && cargo build --release 2>/dev/null; rm factory-cli/src/main.rs
+COPY factory-cli ./factory-cli
+RUN cd factory-cli && cargo build --release
+
+# ── 2. Minimal runner ─────────────────────────────────────────────────────────
+FROM debian:bookworm-slim AS runner
+ARG SOURCE_URL=""
+LABEL org.opencontainers.image.title="Werk030 — CLI" \
+      org.opencontainers.image.source="${SOURCE_URL}"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates git \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd --system --gid 1001 app \
+ && useradd  --system --uid 1001 --gid app app
+
+COPY --from=builder /build/factory-cli/target/release/factory /usr/local/bin/factory
+
+USER app
+ENTRYPOINT ["factory"]

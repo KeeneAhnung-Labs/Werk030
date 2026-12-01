@@ -1,0 +1,183 @@
+# Dev compose — infrastructure only. Run console and workers on the host.
+#
+# Nuxt dev inside Docker is too slow (Vite scans all node_modules over a bind mount).
+# Run infra here, app on the host:
+#
+#   docker compose up -d                   # start all infra
+#   cd console && bun install              # first time only
+#   DATABASE_URL=postgresql://factory:factory@localhost:5432/factory \
+#     bun run db:migrate                   # first time only
+#   cp console/env.example console/.env   # fill in secrets, then:
+#   bun run dev                            # from console/
+#
+# ZITADEL runs locally on :8080 (separate DB, no TLS). The first instance, org and admin
+# user come from docker/dev/zitadel.yaml. Sign-in and client setup: see console/env.example.
+# console/.env needs:
+#   ZITADEL_ISSUER=http://localhost:8080
+#   ZITADEL_CLIENT_ID=<client ID of the console PKCE app in your local instance>
+#   ZITADEL_CLIENT_SECRET=   ← leave empty (PKCE public client)
+#
+# Infisical (optional secrets service, profile-gated):
+#   docker compose --profile infisical up -d
+#   Open http://localhost:8085 — create admin account + project (env slug: dev)
+#
+# Mailpit catches all outgoing email at http://localhost:8025
+
+name: factory
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: factory
+      POSTGRES_PASSWORD: factory
+      POSTGRES_DB: factory
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U factory"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  nats:
+    image: nats:2-alpine
+    restart: unless-stopped
+    ports:
+      - "4222:4222"
+      - "8222:8222"    # monitoring
+    command: ["--http_port", "8222", "--jetstream"]
+
+  crews:
+    image: python:3.12-slim
+    working_dir: /app
+    volumes:
+      - ./crews:/app
+    command: sh -c "pip install -q -r requirements.txt && uvicorn main:app --host 0.0.0.0 --port 8001 --reload"
+    ports:
+      - "8001:8001"
+    env_file:
+      - path: ./crews/.env
+        required: false
+    environment:
+      NATS_URL: nats://nats:4222
+    depends_on:
+      nats:
+        condition: service_started
+
+  # ── ZITADEL (separate DB so it doesn't share storage with the app) ──────────
+  zitadel-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zitadel
+      POSTGRES_PASSWORD: zitadel_dev
+      POSTGRES_DB: zitadel
+    volumes:
+      - zitadel_db_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zitadel"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  zitadel:
+    image: ghcr.io/zitadel/zitadel:v4.20.6   # pinned to match the already-initialised DB
+    command: >
+      start-from-init
+        --masterkey "MasterkeyNeedsToHave32Chars123!!"
+        --tlsMode disabled
+        --config /etc/zitadel/zitadel.yaml
+    restart: on-failure
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./docker/dev/zitadel.yaml:/etc/zitadel/zitadel.yaml:ro
+    depends_on:
+      zitadel-db:
+        condition: service_healthy
+
+  # ── Mailpit — catches all dev email ────────────────────────────────────────
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI
+
+  # ── Infisical (profile-gated — only starts with --profile infisical) ────────
+  infisical:
+    image: infisical/infisical:v0.165.0
+    profiles: [infisical]
+    restart: unless-stopped
+    environment:
+      SITE_URL: http://localhost:8085
+      PORT: "8080"
+      TELEMETRY_ENABLED: "false"
+      DISABLE_UPDATE_CHECK: "true"
+      # DEV-ONLY throwaway values — not secret, never reuse in real envs
+      ENCRYPTION_KEY: ${INFISICAL_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef}
+      AUTH_SECRET: ${INFISICAL_AUTH_SECRET:-YnJpZGdlLWRldi1ub3Qtc2VjcmV0LTAwMDAwMDAwMDAwMA==}
+      DB_CONNECTION_URI: postgres://infisical:infisical@infisical-db:5432/infisical?sslmode=disable
+      REDIS_URL: redis://infisical-redis:6379
+    ports:
+      - "8085:8080"
+    depends_on:
+      infisical-db:
+        condition: service_healthy
+      infisical-redis:
+        condition: service_started
+    networks:
+      - default
+      - infisical-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/status"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  infisical-db:
+    image: postgres:16-alpine
+    profiles: [infisical]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: infisical
+      POSTGRES_PASSWORD: infisical
+      POSTGRES_DB: infisical
+    volumes:
+      - infisical_dev_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U infisical"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - infisical-net
+
+  infisical-redis:
+    image: redis:7-alpine
+    profiles: [infisical]
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - infisical_dev_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - infisical-net
+
+volumes:
+  postgres_dev:
+  zitadel_db_dev:
+  infisical_dev_pgdata:
+  infisical_dev_redis_data:
+
+networks:
+  infisical-net:

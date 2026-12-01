@@ -1,0 +1,12 @@
+{
+  "name": "adapter-spike",
+  "version": "0.0.1",
+  "description": "Box 1.4: prove @paperclipai/adapter-claude-local runs without a Paperclip server",
+  "private": true,
+  "scripts": {
+    "spike": "bun run.ts"
+  },
+  "dependencies": {
+    "@paperclipai/adapter-claude-local": "latest"
+  }
+}

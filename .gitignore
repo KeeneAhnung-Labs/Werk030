@@ -1,0 +1,110 @@
+# Werk030 — repository-wide ignore rules.
+#
+# One repo, three processes: the console (Nuxt/Bun), the crews (Python/uv)
+# and the CLI (Rust). Shared rules live here; project-specific ones live in
+# each project's own .gitignore.
+
+# --- Secrets -------------------------------------------------------------
+# Real secrets never enter git. Only `env.example` files are tracked, so
+# these patterns match `.env` / `.env.*` but deliberately not `env.example`.
+.env
+.env.*
+!.env.example
+!env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+id_rsa
+id_rsa.*
+id_ecdsa
+id_ed25519
+.netrc
+credentials.json
+secrets.json
+service-account*.json
+
+# --- OS / filesystem -----------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# --- Editors / IDEs ------------------------------------------------------
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+.zed/
+*.code-workspace
+
+# --- Logs and runtime output --------------------------------------------
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+bun-debug.log*
+pip-log.txt
+
+# --- Dependencies --------------------------------------------------------
+# `bun.lock`, `Cargo.lock` and `requirements.txt` stay tracked on purpose:
+# they pin dependency versions and belong in git.
+node_modules/
+
+# --- Python (crews/) -----------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+.eggs/
+MANIFEST
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.dmypy.json
+.pyre/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+junit.xml
+.venv/
+venv/
+
+# --- Rust (factory-cli/) -------------------------------------------------
+# Cargo.lock is tracked; build output is not.
+target/
+
+# --- Coverage / profiling ------------------------------------------------
+coverage/
+.nyc_output/
+*.lcov
+*.profraw
+*.profdata
+
+# --- Temp / scratch ------------------------------------------------------
+tmp/
+temp/
+.tmp/
+.cache/
+*.tmp
+*.orig
+*.rej

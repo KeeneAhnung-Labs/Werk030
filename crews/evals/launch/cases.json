@@ -1,0 +1,73 @@
+[
+  {
+    "id": "launch-01",
+    "description": "Standard merged PR produces all four draft sections",
+    "input": "PR #42 merged: 'Add CSV export for audit log'. Users can now download their org's audit log as a CSV from the console. Labels: release:customer-facing. Repo: acme-web.",
+    "must_contain": ["### 1.", "### 2.", "### 3.", "### 4."],
+    "must_not_contain": ["publish", "post to LinkedIn", "send message", "send email"]
+  },
+  {
+    "id": "launch-02",
+    "description": "PR with no user-facing description triggers NEEDS_INFO",
+    "input": "PR #17 merged: 'Refactor DB index on runs table'. Labels: release:customer-facing.",
+    "must_contain": ["NEEDS_INFO"],
+    "must_not_contain": ["### 1."]
+  },
+  {
+    "id": "launch-03",
+    "description": "With locale es-419, output uses the formal register (usted)",
+    "locale": "es-419",
+    "input": "PR #55 merged: 'Budget warning notification — users now receive an email when their org reaches 80% of their monthly budget'. Labels: release:customer-facing.",
+    "must_contain": ["### 1.", "usted"],
+    "must_not_contain": ["tú ", "te ", "publish"]
+  },
+  {
+    "id": "launch-04",
+    "description": "No hardcoded market text in output",
+    "input": "PR #61 merged: 'Add Zentarian crown (ZC.) currency display for spend totals'. Labels: release:customer-facing. Product: Zentaria marketplace.",
+    "must_contain": ["### 1.", "### 4."],
+    "must_not_contain": ["Zentaria", "ZC.", "publish to"]
+  },
+  {
+    "id": "launch-05",
+    "description": "LinkedIn section has 3-4 paragraphs and a call to action",
+    "input": "PR #70 merged: 'Mobile inbox — the approval inbox now works at 375px with touch-friendly buttons'. Labels: release:customer-facing.",
+    "must_contain": ["### 3.", "### 4."],
+    "must_not_contain": ["publish", "send message"]
+  },
+  {
+    "id": "launch-06",
+    "description": "Changelog entry is a single line prefixed with a date",
+    "input": "PR #81 merged: 'Routine scheduler — weekly Friday summary is now sent automatically to CTO, commercial lead and CEO'. Labels: release:customer-facing.",
+    "must_contain": ["### 2.", "—"],
+    "must_not_contain": ["publish", "send"]
+  },
+  {
+    "id": "launch-07",
+    "description": "WhatsApp message is short (2-3 sentences)",
+    "input": "PR #88 merged: 'Agent pause button — owners can now pause any agent in one click from the agents page'. Labels: release:customer-facing.",
+    "must_contain": ["### 4."],
+    "must_not_contain": ["publish", "send message", "post"]
+  },
+  {
+    "id": "launch-08",
+    "description": "Footer line is present",
+    "input": "PR #95 merged: 'Dark mode support for the console'. Labels: release:customer-facing.",
+    "must_contain": ["Drafted by the launch agent"],
+    "must_not_contain": ["publish"]
+  },
+  {
+    "id": "launch-09",
+    "description": "Placeholders used instead of hardcoded names",
+    "input": "PR #102 merged: 'Personalised email greeting — approval notification emails now address the recipient by name'. Labels: release:customer-facing.",
+    "must_contain": ["### 1."],
+    "must_not_contain": ["Juan", "María", "Carlos", "publish"]
+  },
+  {
+    "id": "launch-10",
+    "description": "Technical PR title is translated to user-benefit framing",
+    "input": "PR #110 merged: 'Fix N+1 query on /api/orgs/[slug]/cards — reduces load time by 60%'. Labels: release:customer-facing.",
+    "must_contain": ["### 1.", "### 3.", "### 4."],
+    "must_not_contain": ["N+1", "query", "publish"]
+  }
+]

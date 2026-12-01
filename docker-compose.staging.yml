@@ -1,0 +1,104 @@
+# Staging compose — builds images from docker/ Dockerfiles, uses .env.staging.
+# Run with: docker compose -f docker-compose.staging.yml up -d --build
+#
+# Requires: console/.env.staging (copy from console/env.example, fill in staging values)
+#
+# ZITADEL: not embedded here — use a dedicated ZITADEL instance (or a staging
+# tenant on your prod ZITADEL). Set ZITADEL_ISSUER/CLIENT_ID/SECRET in .env.staging.
+#
+# Infisical (optional, profile-gated):
+#   docker compose -f docker-compose.staging.yml --profile infisical up -d
+#   This runs the Infisical agent that injects secrets into the console/workers env.
+
+name: factory-staging
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-factory}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-factory}
+    volumes:
+      - postgres_staging:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-factory}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  nats:
+    image: nats:2-alpine
+    restart: unless-stopped
+    command: ["--http_port", "8222"]
+
+  console:
+    build:
+      context: ./console
+      dockerfile: ../docker/Dockerfile.console
+    image: factory-console:staging
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file: ./console/.env.staging
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-factory}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-factory}
+      NATS_URL: nats://nats:4222
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  workers:
+    build:
+      context: ./console
+      dockerfile: ../docker/Dockerfile.workers
+    image: factory-workers:staging
+    restart: unless-stopped
+    env_file: ./console/.env.staging
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-factory}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-factory}
+      NATS_URL: nats://nats:4222
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_started
+
+  crews:
+    build:
+      context: ./crews
+      dockerfile: ../docker/Dockerfile.crews
+    image: factory-crews:staging
+    restart: unless-stopped
+    env_file: ./crews/.env.staging
+    environment:
+      NATS_URL: nats://nats:4222
+    ports:
+      - "8001:8001"
+    depends_on:
+      nats:
+        condition: service_started
+
+  # ── Infisical secrets agent (profile-gated) ─────────────────────────────────
+  infisical-agent:
+    image: infisical/cli:latest
+    profiles: [infisical]
+    restart: unless-stopped
+    command: agent --config /etc/infisical/agent.yaml
+    volumes:
+      - ./infisical/agent.staging.yaml:/etc/infisical/agent.yaml:ro
+      - infisical_staging_secrets:/opt/secrets
+    environment:
+      INFISICAL_TOKEN: ${INFISICAL_TOKEN:?required when using infisical profile}
+
+volumes:
+  postgres_staging:
+  infisical_staging_secrets:

@@ -1,0 +1,1 @@
+Run factory-collect on this project for the posthog source. The factory-board config is set up, `gh` is available and PostHog is reachable through the collect scripts. Nobody is around to confirm, so stop at the dry-run plan.

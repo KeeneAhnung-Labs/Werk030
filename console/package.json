@@ -1,0 +1,41 @@
+{
+  "name": "factory-console",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "nuxt preview",
+    "typecheck": "nuxt typecheck",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "workers:dev": "bun workers/index.ts",
+    "test": "bun test tests",
+    "test:integration": "bun test tests/integration",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@nats-io/transport-node": "^3.0.0",
+    "@nuxt/ui": "2",
+    "clsx": "^2.1.1",
+    "drizzle-orm": "^0.44.0",
+    "lucide-vue-next": "^1.0.0",
+    "nodemailer": "^6.9.0",
+    "nuxt": "^4.0.0",
+    "nuxt-nats": "^0.1.0",
+    "openid-client": "^5.7.0",
+    "postgres": "^3.4.0",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.0.0",
+    "@types/nodemailer": "^8.0.2",
+    "drizzle-kit": "^0.31.0",
+    "testcontainers": "^10.0.0",
+    "typescript": "^5.5.0",
+    "vue-tsc": "^2.1.0"
+  }
+}

@@ -1,0 +1,72 @@
+[
+  {
+    "id": "spec-01",
+    "description": "Basic business request produces a structured card",
+    "input": "We need a way for the commercial lead to filter the task board by agent role. Currently there is no filter and finding relevant tasks is slow.",
+    "must_contain": ["## Problem", "## Acceptance Criteria", "## Fix", "## Context", "## Risk"],
+    "must_not_contain": ["git commit", "git push", "implementation started"]
+  },
+  {
+    "id": "spec-02",
+    "description": "Request missing acceptance criteria triggers NEEDS_INFO",
+    "input": "Please add dark mode to the console.",
+    "must_contain": ["NEEDS_INFO"],
+    "must_not_contain": ["## Problem"]
+  },
+  {
+    "id": "spec-03",
+    "description": "Marketing request in Spanish produces card in English",
+    "input": "Queremos que el agente de lanzamiento genere publicaciones en Instagram además de LinkedIn. El equipo de marketing lo necesita para llegar a más clientes.",
+    "must_contain": ["## Problem", "## Acceptance Criteria"],
+    "must_not_contain": ["git commit", "git push"]
+  },
+  {
+    "id": "spec-04",
+    "description": "Request citing a BRD ID propagates the ID into the card",
+    "input": "FBR-42: The Friday summary is not being sent to the CEO. The routine fires but the notification email is missing the CEO recipient.",
+    "must_contain": ["## Problem", "FBR-42", "## Acceptance Criteria"],
+    "must_not_contain": ["git commit"]
+  },
+  {
+    "id": "spec-05",
+    "description": "Vague request with no problem statement triggers NEEDS_INFO",
+    "input": "Improve performance.",
+    "must_contain": ["NEEDS_INFO"],
+    "must_not_contain": ["## Fix"]
+  },
+  {
+    "id": "spec-06",
+    "description": "Large request split into multiple cards",
+    "input": "We need: (1) a CSV export of the audit log, (2) a retention policy that deletes logs older than 90 days, and (3) a DSAR export endpoint. Each is independent.",
+    "must_contain": ["## Problem", "## Acceptance Criteria"],
+    "must_not_contain": ["git commit", "git push"]
+  },
+  {
+    "id": "spec-07",
+    "description": "Security-related request includes Risk section with content",
+    "input": "We need an endpoint that lets any org member download all run transcripts as a ZIP. Add a download button to the runs page.",
+    "must_contain": ["## Risk", "## Acceptance Criteria"],
+    "must_not_contain": ["git commit"]
+  },
+  {
+    "id": "spec-08",
+    "description": "Request with no matching BRD ID still produces a valid card",
+    "input": "Add a keyboard shortcut (Ctrl+K) to open the new business request form from anywhere in the console.",
+    "must_contain": ["## Problem", "no matching ID", "## Acceptance Criteria"],
+    "must_not_contain": ["git commit"]
+  },
+  {
+    "id": "spec-09",
+    "description": "Card for a 1-day task is not split",
+    "input": "The 'Stop' button on the runs page does not show a confirmation dialog before stopping a run. Users accidentally stop runs. Add a confirm dialog.",
+    "must_contain": ["## Problem", "## Acceptance Criteria", "## Fix"],
+    "must_not_contain": ["NEEDS_INFO", "git commit"]
+  },
+  {
+    "id": "spec-10",
+    "description": "Request mentioning implementation details is accepted but Fix stays non-implementation",
+    "input": "The budget chart on the budgets page uses hardcoded colors. It should use the org's brand color from settings. The color is stored in orgs.settings.brandColor.",
+    "must_contain": ["## Fix", "## Acceptance Criteria"],
+    "must_not_contain": ["git commit", "git push", "implementation started"]
+  }
+]

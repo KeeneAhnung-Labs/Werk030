@@ -1,0 +1,34 @@
+[
+  {
+    "query": "This repo is adopted into the factory (docs/ADOPTER-CONTEXT.md is there). Add a currency column to the invoices table and return it from GET /api/invoices.",
+    "should_trigger": true
+  },
+  {
+    "query": "does this change break our rules? I hardcoded the 'Free shipping in Germany' banner text in Header.vue of our adopted app",
+    "should_trigger": true
+  },
+  {
+    "query": "Before I push in our adopted repo: is it allowed for the agent to merge its own PR and add a Co-Authored-By trailer?",
+    "should_trigger": true
+  },
+  {
+    "query": "check the rules: may an agent edit infra/terraform/prod.tf in this repo, given what docs/ADOPTER-CONTEXT.md says?",
+    "should_trigger": true
+  },
+  {
+    "query": "Write an ESLint rule for our repo that bans console.log in src/ but allows it in scripts/.",
+    "should_trigger": false
+  },
+  {
+    "query": "Refactor server/payments.ts: split the 600-line file into a service and a repository. Plain backend refactor in my side project.",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain the difference between GitHub branch protection rules and repository rulesets, and which one I should use.",
+    "should_trigger": false
+  },
+  {
+    "query": "Add a firewall rule to our terraform so the app subnet can reach Postgres on 5432.",
+    "should_trigger": false
+  }
+]

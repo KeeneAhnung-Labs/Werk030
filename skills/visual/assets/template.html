@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+  /visual page template. visual.py injects the page data into #visual-data; everything
+  else renders client-side from this one file. No build, no runtime dependencies.
+  Section layout adapted from BuilderIO/skills visual-recap + visual-plan (MIT, (c) 2026 Builder.io).
+  Diagram style (semantic palette, mask-under-fill nodes, grid canvas, orthogonal routes,
+  arrow markers) and viewer UX (camera zoom/pan with reading depths, minimap, node focus panel,
+  node finder, export) adapted from tt-a1i/archify (MIT, (c) 2026 tt-a1i, (c) 2025 Cocoon AI).
+  See ../THIRD_PARTY_NOTICES.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__VISUAL_TITLE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<script>
+  try { const t = localStorage.getItem('visual-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<style>
+<!-- include: style-base.css -->
+<!-- include: style-map.css -->
+</style>
+</head>
+<body>
+<div class="bar"><div class="wrap"><span class="brand">/visual</span><nav id="nav"></nav><button class="btn" id="theme" type="button" aria-label="Toggle theme">◐</button></div></div>
+<main class="wrap" id="app"></main>
+<script id="visual-data" type="application/json">/*__VISUAL_DATA__*/null</script>
+<script>
+<!-- include: script-core.js -->
+<!-- include: script-layout.js -->
+<!-- include: script-svg.js -->
+<!-- include: script-doc.js -->
+<!-- include: script-map.js -->
+<!-- include: script-map-ui.js -->
+</script>
+</body>
+</html>

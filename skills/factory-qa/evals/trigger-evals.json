@@ -1,0 +1,50 @@
+[
+  {
+    "query": "PR #34 just landed in the QA column on our board. Prove each acceptance criterion from issue #12 with a test and commit screenshot evidence before it goes to review.",
+    "should_trigger": true
+  },
+  {
+    "query": "can you bug-bash our staging app at http://localhost:3000? crawl the main routes and file anything broken as issues with screenshots and console logs",
+    "should_trigger": true
+  },
+  {
+    "query": "we keep shipping checkout regressions. grow the e2e suite so cart -> payment is covered, then verify and fix whatever fails",
+    "should_trigger": true
+  },
+  {
+    "query": "QA this PR please: https://github.com/acme/shop/pull/88, the ACs are in the linked issue",
+    "should_trigger": true
+  },
+  {
+    "query": "Make sure branch feat/invoices is merge-ready: architecture, tests, scope, and whether it does what the ticket asked.",
+    "should_trigger": false
+  },
+  {
+    "query": "Run the review loop on PR #41 again; last round I flagged three issues, re-check each one with file:line proof before we merge.",
+    "should_trigger": false
+  },
+  {
+    "query": "Give me a release-readiness judgment on PR #88. Is anything over-engineered or out of scope?",
+    "should_trigger": false
+  },
+  {
+    "query": "Do a security pass on the diff of PR #19 against main, I'm worried the new auth middleware lets requests through without a session.",
+    "should_trigger": false
+  },
+  {
+    "query": "Before I merge this branch, check its diff for SQL injection, secrets, or data exposure. Only real exploitable stuff, no style nits.",
+    "should_trigger": false
+  },
+  {
+    "query": "Audit the entire repository for security vulnerabilities: dependencies, config, every service, not just one PR.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a vitest unit test for formatPrice in src/utils/money.ts covering rounding and negative amounts.",
+    "should_trigger": false
+  },
+  {
+    "query": "Our Playwright job on GitHub Actions times out on the login spec about a third of the time. Help me figure out why.",
+    "should_trigger": false
+  }
+]

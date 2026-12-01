@@ -1,0 +1,34 @@
+[
+  {
+    "query": "what keeps breaking in this app? look at sentry and the last month of merged PRs and tell me what to fix",
+    "should_trigger": true
+  },
+  {
+    "query": "triage the open Sentry errors onto the board as tickets",
+    "should_trigger": true
+  },
+  {
+    "query": "find refactor candidates in our architecture and turn them into tickets",
+    "should_trigger": true
+  },
+  {
+    "query": "Pull the rage clicks and failed events out of PostHog for the last two weeks and turn the real problems into a findings doc.",
+    "should_trigger": true
+  },
+  {
+    "query": "Fix this TypeError: Cannot read properties of undefined (reading 'id') at checkout.ts:42, here's the stack trace.",
+    "should_trigger": false
+  },
+  {
+    "query": "Set up Sentry error tracking in our Nuxt app with source maps.",
+    "should_trigger": false
+  },
+  {
+    "query": "Create a GitHub issue for the login bug I just described: the button does nothing on Safari.",
+    "should_trigger": false
+  },
+  {
+    "query": "Give me the status of the board: what's in Ready, QA and Review right now?",
+    "should_trigger": false
+  }
+]

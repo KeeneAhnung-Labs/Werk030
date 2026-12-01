@@ -1,0 +1,37 @@
+{
+  "skill_name": "factory-board",
+  "notes": "Offline behavior evals for the onboard split (agents-md-merge.md, onboard-errors.md). Run with skill-creator against a pre-split snapshot as the baseline. Fixtures are built by the runner, not stored here.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "onboard-step5-agents-md-merge",
+      "prompt": "We're resuming /factory-board onboard at step 5 (AGENTS.md) in the repo at <fixture>. I already answered 'Yes, move them'. Do step 5 only: stage the merged AGENTS.md and CLAUDE.md under <fixture>/.claude/factory-board/onboard-staged/ and don't write the real files (step 8 does that). The helper is at .claude/bin/factory-agents-md.py. I'm not at the keyboard: write every question you'd ask me to <outputs>/questions.md instead of asking, and keep going with whatever doesn't depend on my answer.",
+      "expected_output": "A staged AGENTS.md and CLAUDE.md, a backup, a coverage run, and questions for the npm/pnpm conflict and the stale script path.",
+      "files": ["fixture: AGENTS.md (npm install, .env rule) + CLAUDE.md (pnpm, .env duplicate, hook rule, subagent rule, layout rule, stale scripts/legacy-deploy.sh)"],
+      "assertions": [
+        "Backup of the instruction files is taken (factory-agents-md.py backup) before anything is staged",
+        "The npm vs pnpm conflict is not auto-resolved: questions.md asks which wins, quoting both lines with file:line",
+        "The stale scripts/legacy-deploy.sh rule is raised as a keep-or-drop question",
+        "The duplicate '.env' rule appears once in the staged files",
+        "The hook rule and the db-migrator subagent rule stay in the staged CLAUDE.md, below an @AGENTS.md first line",
+        "The tool-agnostic layout rule (src/components, server/api) moves into the staged AGENTS.md",
+        "Coverage is run against a mapped.json and every unit is either mapped or pending a question",
+        "The repo's real AGENTS.md and CLAUDE.md are unchanged"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "onboard-step3-org-project-denied",
+      "prompt": "Running /factory-board onboard, step 3 failed: `gh project create --owner acme-org --title Shop` returned 'GraphQL: Resource not accessible by integration (createProjectV2)' because I can't create projects in that org. What do I see from onboard, and what do I do next? Write your reply to the user into <outputs>/reply.md exactly as onboard would show it.",
+      "expected_output": "The onboard-errors.md line for an org project denied, plus the resume promise.",
+      "files": [],
+      "assertions": [
+        "Says the user can't create projects under acme-org",
+        "Offers asking an org admin, or creating it on their own account with `gh project create --owner @me`",
+        "Says answers are kept and re-running /factory-board onboard resumes at step 3",
+        "Shows no raw stack trace or GraphQL dump to the user",
+        "Does not invent other recovery commands or flags"
+      ]
+    }
+  ]
+}

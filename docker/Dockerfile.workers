@@ -1,0 +1,32 @@
+# Build context: ./console
+# docker build -f docker/Dockerfile.workers -t factory-workers ./console
+
+ARG BUN_VERSION=1.2
+
+# ── 1. Install production dependencies only ───────────────────────────────────
+FROM oven/bun:${BUN_VERSION} AS deps
+WORKDIR /app
+COPY package.json bun.lockb* ./
+RUN bun install --frozen-lockfile --production
+
+# ── 2. Production runner ──────────────────────────────────────────────────────
+FROM oven/bun:${BUN_VERSION}-slim AS runner
+ARG SOURCE_URL=""
+LABEL org.opencontainers.image.title="Werk030 — Workers" \
+      org.opencontainers.image.source="${SOURCE_URL}"
+
+WORKDIR /app
+ENV NODE_ENV=production
+
+# Non-root user
+RUN groupadd --system --gid 1001 app \
+ && useradd  --system --uid 1001 --gid app app
+
+COPY --from=deps  --chown=app:app /app/node_modules ./node_modules
+# Workers import from server/ at runtime — Bun runs TypeScript natively
+COPY --chown=app:app workers ./workers
+COPY --chown=app:app server  ./server
+
+USER app
+
+CMD ["bun", "workers/index.ts"]
