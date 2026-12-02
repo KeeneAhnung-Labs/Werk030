@@ -171,7 +171,7 @@ T=$(mktemp -d)
 for s in factory-stop.sh factory-wave-plan.sh \
          factory-lane.sh factory-card.sh factory-throttle.sh \
          factory-deps.sh factory-preflight.sh factory-merge-gate.sh factory-usage.sh factory-pr-body.sh \
-         factory-review-file-refactor.sh factory-qa-file-bug.sh; do
+         factory-review-file-refactor.sh factory-qa-file-bug.sh factory-notify.sh; do
   [ -x "$T/.claude/bin/$s" ] || fail "$s was not installed, or is not executable"
 done
 rm -rf "$T"

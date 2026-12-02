@@ -94,6 +94,9 @@ enum Cmd {
     // Phase 4.0b: headless approval workflow
     #[command(name = "factory-approval", trailing_var_arg = true)]
     FactoryApproval { #[arg(allow_hyphen_values = true)] args: Vec<String> },
+    // Post a lane status line to the team's Slack channel, threaded per issue
+    #[command(name = "notify", trailing_var_arg = true)]
+    Notify { #[arg(allow_hyphen_values = true)] args: Vec<String> },
 }
 
 #[derive(Subcommand)]
@@ -183,6 +186,7 @@ fn main() {
         Cmd::FactoryAdopt { args } => cmd::factory_adopt::run(args),
         Cmd::FactoryUpdate { args } => cmd::factory_update::run(args),
         Cmd::FactoryApproval { args } => cmd::factory_approval::run(args),
+        Cmd::Notify { args } => cmd::notify::run(args),
     };
     if code != 0 { std::process::exit(code); }
 }

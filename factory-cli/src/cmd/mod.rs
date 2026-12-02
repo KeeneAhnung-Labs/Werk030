@@ -18,3 +18,4 @@ pub mod factory_update;
 pub mod legacy;
 pub mod factory_approval;
 pub mod host;
+pub mod notify;

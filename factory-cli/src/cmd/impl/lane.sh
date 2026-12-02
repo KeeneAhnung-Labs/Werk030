@@ -301,8 +301,10 @@ with tempfile.TemporaryDirectory(prefix=f'factory-board-{backend.name}-') as tem
     run['schema_path'].write_text(json.dumps(schema))
     command, stdin = backend.command(run)
     try:
+        # FACTORY_AGENT / FACTORY_RUN_ID name the lane in `factory notify` and board-move Slack posts (FBR-63)
         child = subprocess.Popen(command, stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
-                                 stdout=subprocess.PIPE if backend.capture_stdout else sys.stderr, text=True)
+                                 stdout=subprocess.PIPE if backend.capture_stdout else sys.stderr, text=True,
+                                 env={**os.environ, 'FACTORY_AGENT': f'{args.lane}-agent', 'FACTORY_RUN_ID': run_id})
         stdout, _ = child.communicate(stdin)
         require_verification_ready()
         if child.returncode:

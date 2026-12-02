@@ -139,8 +139,9 @@ const REVIEW_MEMORY = [
 // 3-card wave spent ~2,850 of 5,000 GraphQL points/hr, nearly all of it lanes
 // finding a card with `gh project item-list` (~203 points on a 131-card board)
 // and its Status options with `gh project field-list` (101) before each move.
-const BOARD_IO = () =>
-  `Board moves and reads: .claude/bin/factory-card.sh --config ${input.configPath} move <issue> <Status> ` +
+// FACTORY_AGENT names the lane in the Slack line a board move posts (FBR-63)
+const BOARD_IO = (agent) =>
+  `Board moves and reads: ${agent ? `FACTORY_AGENT=${agent} ` : ''}.claude/bin/factory-card.sh --config ${input.configPath} move <issue> <Status> ` +
   `(1 GraphQL point) · status <issue> · items. Comments, labels, PR reads: REST per .claude/skills/factory-board/references/rate-limit-etiquette.md → "Price list". Read GitHub once per decision, never in a sleep loop.`
 
 // The orchestrator resolves every remaining chain before claims. The runtime has
