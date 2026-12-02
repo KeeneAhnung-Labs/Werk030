@@ -83,6 +83,24 @@ factory repo
 
 One source of truth: changes in the factory repo reach every adopted repo through the links.
 
+`factory update <repo>` (which runs `install.sh`) lays the files out differently: it **copies** the
+skills, scripts, workflows and hooks into `.agents/` and points `.claude/` (and the other host
+folders) at them with relative links. Only that layout works in a fresh clone on another machine;
+the absolute links above point at a path on the machine that ran the adopt.
+
+### Platforms
+
+macOS and Linux only. Windows is not supported (dropped from the CI matrix, see
+`docs/03-DELIVERY-PLAN.md`), and the `factory` binary is built for macOS arm64 and Linux arm64:
+
+- Git for Windows checks symlinks out as small text files holding the link target unless
+  `core.symlinks` is on and the user may create symlinks (Developer Mode), so `.claude/skills/*`
+  arrives as plain files.
+- The guard hooks and lane scripts need bash, `python3`, `gh` and the `factory` binary.
+
+On a Windows machine, work inside WSL2 (Ubuntu): clone the repo in the Linux file system (not
+under `/mnt/c`) and build `factory` from source with `cargo build --release`.
+
 ### Verify
 
 ```bash

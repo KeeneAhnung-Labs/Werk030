@@ -30,7 +30,7 @@ How the factory works end-to-end: from business idea to shipped code, with or wi
                                ▼
 ┌─────────────────────────────────────────────────────────────┐
 │  GITHUB                                                     │
-│  Issues (Backlog → Build → QA → Review → Done)             │
+│  Issues (Backlog → Ready → Build → QA → Review → Done)     │
 │  PRs opened by factory bot, merged by merge gate            │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -113,12 +113,16 @@ GSD creates `.planning/` with:
 
 4. Approved cards land in GitHub Backlog with lane:spec label
 
-5. factory-board picks them up:
+5. Approver moves the cards to start from Backlog → Ready, top card first.
+   A run never takes Backlog cards: moving a card to Ready is the go signal.
+   A label on the issue does nothing on its own.
+
+6. factory-board picks up Ready cards, one Builder at a time:
    /factory-build  → builds in isolated worktree → opens draft PR
    /factory-qa     → tests the PR
    /factory-review → reviews + merge gate
 
-6. After merge:
+7. After merge:
    /factory-launch → generates launch copy (release note, changelog, LinkedIn post, customer message) in the org's locale
 ```
 
@@ -133,8 +137,8 @@ GSD creates `.planning/` with:
    /gsd-bridge ../acme-web  → reads PLAN.md → proposes factory spec cards
                           → files cards as GitHub issues (lane:spec)
 
-3. Factory executes:
-   factory-board board drains: Build → QA → Review → Done
+3. Approver moves the cards to start from Backlog → Ready, then
+   factory-board drains: Ready → Build → QA → Review → Done
 
 4. After all cards shipped:
    In product repo: /gsd-ship → creates PR with plan-generated body
