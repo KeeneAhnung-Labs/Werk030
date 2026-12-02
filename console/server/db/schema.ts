@@ -267,3 +267,13 @@ export const agentMetrics = pgTable('agent_metrics', {
 }, (t) => [unique().on(t.agentId, t.weekStart)])
 
 export type AgentMetrics = typeof agentMetrics.$inferSelect
+
+// Slack thread per activity target (task, approval, …) in the org's channel
+export const slackThreads = pgTable('slack_threads', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  orgId: uuid('org_id').notNull().references(() => orgs.id),
+  targetId: uuid('target_id').notNull(),
+  channel: text('channel').notNull(),
+  ts: text('ts').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [unique().on(t.orgId, t.targetId)])

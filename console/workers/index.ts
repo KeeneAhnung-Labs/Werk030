@@ -4,6 +4,7 @@ import { useDb } from '../server/db/index'
 import { claimNextRun, executeRun } from './queue'
 import { fireRoutines } from './routines'
 import { computeWeeklyMetrics } from './metrics'
+import { postActivityToSlack } from './slack'
 
 let shutdownRequested = false
 
@@ -44,6 +45,11 @@ async function main() {
     if (!shutdownRequested) fireRoutines(db as Parameters<typeof fireRoutines>[0]).catch(console.error)
   }, 60_000)
 
+  // Slack: post new activity to the org channel every 15 s (no-op without SLACK_BOT_TOKEN)
+  const slackInterval = setInterval(() => {
+    if (!shutdownRequested) postActivityToSlack(db as Parameters<typeof postActivityToSlack>[0]).catch(console.error)
+  }, 15_000)
+
   // Weekly metrics: check every 24 h; run on Sundays (FBR-49, FNFR-98)
   const db = useDb() as Parameters<typeof computeWeeklyMetrics>[0]
   if (new Date().getDay() === 0) computeWeeklyMetrics(db).catch(console.error)
@@ -59,6 +65,7 @@ async function main() {
     console.log('[workers] shutting down')
     clearInterval(pollInterval)
     clearInterval(routineInterval)
+    clearInterval(slackInterval)
     clearInterval(metricsInterval)
     // Give running work up to 28 s to finish before hard exit
     setTimeout(() => process.exit(0), 28_000)

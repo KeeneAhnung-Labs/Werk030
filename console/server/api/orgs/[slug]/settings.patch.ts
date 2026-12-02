@@ -7,6 +7,8 @@ const body = z.object({
   brandVoice: z.string().max(2000).optional(),
   locale: z.string().max(10).optional(),
   timezone: z.string().max(50).optional(),
+  // Slack channel ID (C0123…) or #name for this org's activity posts (FBR-63)
+  slackChannel: z.string().regex(/^#?[\w.-]{1,80}$/).optional(),
 })
 
 export default defineEventHandler(async (event) => {
