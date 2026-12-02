@@ -1,7 +1,7 @@
 # Slack team channel — guideline for agents
 
 Read this before posting to the team channel (`#software-factory` by default). It applies only
-when `FACTORY_SLACK_TOKEN` is set; without it every post is skipped and the command exits 0, so
+when the factory finds a token (`FACTORY_SLACK_TOKEN`, or `FACTORY_SLACK_ENV_CMD` from the repo's settings); without one every post is skipped and the command exits 0, so
 never check for the token yourself. The guideline for people and the setup steps live in the
 factory repo at `docs/runbook/slack-channel.md` (requirement FBR-63).
 

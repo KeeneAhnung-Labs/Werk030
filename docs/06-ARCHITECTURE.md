@@ -224,7 +224,7 @@ Outbound only. Nothing reads Slack, so a chat message can never approve or instr
 | Source | Posts | Thread key | Config |
 |---|---|---|---|
 | `workers/slack.ts` (every 15 s) | Each new `activity` row: actor (person or agent), action, console link | `slack_threads` row per org + target | `SLACK_BOT_TOKEN`, `SLACK_CHANNEL`, `CONSOLE_URL`; per org `settings.slackChannel` |
-| `factory notify` (lanes, devs), and every successful `factory card move` | A status line with agent, issue link and run ID (`FACTORY_AGENT` / `FACTORY_RUN_ID`, set by the lane launchers and the wave workflow) | Slack message metadata `werk030_issue` {repo, issue} | `FACTORY_SLACK_TOKEN`, `FACTORY_SLACK_CHANNEL` (a channel ID, so the thread lookup works) |
+| `factory notify` (lanes, devs), and every successful `factory card move` | A status line with agent, issue link and run ID (`FACTORY_AGENT` / `FACTORY_RUN_ID`, set by the lane launchers and the wave workflow) | Slack message metadata `werk030_issue` {repo, issue} | `FACTORY_SLACK_TOKEN`, `FACTORY_SLACK_CHANNEL` (a channel ID, so the thread lookup works); when unset, read from `FACTORY_SLACK_ENV_CMD` (`KEY=value` lines, e.g. `infisical export`) |
 | GitHub app for Slack | Issues, PRs, reviews, CI | GitHub's own | `/github subscribe <owner>/<repo> issues pulls reviews comments` in the channel |
 
 Bot scopes: `chat:write`, `channels:history` (`groups:history` for a private channel). Invite the

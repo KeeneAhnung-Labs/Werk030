@@ -81,7 +81,18 @@ appears within 15 seconds.
 
 ### S4 — Lane hosts (where `factory-board run` runs)
 
-Export in the shell that starts the run (or inject from Infisical):
+Keep `FACTORY_SLACK_TOKEN` and `FACTORY_SLACK_CHANNEL` in your secrets store (for example an
+Infisical project), and point the factory at it in the product repo's `.claude/settings.json`:
+
+```json
+{ "env": { "FACTORY_SLACK_ENV_CMD": "infisical export --env=dev --projectId=<project-id> --format=dotenv --silent" } }
+```
+
+`factory` runs that command only when the token or the channel is not already in the environment,
+and reads only those two keys from its `KEY=value` lines. So every session posts, including desktop
+app sessions and worktree lanes that no secrets wrapper started, and no file holds the token. Each
+board move then makes one extra call to the secrets store. Exporting both variables in the shell
+that starts the run works too, and wins over the command:
 
 ```bash
 export FACTORY_SLACK_TOKEN=xoxb-...
@@ -143,7 +154,8 @@ More rules of thumb:
 | Workers log `[slack] … not posted: not_in_channel` | The bot is not in the channel | `/invite @werk030-bot` |
 | Workers log `channel_not_found` | Wrong channel, or a private channel without `groups:history` | Use the channel ID; check the scopes |
 | Every lane post starts a new thread | `FACTORY_SLACK_CHANNEL` is a `#name`, or `channels:history` is missing | Use the channel ID; add the scope and reinstall the app |
-| `factory notify` prints `FACTORY_SLACK_TOKEN not set, skipping` | The lane host has no token | S4 |
+| `factory notify` prints `no FACTORY_SLACK_TOKEN (env or FACTORY_SLACK_ENV_CMD), skipping` | The session has no token and no working `FACTORY_SLACK_ENV_CMD` (not logged in to the secrets store, wrong project ID) | S4; run the command by hand to see its error |
+| Board moves post nothing, `factory notify` works in a terminal | The lanes run in sessions without the token (desktop app, worktrees) | Set `FACTORY_SLACK_ENV_CMD` (S4) |
 | `factory notify` prints `could not reach Slack` | No network or no `curl` | Check the host; the lane carries on regardless |
 | Posts say `factory` instead of the lane | `FACTORY_AGENT` was not set for that call | Expected for hand-run moves; lanes set it |
 

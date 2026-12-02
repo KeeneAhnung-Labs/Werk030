@@ -7,7 +7,9 @@
 //
 // Env: FACTORY_SLACK_TOKEN (bot token; unset = skip, exit 0), FACTORY_AGENT / FACTORY_RUN_ID
 // (defaults for --agent / --run, set by the lane launchers), FACTORY_SLACK_CHANNEL
-// (default #software-factory; use the channel ID, e.g. C0123…, so the issue thread can be found).
+// (default #software-factory; use the channel ID, e.g. C0123…, so the issue thread can be found),
+// FACTORY_SLACK_ENV_CMD (a command printing KEY=value lines, e.g. `infisical export … --format=dotenv`;
+// run only when the token or channel is unset, and only those two keys are read from it).
 use serde_json::{json, Value};
 use std::env;
 use std::io::Write;
@@ -82,28 +84,60 @@ fn current_repo() -> Option<String> {
 
 fn env_opt(name: &str) -> Option<String> { env::var(name).ok().filter(|v| !v.is_empty()) }
 
+// One key from KEY=value lines (dotenv, as `infisical export --format=dotenv` prints), unquoted
+pub fn dotenv_value(out: &str, key: &str) -> Option<String> {
+    let (_, v) = out.lines().filter_map(|l| l.trim().trim_start_matches("export ").split_once('='))
+        .find(|(k, _)| k.trim() == key)?;
+    let v = v.trim();
+    let v = [('\'', '\''), ('"', '"')].iter()
+        .find_map(|(a, b)| v.strip_prefix(*a).and_then(|s| s.strip_suffix(*b))).unwrap_or(v);
+    Some(v.to_string()).filter(|v| !v.is_empty())
+}
+
+// shortcut: no timeout on the command (std has none); add one if a secrets CLI is seen to hang.
+fn env_cmd_output() -> Option<String> {
+    let cmd = env_opt("FACTORY_SLACK_ENV_CMD")?;
+    let out = Command::new("sh").args(["-c", &cmd]).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+    if out.status.success() { String::from_utf8(out.stdout).ok() } else { None }
+}
+
+// Token and channel: the env first, else FACTORY_SLACK_ENV_CMD, so a session not started through
+// a secrets wrapper (a desktop app session, a worktree lane) still posts and no file holds the token.
+fn slack_settings() -> (Option<String>, String) {
+    let (mut token, mut channel) = (env_opt("FACTORY_SLACK_TOKEN"), env_opt("FACTORY_SLACK_CHANNEL"));
+    if token.is_none() || channel.is_none() {
+        if let Some(out) = env_cmd_output() {
+            token = token.or_else(|| dotenv_value(&out, "FACTORY_SLACK_TOKEN"));
+            channel = channel.or_else(|| dotenv_value(&out, "FACTORY_SLACK_CHANNEL"));
+        }
+    }
+    (token, channel.unwrap_or(DEFAULT_CHANNEL.into()))
+}
+
 pub fn run(args: Vec<String>) -> i32 {
     let mut a = match parse(&args) { Ok(a) => a, Err(e) => { eprintln!("factory notify: {e}\n{USAGE}"); return 64; } };
     // Lane launchers export who is acting and in which run (G8 attribution)
     a.agent = a.agent.or_else(|| env_opt("FACTORY_AGENT"));
     a.run = a.run.or_else(|| env_opt("FACTORY_RUN_ID"));
-    send(a)
+    let (token, channel) = slack_settings();
+    send(a, token, channel)
 }
 
 // After a successful board move; silent and best-effort, so a move never fails on Slack
 pub fn card_moved(repo: &str, issue: &str, status: &str) {
-    if env_opt("FACTORY_SLACK_TOKEN").is_none() { return; }
     let Ok(n) = issue.trim_start_matches('#').parse() else { return };
+    let (Some(token), channel) = slack_settings() else { return };
     send(Args { issue: Some(n), repo: Some(repo.to_string()).filter(|r| !r.is_empty()), agent: env_opt("FACTORY_AGENT"),
-        run: env_opt("FACTORY_RUN_ID"), dry: false, text: format!("moved to {status}") });
+        run: env_opt("FACTORY_RUN_ID"), dry: false, text: format!("moved to {status}") }, Some(token), channel);
 }
 
-fn send(a: Args) -> i32 {
-    let channel = env_opt("FACTORY_SLACK_CHANNEL").unwrap_or(DEFAULT_CHANNEL.into());
+fn send(a: Args, token: Option<String>, channel: String) -> i32 {
     let repo = a.repo.clone().or_else(|| a.issue.and_then(|_| current_repo()));
     let text = message(&a, repo.as_deref());
     if a.dry { println!("{}", payload(&channel, &text, None, repo.as_deref(), a.issue)); return 0; }
-    let Some(token) = env_opt("FACTORY_SLACK_TOKEN") else { eprintln!("factory notify: FACTORY_SLACK_TOKEN not set, skipping"); return 0; };
+    let Some(token) = token else {
+        eprintln!("factory notify: no FACTORY_SLACK_TOKEN (env or FACTORY_SLACK_ENV_CMD), skipping"); return 0;
+    };
 
     let thread = match (repo.as_deref(), a.issue) {
         (Some(r), Some(n)) => slack(&token, &["-G", "https://slack.com/api/conversations.history",
@@ -160,5 +194,15 @@ mod tests {
         ]});
         assert_eq!(find_thread(&h, "acme/shop", 7).as_deref(), Some("1.0"));
         assert_eq!(find_thread(&h, "acme/shop", 9), None);
+    }
+
+    #[test]
+    fn reads_one_key_from_dotenv_output() {
+        let out = "OTHER='x'\nFACTORY_SLACK_TOKEN='xoxb-1=2'\nexport FACTORY_SLACK_CHANNEL=\"C0123\"\nEMPTY=''\n";
+        assert_eq!(dotenv_value(out, "FACTORY_SLACK_TOKEN").as_deref(), Some("xoxb-1=2"));
+        assert_eq!(dotenv_value(out, "FACTORY_SLACK_CHANNEL").as_deref(), Some("C0123"));
+        assert_eq!(dotenv_value(out, "EMPTY"), None);
+        assert_eq!(dotenv_value(out, "MISSING"), None);
+        assert_eq!(dotenv_value("PLAIN=v", "PLAIN").as_deref(), Some("v"));
     }
 }
