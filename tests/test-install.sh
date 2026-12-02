@@ -25,6 +25,8 @@ decoys_intact() { [ "$(ls "$1/.claude/skills" | grep -c '^decoy')" -eq 3 ]; }
 
 # A Codex shell would add .codex/ links by detection; keep the default layout predictable.
 unset CODEX_THREAD_ID CODEX_SESSION_ID FACTORY_HOST
+# Offline: no npx for the helper skills, except scenario 20, which stubs it.
+export FACTORY_NO_HELPERS=1
 
 SKILLS="factory-board factory-build factory-qa factory-review"
 ALL_SKILLS="$SKILLS factory-collect ui-refine-loop visual git-sync pr-security-review"
@@ -404,6 +406,22 @@ done
 echo "$OUT" | grep -q "copied" || fail "no-symlink install should say it copied, got: $OUT"
 rm -rf "$T" "$FAKE"
 
+# 20 — helper skills: only the missing ones go to npx, a project's own skill of the same name
+#      stays, and --no-helpers (or FACTORY_NO_HELPERS) calls nothing.
+T=$(mktemp -d); FAKE=$(mktemp -d)
+printf '#!/bin/sh\necho "$@" >> "%s/npx.log"\n' "$FAKE" > "$FAKE/npx"; chmod +x "$FAKE/npx"
+mkdir -p "$T/.agents/skills/code-review"; echo own > "$T/.agents/skills/code-review/SKILL.md"
+OUT=$(FACTORY_NO_HELPERS= PATH="$FAKE:$PATH" "$INSTALL" --no-hooks "$T" 2>&1) || fail "helper install failed: $OUT"
+grep -q -- "add mattpocock/skills .*--skill tdd .*--skill ask-matt -a claude-code -y" "$FAKE/npx.log" || fail "npx not called for the missing helpers: $(cat "$FAKE/npx.log")"
+! grep -q -- "--skill code-review" "$FAKE/npx.log" || fail "an existing code-review skill must not be reinstalled"
+[ "$(cat "$T/.agents/skills/code-review/SKILL.md")" = own ] || fail "the project's own code-review was touched"
+echo "$OUT" | grep -q "helper skills (mattpocock/skills)" || fail "install should report the helper skills: $OUT"
+rm "$FAKE/npx.log"
+FACTORY_NO_HELPERS= PATH="$FAKE:$PATH" "$INSTALL" --no-hooks --no-helpers "$T" >/dev/null 2>&1
+PATH="$FAKE:$PATH" "$INSTALL" --no-hooks "$T" >/dev/null 2>&1
+[ ! -e "$FAKE/npx.log" ] || fail "--no-helpers / FACTORY_NO_HELPERS must not call npx"
+rm -rf "$T" "$FAKE"
+
 # 9 — the snippet the installer merges is the one hooks/README.md documents.
 python3 - ../hooks/README.md ../hooks/settings-snippet.json <<'PY' || fail "hooks/README.md snippet and hooks/settings-snippet.json differ"
 import json, re, sys
@@ -411,4 +429,4 @@ doc = re.search(r"```json\n(.*?)```", open(sys.argv[1]).read(), re.S).group(1)
 sys.exit(0 if json.loads(doc) == json.load(open(sys.argv[2])) else 1)
 PY
 
-echo "PASS: test-install.sh (24 scenarios)"
+echo "PASS: test-install.sh (25 scenarios)"

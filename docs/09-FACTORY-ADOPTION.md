@@ -34,6 +34,16 @@ factory --help
 
 Prebuilt binaries for other platforms (FNFR-74) are not wired yet; build from source.
 
+### Helper skills come with the install
+
+The lanes route to Matt Pocock's helper skills ([mattpocock/skills](https://github.com/mattpocock/skills):
+`tdd`, `diagnosing-bugs`, `implement`, `codebase-design`, `code-review`, `resolving-merge-conflicts`,
+`domain-modeling`, `ask-matt`), and `skills-ready` halts a run without them. `install.sh` (and so
+`factory adopt` and `factory update`) adds the missing ones to the repo's `.agents/skills/` with `npx`;
+a skill the repo already has under the same name is kept. Commit them with the rest of the install,
+so each dev gets them with the clone and installs nothing. It needs Node (`npx`) on the machine that
+runs the install; `--no-helpers` or `FACTORY_NO_HELPERS=1` skips the step.
+
 ### Write the adopter context
 
 Each adopter keeps its own company facts in its own repo, never in this one. Copy

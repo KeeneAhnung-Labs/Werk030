@@ -139,7 +139,7 @@ class ProjectVerifier(unittest.TestCase):
         self.assertNotEqual(initial['inputs']['map'], self.run_cli()['inputs']['map'])
 
     def test_installed_helper_inspects_project_without_creating_verifier_coverage(self):
-        process = subprocess.run(['bash', str(KIT / 'install.sh'), '--no-hooks', str(self.root)],
+        process = subprocess.run(['bash', str(KIT / 'install.sh'), '--no-hooks', '--no-helpers', str(self.root)],
                                  capture_output=True, text=True)
         self.assertEqual(process.returncode, 0, process.stderr)
         installed = self.root / '.claude/bin/factory-project-verifier.py'

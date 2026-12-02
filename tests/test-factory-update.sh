@@ -7,6 +7,7 @@ ROOT="$PWD"
 FACTORY_CLI="$ROOT/factory-cli/target/release/factory"
 [ -x "$FACTORY_CLI" ] || { echo "build factory first: cd factory-cli && cargo build --release" >&2; exit 1; }
 fail() { echo "FAIL: $1" >&2; exit 1; }
+export FACTORY_NO_HELPERS=1   # offline: install.sh never reaches npx here
 update() { "$FACTORY_CLI" update "$@" --no-pull --factory-dir "$ROOT"; }
 tree_sum() { (cd "$1" && find . -path ./.git -prune -o -print0 | sort -z | xargs -0 ls -ld | shasum); }
 

@@ -5,8 +5,11 @@
 # merges the hook settings into .claude/settings.json (backed up first, never duplicated).
 #
 # Usage:
-#   ./install.sh [--no-hooks] [--protect-main] [--hosts claude,codex,opencode] [--dry-run] [target-project-dir]
+#   ./install.sh [--no-hooks] [--no-helpers] [--protect-main] [--hosts claude,codex,opencode] [--dry-run] [target-project-dir]
 # --dry-run lists what a run would add or change in .agents/ and writes nothing.
+# The lanes need Matt Pocock's helper skills (mattpocock/skills). Any that are missing are added
+# to the repo with npx, so every dev gets them with the clone. --no-helpers (or FACTORY_NO_HELPERS=1)
+# skips that step.
 # Defaults to the current working directory. --no-hooks skips the guard hooks
 # and leaves settings.json untouched. --protect-main also wires the opt-in
 # guard that blocks direct and force pushes to main/master/base_branch; with
@@ -34,6 +37,8 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOKS=1
+HELPERS=1
+[ -z "${FACTORY_NO_HELPERS:-}" ] || HELPERS=0
 PROTECT=0
 DRY=0
 TARGET=""
@@ -43,6 +48,7 @@ for arg in "$@"; do
   if [ "$want_hosts" -eq 1 ]; then ASKED_HOSTS="$ASKED_HOSTS,$arg"; want_hosts=0; continue; fi
   case "$arg" in
     --no-hooks) HOOKS=0 ;;
+    --no-helpers) HELPERS=0 ;;
     --protect-main) PROTECT=1 ;;
     --dry-run) DRY=1 ;;
     --hosts) want_hosts=1 ;;
@@ -121,6 +127,16 @@ for d in "$SHARED/skills/factory-board" "$TARGET/.claude/skills/factory-board"; 
     break
   fi
 done
+# Matt Pocock's helper skills the lanes route to (skills-ready's REGISTRY); a run halts without
+# them. Only the missing ones are added: a project's own skill of the same name is never replaced.
+HELPER_SKILLS="tdd diagnosing-bugs implement codebase-design code-review resolving-merge-conflicts domain-modeling ask-matt"
+MISSING_HELPERS=""
+if [ "$HELPERS" -eq 1 ]; then
+  for s in $HELPER_SKILLS; do
+    [ -e "$SHARED/skills/$s" ] || [ -e "$TARGET/.claude/skills/$s" ] || MISSING_HELPERS="$MISSING_HELPERS $s"
+  done
+fi
+
 ADDED_SKILLS=""
 if [ -n "$PREV_VERSION" ]; then
   for skill in $PRIMARY_SKILLS $SECONDARY_SKILLS; do
@@ -150,6 +166,7 @@ if [ "$DRY" -eq 1 ]; then
     if [ -f "$REPO_ROOT/workflows/$f" ]; then compare "workflows/$f" "$REPO_ROOT/workflows/$f" "$SHARED/workflows/$f"; fi
   done
   for f in $HOOK_FILES; do compare "hooks/$f" "$REPO_ROOT/hooks/$f" "$SHARED/hooks/$f"; done
+  for s in $MISSING_HELPERS; do echo "   + skills/$s (mattpocock/skills, via npx)"; changes=$((changes + 1)); done
   echo "   $changes to add or update; host links and settings are re-checked on a real run"
   exit 0
 fi
@@ -318,6 +335,20 @@ if [ "$COPIED" -eq 1 ]; then
   echo "   ✓ skills, scripts and workflows → .agents/ (copied into $LINKED: no symlinks here)"
 else
   echo "   ✓ skills, scripts and workflows → .agents/ (linked from $LINKED)"
+fi
+
+# Never fails the install: a missing helper is named with the command, and skills-ready says it again.
+if [ -n "$MISSING_HELPERS" ]; then
+  HELPER_FLAGS=""
+  for s in $MISSING_HELPERS; do HELPER_FLAGS="$HELPER_FLAGS --skill $s"; done
+  HELPER_CMD="npx -y skills@latest add mattpocock/skills$HELPER_FLAGS -a claude-code -y"
+  if ! command -v npx >/dev/null 2>&1; then
+    echo "   ! helper skills missing:$MISSING_HELPERS — install Node, then run in the repo: $HELPER_CMD"
+  elif (cd "$TARGET" && bash -c "$HELPER_CMD") </dev/null >/dev/null 2>&1; then
+    echo "   🧰 helper skills (mattpocock/skills):$MISSING_HELPERS — commit them so every dev has them"
+  else
+    echo "   ! helper skills not installed:$MISSING_HELPERS — run in the repo: $HELPER_CMD"
+  fi
 fi
 
 SETTINGS_PY="$REPO_ROOT/scripts/factory-settings.py"
