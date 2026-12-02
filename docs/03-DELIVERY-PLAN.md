@@ -82,7 +82,7 @@ A **modular monolith** in one repo, deployed as three processes plus the agent r
 | budgets | policies, spend ledger, stops | FBR-51 |
 | activity | append-only audit log | FBR-52 |
 | github | GitHub App, webhooks, sync, issue creation | FBR-02, FBR-24 |
-| notify | email now, push later | FBR-60 |
+| notify | email now, push later; Slack team channel (outbound) | FBR-60, FBR-63 |
 
 **Agents are principals, not plumbing.** People and agents share one principal model, so every
 module treats them the same way. A task's assignee, a comment's author, an audit entry's actor and an

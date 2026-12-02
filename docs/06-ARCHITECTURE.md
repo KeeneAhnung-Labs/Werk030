@@ -214,6 +214,27 @@ Workers run as a separate `bun workers/index.ts` process (same codebase, differe
 
 JetStream is enabled on the NATS server (`--jetstream` flag in compose). Pub/sub is used today; JetStream durable consumers are available for future at-least-once delivery.
 
+### Slack team channel (FBR-63)
+
+Setup, the guideline for people and troubleshooting: [`runbook/slack-channel.md`](runbook/slack-channel.md).
+Agent posting rules: `skills/factory-board/references/slack-channel.md`.
+
+Outbound only. Nothing reads Slack, so a chat message can never approve or instruct anything.
+
+| Source | Posts | Thread key | Config |
+|---|---|---|---|
+| `workers/slack.ts` (every 15 s) | Each new `activity` row: actor (person or agent), action, console link | `slack_threads` row per org + target | `SLACK_BOT_TOKEN`, `SLACK_CHANNEL`, `CONSOLE_URL`; per org `settings.slackChannel` |
+| `factory notify` (lanes, devs), and every successful `factory card move` | A status line with agent, issue link and run ID (`FACTORY_AGENT` / `FACTORY_RUN_ID`, set by the lane launchers and the wave workflow) | Slack message metadata `werk030_issue` {repo, issue} | `FACTORY_SLACK_TOKEN`, `FACTORY_SLACK_CHANNEL` (a channel ID, so the thread lookup works) |
+| GitHub app for Slack | Issues, PRs, reviews, CI | GitHub's own | `/github subscribe <owner>/<repo> issues pulls reviews comments` in the channel |
+
+Bot scopes: `chat:write`, `channels:history` (`groups:history` for a private channel). Invite the
+bot to the channel. Known limit: the worker's cursor is in memory, so activity written while the
+workers are down is not posted (the `activity` table remains the record).
+
+```bash
+factory notify --issue 42 --agent qa-agent --run "$RUN_ID" "🔴 failed: AC2 returns 500 on an empty cart"
+```
+
 ---
 
 ## 5 · Crews conventions

@@ -414,6 +414,10 @@ Records: config used, columns, target, per-card history (claim → completion �
 
 ## Notification cadence
 
+When `FACTORY_SLACK_TOKEN` is set, the orchestrator also posts the start, Block, block-rate and
+final notifications to the team channel with `.claude/bin/factory-notify.sh`; per-card completions
+need no post, because every board move posts by itself. Rules: [slack-channel.md](slack-channel.md).
+
 - **Start** — project, initial column counts, link to live status: `factory-board status`.
 - **Per card completion** — `✅ Tester → #41 passed all checks → Review`.
 - **Per Block** — short headline + reason tag (`⛔ #19 blocked → 🔐 missing OPENAI_API_KEY`) + link to the full §4 template comment on the issue.

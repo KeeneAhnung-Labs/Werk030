@@ -145,7 +145,7 @@ English, mobile-friendly console for the people in §4.
 **Out of scope:**
 - CRM, billing, accounting and customer support: these exist in the products themselves.
 - Publishing to external channels by agents.
-- Inbound chat connectors (Slack, WhatsApp and similar).
+- Inbound chat connectors (Slack, WhatsApp and similar). Outbound status to the team's own channel is in scope (FBR-63).
 - Running Werk030 as a hosted service for other teams.
 - Agent runtimes other than Claude Code (code work) and crewAI (non-code work).
 
@@ -225,6 +225,7 @@ English, mobile-friendly console for the people in §4.
 | FBR-60 | A **"needs you" inbox** per person: everything waiting on them, such as card approvals, acceptance, launch drafts and budget raises. Each item can be acted on from a phone. | MVP | §3 vision |
 | FBR-61 | **Org dashboard**: work in flight, blocked, throughput, lead time, spend vs budget. | F2 | G4, G5 |
 | FBR-62 | **Portfolio view** for the sponsor: all orgs side by side, spend and shipped work. | F3 | G1 |
+| FBR-63 | **Team channel (outbound)**: console activity and lane status lines post to the org's Slack channel (default `#software-factory`), one thread per task, approval or GitHub issue, each naming the person or agent and linking back. Nothing is read from Slack; decisions stay in the console. *(added 2 Dec 2026)* | F2 | G4, G8 |
 
 ## 8 · Business rules
 

@@ -34,6 +34,9 @@ Approver files a business request
   `factory update <repo>` refreshes an installed repo and migrates repos adopted under the old names.
 - The console: ZITADEL login, orgs, members, approvals, inbox, budgets, routines, run records.
 - The crews service: spec, launch, marketing and SEO crews behind HMAC-signed calls.
+- A Slack team channel (`#software-factory`): console activity, board moves and `factory notify`
+  lines, one thread per issue or task. Outbound only; decisions stay in the console
+  ([runbook](docs/runbook/slack-channel.md)).
 
 What doesn't work yet is in [the honesty ledger](#the-honesty-ledger) below.
 
@@ -109,6 +112,7 @@ What does **not** work yet (details in [`docs/RENAME-PLAN.md` §8](docs/RENAME-P
 | [`docs/06-ARCHITECTURE.md`](docs/06-ARCHITECTURE.md) | Practical reference: stack, DB, auth, NATS, testing |
 | [`docs/09-FACTORY-ADOPTION.md`](docs/09-FACTORY-ADOPTION.md) | How to adopt Werk030 in a product repo |
 | [`docs/10-WORKFLOW.md`](docs/10-WORKFLOW.md) | The full workflow end to end |
+| [`docs/runbook/slack-channel.md`](docs/runbook/slack-channel.md) | The Slack team channel: setup and the guideline for people and agents |
 | [`docs/RENAME-PLAN.md`](docs/RENAME-PLAN.md) | The rename, and the known gaps (§8) |
 
 ## Post-quantum: ML-KEM, hybrid
