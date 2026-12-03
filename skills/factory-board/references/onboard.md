@@ -133,7 +133,7 @@ the step-8 table, then "Onboard found an existing setup. What now?" [Keep all �
                "board": {"owner": "your-login", "number": 4, "title": "Ledgerly Roadmap", "reused": true},
                "base_branch": "staging", "agents": "merged",
                "policies": {"merge_default": "auto", "protect_main": true, "allowed_envs": ["test", "staging"]},
-               "permissions": "add", "collect": ["sentry", "github", "prs", "architecture", "linear"],
+               "permissions": "add", "slack": false, "collect": ["sentry", "github", "prs", "architecture", "linear"],
                "custom": [{"name": "linear", "kind": "mcp", "target": "linear"}] } }
 ```
 
@@ -294,7 +294,7 @@ Write it atomically (temp file + rename) after every answer. A halt never loses 
       `## Ticket format` section from references/ticket-format.md (create, or replace only that
       section). The block's "Writing (factory-board)" table links it and writing-standard.md.
 
-6. 🛡️ POLICIES — ONE AskUserQuestion call, two questions; details folded
+6. 🛡️ POLICIES — ONE AskUserQuestion call, three questions; details folded
    Q1 header "Rules", "Use the safe defaults?"
       • Yes (Recommended) — description: "robot merges normal changes · money/logins/DB wait for
         you · no pushes to main · migrate test + staging only"
@@ -304,6 +304,12 @@ Write it atomically (temp file + rename) after every answer. A halt never loses 
    Q2 header "Permissions", "Let it run its commands without asking each time?"
       • Yes, add <N> lines to settings.json (Recommended)
       • No, ask me each time
+   Q3 header "Slack", "Post board moves to a Slack team channel?"
+      • No (Recommended) — description: "reports stay in this session and on the issues and PRs"
+      • Yes — description: "needs a Slack app, token and channel: Werk030's docs/runbook/slack-channel.md"
+      → notifications.slack false | true, written at step 8. Yes: name runbook S4 (token and
+        channel via FACTORY_SLACK_ENV_CMD in settings.json) in one line; never ask for the token
+        or write it anywhere. Re-runs keep a saved answer as the recommended option.
    Folded details = ONE dim line under each, never a table:
       merge_policy.default auto · always_human: money, auth, schema · push guard on (main, master,
       <base>) · migrations.allowed_envs: test, staging
@@ -368,6 +374,7 @@ Write it atomically (temp file + rename) after every answer. A halt never loses 
    ├─ Two columns, no borders:
    │      Board    Ledgerly Roadmap #4 (+QA)    Branch   staging (new)
    │      Rules    safe defaults                Perms    7 lines
+   │      Slack    off
    │      AGENTS   rules moved, CLAUDE.md→@     Sources  sentry, github, prs, arch, linear
    ├─ Existing or staged project verifier: list skill/map/runner paths and state
    │    `starter, not run` or the actual selected-feature proof. Preserve human-owned
@@ -378,7 +385,7 @@ Write it atomically (temp file + rename) after every answer. A halt never loses 
    │    ├─ .claude/factory-board/configs/<slug>.json (committed): description, project, target
    │    │    {type: repo | repo+url}, repo, base_branch, timezone, columns (the seven), labels,
    │    │    paths, merge_policy, migrations, collect (incl. custom), notifications {channel:
-   │    │    "session", bot_identity}, worker_backend "workflow", host (always: `bash $SB/factory-host.sh`;
+   │    │    "session", bot_identity, slack}, worker_backend "workflow", host (always: `bash $SB/factory-host.sh`;
    │    │    on exit 65 ask claude/codex/opencode), verify_commands (non-blank project checks). No `variant`.
    │    ├─ .claude/factory-board/active ← <slug>
    │    ├─ .gitignore += .claude/factory-board/active, onboard-answers.json, onboard-staged/,

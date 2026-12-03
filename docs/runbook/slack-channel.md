@@ -81,6 +81,17 @@ appears within 15 seconds.
 
 ### S4 — Lane hosts (where `factory-board run` runs)
 
+Lane posts are opt-in per adopted repo. Answer **Yes** to "Post board moves to a Slack team
+channel?" in `/factory-board onboard` (step 6), or set it in the repo's board config,
+`.claude/factory-board/configs/<slug>.json`:
+
+```json
+{ "notifications": { "slack": true } }
+```
+
+With `false` or no key, `factory` posts nothing for that repo, even when a token is in the
+environment. So a machine with a token posts only for the repos that opted in.
+
 Keep `FACTORY_SLACK_TOKEN` and `FACTORY_SLACK_CHANNEL` in your secrets store (for example an
 Infisical project), and point the factory at it in the product repo's `.claude/settings.json`:
 
@@ -154,8 +165,10 @@ More rules of thumb:
 | Workers log `[slack] … not posted: not_in_channel` | The bot is not in the channel | `/invite @werk030-bot` |
 | Workers log `channel_not_found` | Wrong channel, or a private channel without `groups:history` | Use the channel ID; check the scopes |
 | Every lane post starts a new thread | `FACTORY_SLACK_CHANNEL` is a `#name`, or `channels:history` is missing | Use the channel ID; add the scope and reinstall the app |
+| `factory notify` prints `Slack is off for this board` | The active board config has no `notifications.slack: true` | Set it (S4), or re-run onboard and answer Yes |
 | `factory notify` prints `no FACTORY_SLACK_TOKEN (env or FACTORY_SLACK_ENV_CMD), skipping` | The session has no token and no working `FACTORY_SLACK_ENV_CMD` (not logged in to the secrets store, wrong project ID) | S4; run the command by hand to see its error |
 | Board moves post nothing, `factory notify` works in a terminal | The lanes run in sessions without the token (desktop app, worktrees) | Set `FACTORY_SLACK_ENV_CMD` (S4) |
+| A repo posts though nobody chose Slack for it | Its board config says `"slack": true` | Set it to `false`; the token alone never posts |
 | `factory notify` prints `could not reach Slack` | No network or no `curl` | Check the host; the lane carries on regardless |
 | Posts say `factory` instead of the lane | `FACTORY_AGENT` was not set for that call | Expected for hand-run moves; lanes set it |
 

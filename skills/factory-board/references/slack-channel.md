@@ -1,8 +1,10 @@
 # Slack team channel — guideline for agents
 
 Read this before posting to the team channel (`#software-factory` by default). It applies only
-when the factory finds a token (`FACTORY_SLACK_TOKEN`, or `FACTORY_SLACK_ENV_CMD` from the repo's settings); without one every post is skipped and the command exits 0, so
-never check for the token yourself. The guideline for people and the setup steps live in the
+when the board opted in at onboarding (`notifications.slack: true` in the active board config) and
+the factory finds a token (`FACTORY_SLACK_TOKEN`, or `FACTORY_SLACK_ENV_CMD` from the repo's
+settings). Otherwise every post is skipped and the command exits 0, so never check the config or
+the token yourself, and post as below either way. The guideline for people and the setup steps live in the
 factory repo at `docs/runbook/slack-channel.md` (requirement FBR-63).
 
 The channel is **outbound only**: agents write to it, nothing reads it back. It exists so people

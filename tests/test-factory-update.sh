@@ -11,7 +11,7 @@ export FACTORY_NO_HELPERS=1   # offline: install.sh never reaches npx here
 update() { "$FACTORY_CLI" update "$@" --no-pull --factory-dir "$ROOT"; }
 tree_sum() { (cd "$1" && find . -path ./.git -prune -o -print0 | sort -z | xargs -0 ls -ld | shasum); }
 
-T=$(mktemp -d); T2=$(mktemp -d); trap 'rm -rf "$T" "$T2"' EXIT
+T=$(mktemp -d); T2=$(mktemp -d); T3=$(mktemp -d); trap 'rm -rf "$T" "$T2" "$T3"' EXIT
 bash install.sh "$T" >/dev/null 2>&1 || fail "fresh install failed"
 
 # An install that has aged: a stale pack skill, an extra factory skill copied in by hand, a
@@ -44,8 +44,13 @@ bash install.sh --no-hooks "$T2" >/dev/null 2>&1 || fail "no-hooks install faile
 update "$T2" >/dev/null 2>&1 || fail "update of a no-hooks install failed"
 [ ! -e "$T2/.agents/hooks" ] || fail "update added guard hooks the repo had declined"
 
+# A repo whose .agents holds only skills (npx skills add) gets the guard hooks on its first install.
+mkdir -p "$T3/.agents/skills/tdd"; echo tdd > "$T3/.agents/skills/tdd/SKILL.md"
+update "$T3" >/dev/null 2>&1 || fail "first install through update failed"
+ls "$T3"/.agents/hooks/*.py >/dev/null 2>&1 || fail "first install through update skipped the guard hooks"
+
 # A repo with nothing installed is refused with the install command to run.
 E=$(mktemp -d); code=0; msg=$(update "$E" 2>&1) || code=$?; rmdir "$E"
 [ "$code" -eq 64 ] && grep -q "install.sh" <<<"$msg" || fail "uninstalled repo: expected exit 64 naming install.sh, got $code: $msg"
 
-echo "PASS: test-factory-update.sh (7 scenarios)"
+echo "PASS: test-factory-update.sh (8 scenarios)"

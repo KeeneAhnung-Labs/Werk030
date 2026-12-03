@@ -61,12 +61,19 @@ fn pull(root: &Path) {
     }
 }
 
+/// A factory install (`.agents/bin`, which install.sh always writes) without `.agents/hooks` was
+/// installed with --no-hooks. A `.agents` that only holds skills (`npx skills add`) is a first install.
+fn declined_hooks(target: &Path) -> bool {
+    let agents = target.join(".agents");
+    agents.join("bin").is_dir() && !agents.join("hooks").is_dir()
+}
+
 /// Run install.sh against the target. A repo installed without guard hooks stays without them.
 fn install(root: &Path, target: &Path, dry: bool) -> i32 {
     let mut cmd = Command::new("bash");
     cmd.arg(root.join("install.sh")).env("FACTORY_QUIET_NEXT", "1");
     if dry { cmd.arg("--dry-run"); }
-    if !target.join(".agents").join("hooks").is_dir() { cmd.arg("--no-hooks"); }
+    if declined_hooks(target) { cmd.arg("--no-hooks"); }
     cmd.arg(target);
     match cmd.status() {
         Ok(s) => s.code().unwrap_or(1),

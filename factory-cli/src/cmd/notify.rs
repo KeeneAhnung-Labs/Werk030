@@ -5,6 +5,8 @@
 //
 //   factory notify [--issue N] [--repo owner/name] [--agent NAME] [--run ID] [--dry-run] <text…>
 //
+// Opt-in per board (FBR-63): nothing posts unless the active board config has
+// `notifications.slack: true`; a token on the machine alone never turns posting on.
 // Env: FACTORY_SLACK_TOKEN (bot token; unset = skip, exit 0), FACTORY_AGENT / FACTORY_RUN_ID
 // (defaults for --agent / --run, set by the lane launchers), FACTORY_SLACK_CHANNEL
 // (default #software-factory; use the channel ID, e.g. C0123…, so the issue thread can be found),
@@ -12,7 +14,9 @@
 // run only when the token or channel is unset, and only those two keys are read from it).
 use serde_json::{json, Value};
 use std::env;
+use std::fs;
 use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 const DEFAULT_CHANNEL: &str = "#software-factory";
@@ -114,18 +118,58 @@ fn slack_settings() -> (Option<String>, String) {
     (token, channel.unwrap_or(DEFAULT_CHANNEL.into()))
 }
 
+// The board config in this checkout: the `active` pointer's slug, else the only config
+pub fn config_in(root: &Path) -> Option<Value> {
+    let dir = root.join(".claude/factory-board");
+    let slug = fs::read_to_string(dir.join("active")).ok()
+        // older pointers hold the config path instead of the slug
+        .map(|s| s.trim().rsplit('/').next().unwrap_or("").trim_end_matches(".json").to_string())
+        .filter(|s| !s.is_empty());
+    let path = match slug {
+        Some(s) => dir.join("configs").join(format!("{s}.json")),
+        None => {
+            let mut all: Vec<PathBuf> = fs::read_dir(dir.join("configs")).ok()?.filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| p.extension().is_some_and(|x| x == "json")).collect();
+            if all.len() != 1 { return None; }
+            all.pop()?
+        }
+    };
+    serde_json::from_str(&fs::read_to_string(path).ok()?).ok()
+}
+
+fn git_path(arg: &str) -> Option<PathBuf> {
+    let out = Command::new("git").args(["rev-parse", "--path-format=absolute", arg]).output().ok().filter(|o| o.status.success())?;
+    Some(PathBuf::from(String::from_utf8(out.stdout).ok()?.trim()))
+}
+
+// An explicit --config wins; else this checkout, then the main checkout (a worktree lane has
+// the committed configs but not the gitignored `active` pointer)
+fn active_config(explicit: Option<&str>) -> Option<Value> {
+    if let Some(p) = explicit { return serde_json::from_str(&fs::read_to_string(p).ok()?).ok(); }
+    let main = git_path("--git-common-dir").filter(|c| c.ends_with(".git")).and_then(|c| c.parent().map(Path::to_path_buf));
+    [git_path("--show-toplevel"), main].into_iter().flatten().find_map(|r| config_in(&r))
+}
+
+pub fn slack_enabled(config: Option<&Value>) -> bool {
+    config.and_then(|c| c.pointer("/notifications/slack")).and_then(Value::as_bool).unwrap_or(false)
+}
+
 pub fn run(args: Vec<String>) -> i32 {
     let mut a = match parse(&args) { Ok(a) => a, Err(e) => { eprintln!("factory notify: {e}\n{USAGE}"); return 64; } };
     // Lane launchers export who is acting and in which run (G8 attribution)
     a.agent = a.agent.or_else(|| env_opt("FACTORY_AGENT"));
     a.run = a.run.or_else(|| env_opt("FACTORY_RUN_ID"));
+    if !a.dry && !slack_enabled(active_config(None).as_ref()) {
+        eprintln!("factory notify: Slack is off for this board (notifications.slack is not true), skipping"); return 0;
+    }
     let (token, channel) = slack_settings();
     send(a, token, channel)
 }
 
 // After a successful board move; silent and best-effort, so a move never fails on Slack
-pub fn card_moved(repo: &str, issue: &str, status: &str) {
+pub fn card_moved(config: Option<&str>, repo: &str, issue: &str, status: &str) {
     let Ok(n) = issue.trim_start_matches('#').parse() else { return };
+    if !slack_enabled(active_config(config).as_ref()) { return }
     let (Some(token), channel) = slack_settings() else { return };
     send(Args { issue: Some(n), repo: Some(repo.to_string()).filter(|r| !r.is_empty()), agent: env_opt("FACTORY_AGENT"),
         run: env_opt("FACTORY_RUN_ID"), dry: false, text: format!("moved to {status}") }, Some(token), channel);
@@ -204,5 +248,31 @@ mod tests {
         assert_eq!(dotenv_value(out, "EMPTY"), None);
         assert_eq!(dotenv_value(out, "MISSING"), None);
         assert_eq!(dotenv_value("PLAIN=v", "PLAIN").as_deref(), Some("v"));
+    }
+
+    #[test]
+    fn slack_is_off_unless_the_board_says_true() {
+        assert!(!slack_enabled(None));
+        assert!(!slack_enabled(Some(&json!({ "notifications": { "channel": "session" } }))));
+        assert!(!slack_enabled(Some(&json!({ "notifications": { "slack": false } }))));
+        assert!(!slack_enabled(Some(&json!({ "notifications": { "slack": "yes" } }))));
+        assert!(slack_enabled(Some(&json!({ "notifications": { "slack": true } }))));
+    }
+
+    #[test]
+    fn finds_the_active_or_sole_config() {
+        let root = env::temp_dir().join(format!("factory-notify-test-{}", std::process::id()));
+        let cfgs = root.join(".claude/factory-board/configs");
+        fs::create_dir_all(&cfgs).unwrap();
+        let on = json!({ "notifications": { "slack": true } });
+        fs::write(cfgs.join("app.json"), on.to_string()).unwrap();
+        assert_eq!(config_in(&root), Some(on.clone()));
+        fs::write(cfgs.join("admin.json"), "{}").unwrap();
+        assert_eq!(config_in(&root), None);
+        fs::write(root.join(".claude/factory-board/active"), "admin\n").unwrap();
+        assert_eq!(config_in(&root), Some(json!({})));
+        fs::write(root.join(".claude/factory-board/active"), ".claude/factory-board/configs/app.json").unwrap();
+        assert_eq!(config_in(&root), Some(on));
+        fs::remove_dir_all(&root).unwrap();
     }
 }

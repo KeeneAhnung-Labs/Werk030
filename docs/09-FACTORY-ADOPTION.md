@@ -37,8 +37,8 @@ Prebuilt binaries for other platforms (FNFR-74) are not wired yet; build from so
 ### Helper skills come with the install
 
 The lanes route to Matt Pocock's helper skills ([mattpocock/skills](https://github.com/mattpocock/skills):
-`tdd`, `diagnosing-bugs`, `implement`, `codebase-design`, `code-review`, `resolving-merge-conflicts`,
-`domain-modeling`, `ask-matt`), and `skills-ready` halts a run without them. `install.sh` (and so
+`tdd`, `diagnosing-bugs`, `implement`, `codebase-design`, `code-review`, `domain-modeling`,
+`ask-matt`), and `skills-ready` halts a run without them. `install.sh` (and so
 `factory adopt` and `factory update`) adds the missing ones to the repo's `.agents/skills/` with `npx`;
 a skill the repo already has under the same name is kept. Commit them with the rest of the install,
 so each dev gets them with the clone and installs nothing. It needs Node (`npx`) on the machine that
@@ -147,6 +147,16 @@ Guard hooks (all run as `factory hook <name>`):
 
 The hooks run inside the agent's own process and fail open on their own errors
 (see `docs/RENAME-PLAN.md` §8.2). Treat them as guard rails, not as a security boundary.
+
+### Slack team channel (optional, off by default)
+
+Board moves and `factory notify` lines can post to the team's Slack channel (FBR-63). It is a
+per-repo choice: `/factory-board onboard` asks at step 6 (recommended answer: No) and records it as
+`notifications.slack` in the board config. The `factory` CLI posts only when the active board
+config says `true`. A Slack token on the machine (`FACTORY_SLACK_TOKEN`, or `FACTORY_SLACK_ENV_CMD`)
+does not turn posting on by itself, so a personal token never posts for a repo that said No. To turn
+it on later, set `"notifications": { "slack": true }` in `.claude/factory-board/configs/<slug>.json`
+and follow `docs/runbook/slack-channel.md` → S4.
 
 ### Repo profile
 

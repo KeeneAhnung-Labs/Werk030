@@ -264,7 +264,7 @@ pub fn run(args: Vec<String>) -> i32 {
                 match ctx.set_status(&project_id, &item_id, &field_id, &opt) {
                     Ok(()) => {
                         println!("moved #{} → {}", issue, status_name);
-                        super::notify::card_moved(&ctx.repo, issue, status_name);
+                        super::notify::card_moved(config.as_deref(), &ctx.repo, issue, status_name);
                         return 0;
                     }
                     Err(_) if attempt == 1 => { eprintln!("move failed; re-reading board ids once"); ctx.cache.drop_cache(); }

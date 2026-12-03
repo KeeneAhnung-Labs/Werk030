@@ -414,7 +414,7 @@ Records: config used, columns, target, per-card history (claim â†’ completion â†
 
 ## Notification cadence
 
-When `FACTORY_SLACK_TOKEN` is set, the orchestrator also posts the start, Block, block-rate and
+When the board opted in to Slack (`notifications.slack: true`) and a token is set, the orchestrator also posts the start, Block, block-rate and
 final notifications to the team channel with `.claude/bin/factory-notify.sh`; per-card completions
 need no post, because every board move posts by itself. Rules: [slack-channel.md](slack-channel.md).
 

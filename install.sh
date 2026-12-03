@@ -129,7 +129,7 @@ for d in "$SHARED/skills/factory-board" "$TARGET/.claude/skills/factory-board"; 
 done
 # Matt Pocock's helper skills the lanes route to (skills-ready's REGISTRY); a run halts without
 # them. Only the missing ones are added: a project's own skill of the same name is never replaced.
-HELPER_SKILLS="tdd diagnosing-bugs implement codebase-design code-review resolving-merge-conflicts domain-modeling ask-matt"
+HELPER_SKILLS="tdd diagnosing-bugs implement codebase-design code-review domain-modeling ask-matt"
 MISSING_HELPERS=""
 if [ "$HELPERS" -eq 1 ]; then
   for s in $HELPER_SKILLS; do

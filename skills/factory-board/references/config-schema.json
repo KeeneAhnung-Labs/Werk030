@@ -432,6 +432,11 @@
     "channel": "session",
     "chat_id": null,
 
+    // Slack team channel (FBR-63), opt-in. Onboard step 6 asks (recommended: No). Only `true`
+    // lets the `factory` CLI post board moves and `factory notify` lines; false or absent skips
+    // them even when a Slack token is on the machine. Setup: Werk030's docs/runbook/slack-channel.md.
+    "slack": false,
+
     // The assignee identity used as the claim mutex. Read by
     // `factory-board status` and `factory-board run`. Recorded during onboard
     // step 11 as either `factory-board-bot[bot]` (when a GitHub App is
