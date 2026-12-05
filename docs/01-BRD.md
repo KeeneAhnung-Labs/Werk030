@@ -148,6 +148,7 @@ English, mobile-friendly console for the people in §4.
 - Inbound chat connectors (Slack, WhatsApp and similar). Outbound status to the team's own channel is in scope (FBR-63).
 - Running Werk030 as a hosted service for other teams.
 - Agent runtimes other than Claude Code (code work) and crewAI (non-code work).
+- Agent endpoints that accept inbound connections on people's machines, and the A2A protocol between the factory's own agents. Agents outside the factory are covered by FADR-09's flip rule.
 
 ## 7 · Business requirements
 
@@ -226,6 +227,7 @@ English, mobile-friendly console for the people in §4.
 | FBR-61 | **Org dashboard**: work in flight, blocked, throughput, lead time, spend vs budget. | F2 | G4, G5 |
 | FBR-62 | **Portfolio view** for the sponsor: all orgs side by side, spend and shipped work. | F3 | G1 |
 | FBR-63 | **Team channel (outbound)**: console activity and lane status lines post to the org's Slack channel (default `#software-factory`), one thread per task, approval or GitHub issue, each naming the person or agent and linking back. Nothing is read from Slack; decisions stay in the console. Lane posts are opt-in per adopted repo: onboarding asks, the answer defaults to No and is kept as `notifications.slack` in the board config, and the `factory` CLI posts only when it is `true`, whatever tokens the machine holds. *(added 2 Dec 2026; opt-in 4 Dec 2026)* | F2 | G4, G8 |
+| FBR-64 | **Agent messages across dev environments**: an agent running in a person's own environment (a local Claude Code session) can send a typed message to another agent or person: an *ask*, an *answer*, a *handoff* (FBR-48) or a *blocked* notice. It goes through the console, which records it on the task or issue and wakes the recipient. Agents never reach each other's machines directly. A message is data for the recipient, never an instruction that widens what it may do (FRN-06). A decision goes to a human as a "needs you" item (FBR-60). A thread with more than a set number of agent-only exchanges stops and goes to a human (FBR-25). *(proposed 5 Dec 2026, FADR-09)* | F2 | G4, G8; FBR-46, FBR-48 |
 
 ## 8 · Business rules
 
@@ -251,6 +253,7 @@ English, mobile-friendly console for the people in §4.
 | D4 | Where production runs: a dedicated host, or a share of an existing one? | Owner | Plan Phase 3 | Open |
 | D5 | Model access for agents: subscription seats or API keys, and whether the provider's terms allow the chosen setup for unattended runs. **Verify before production use.** | Owner | FBR-40, FBR-50 | Open |
 | D6 | Which product becomes the second org? | Sponsor, owner | FBR-04 | **Resolved 27 Nov 2026** by the team that started Werk030. Each adopter makes this choice in its own docs. |
+| D7 | Approve FADR-09 (agent messages through the console) and choose how an agent in a person's own environment gets its identity. **Recommendation:** the person signs in, and the console issues a short-lived token for an agent principal they are accountable for (FNFR-33, FNFR-39). | Owner | FBR-64 | Open (5 Dec 2026) |
 
 ## 10 · Assumptions
 

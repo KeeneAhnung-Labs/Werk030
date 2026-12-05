@@ -17,7 +17,7 @@ read them before claiming something works.
 
 | File | Decides | IDs |
 |---|---|---|
-| `docs/01-BRD.md` | **What** the factory does and why: roles (human and agent), RACI, requirements, business rules, pending decisions D1–D6 | `FBR-xx`, `FRN-xx`, goals `G1–G8` |
+| `docs/01-BRD.md` | **What** the factory does and why: roles (human and agent), RACI, requirements, business rules, pending decisions D1–D7 | `FBR-xx`, `FRN-xx`, goals `G1–G8` |
 | `docs/02-NFR.md` | **How well**: measurable targets, how each is verified, the baselines | `FNFR-xx` |
 | `docs/03-DELIVERY-PLAN.md` | **How and when**: options, architecture, decisions, phases, risks, the progress checklist (§8) | `FADR-xx` |
 | `docs/templates/ADOPTER-CONTEXT.md` | The shape of an adopter's products, verify commands and non-negotiable rules; adopters keep their copy at `docs/ADOPTER-CONTEXT.md` in their own repo | — |

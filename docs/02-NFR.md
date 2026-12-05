@@ -150,6 +150,7 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 |---|---|
 | FBR-01, FBR-05 (orgs, roles for people and agents) | FNFR-31, FNFR-76, FNFR-95 |
 | FBR-45–FBR-49 (agents as members) | FNFR-33, FNFR-39, FNFR-95–FNFR-98 |
+| FBR-64 (agent messages, proposed) | FNFR-33, FNFR-35, FNFR-38, FNFR-39, FNFR-95 |
 | FBR-20–FBR-26 (delivery) | FNFR-13, FNFR-21, FNFR-25, FNFR-26, FNFR-36, FNFR-90 |
 | FBR-30, FBR-31 (launch, no publishing) | FNFR-35, FNFR-92, FNFR-94 |
 | FBR-40–FBR-44 (agents, routines) | FNFR-06, FNFR-08, FNFR-11, FNFR-22 |

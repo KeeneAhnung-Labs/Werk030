@@ -328,7 +328,7 @@ NATS monitoring: `http://localhost:8222`
 | Doc | What it holds | Read when |
 |---|---|---|
 | `docs/00-README.md` | Docs index and phase status | First |
-| `docs/01-BRD.md` | Business requirements `FBR-xx`, roles, goals, decisions D1–D6 | Before deciding what the factory does |
+| `docs/01-BRD.md` | Business requirements `FBR-xx`, roles, goals, decisions D1–D7 | Before deciding what the factory does |
 | `docs/02-NFR.md` | Quality targets `FNFR-xx` and baselines | Before designing a phase |
 | `docs/03-DELIVERY-PLAN.md` | Architecture, decisions `FADR-xx`, phases, risks, **progress (§8)** | Before planning or building anything |
 | `docs/06-ARCHITECTURE.md` | Stack, DB conventions, auth patterns, testing matrix | Before adding code |

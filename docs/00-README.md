@@ -7,9 +7,10 @@ every product: business requests → specs → tested PRs → launch content.
 
 | # | Document | What it holds | Read when |
 |---|---|---|---|
-| 01 | [`01-BRD.md`](01-BRD.md) | Business requirements `FBR-xx`, rules `FRN-xx`, goals and metrics, pending decisions D1–D6 | Before deciding what the factory does |
+| 01 | [`01-BRD.md`](01-BRD.md) | Business requirements `FBR-xx`, rules `FRN-xx`, goals and metrics, pending decisions D1–D7 | Before deciding what the factory does |
 | 02 | [`02-NFR.md`](02-NFR.md) | Quality targets `FNFR-xx` with how each is verified and the baselines | Before designing or accepting a phase |
 | 03 | [`03-DELIVERY-PLAN.md`](03-DELIVERY-PLAN.md) | Options, architecture, decisions `FADR-xx`, phases, risks, progress (§8) | Before planning or building |
+| — | [`adr/`](adr/) | One file per FADR once it needs more than its row in the plan's §4: context, options, consequences, flip rule | Before accepting or revisiting a decision |
 | 05 | [`05-BUILD-PROMPT.md`](05-BUILD-PROMPT.md) | The prompt that continues the factory's own work in a new Claude Code session | To start a build session |
 | 06 | [`06-ARCHITECTURE.md`](06-ARCHITECTURE.md) | Stack, conventions, DB patterns, auth, NATS subjects, testing: practical reference | Before adding code |
 | 08 | [`08-TECHNOLOGY-REGISTER.md`](08-TECHNOLOGY-REGISTER.md) | Every tool: owner role, license, pinned version, ring (lab/staging/prod), exit tested | Before adding or upgrading a dependency |
