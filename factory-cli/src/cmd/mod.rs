@@ -19,3 +19,5 @@ pub mod legacy;
 pub mod factory_approval;
 pub mod host;
 pub mod notify;
+pub mod login;
+pub mod messages;

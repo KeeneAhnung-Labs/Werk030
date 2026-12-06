@@ -1,4 +1,5 @@
-import { pgTable, uuid, text, jsonb, timestamp, integer, bigint, unique, numeric, date, boolean } from 'drizzle-orm/pg-core'
+import { pgTable, uuid, text, jsonb, timestamp, integer, bigint, unique, uniqueIndex, primaryKey, numeric, date, boolean } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
 
 export const orgs = pgTable('orgs', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -154,7 +155,7 @@ export const approvalRequests = pgTable('approval_requests', {
   id: uuid('id').primaryKey().defaultRandom(),
   orgId: uuid('org_id').notNull().references(() => orgs.id),
   kind: text('kind', {
-    enum: ['spec-approval', 'business-acceptance', 'launch-review', 'merge-human-gate'],
+    enum: ['spec-approval', 'business-acceptance', 'launch-review', 'merge-human-gate', 'agent-ask'],
   }).notNull(),
   taskId: uuid('task_id').references(() => tasks.id),
   runId: uuid('run_id').references(() => runs.id),
@@ -168,6 +169,41 @@ export const approvalRequests = pgTable('approval_requests', {
   decidedAt: timestamp('decided_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+// Agent messages (FBR-64, FADR-09): threads count agent-only exchanges for the loop cap, messages are
+// insert-only, receipts hold read state because `activity` is append-only (FNFR-38). Migration 0010.
+export const agentThreads = pgTable('agent_threads', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  orgId: uuid('org_id').notNull().references(() => orgs.id),
+  taskId: uuid('task_id').notNull().references(() => tasks.id),
+  agentExchanges: integer('agent_exchanges').notNull().default(0),
+  stoppedAt: timestamp('stopped_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const agentMessages = pgTable('agent_messages', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  orgId: uuid('org_id').notNull().references(() => orgs.id),
+  threadId: uuid('thread_id').notNull().references(() => agentThreads.id),
+  taskId: uuid('task_id').notNull().references(() => tasks.id),
+  kind: text('kind', { enum: ['ask', 'answer', 'blocked'] }).notNull(),
+  fromPrincipalId: uuid('from_principal_id').notNull().references(() => principals.id),
+  toPrincipalId: uuid('to_principal_id').notNull().references(() => principals.id),
+  text: text('text').notNull(),
+  links: jsonb('links').$type<string[]>().notNull().default([]),
+  clientMessageId: text('client_message_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex('agent_messages_client_id_idx').on(t.orgId, t.fromPrincipalId, t.clientMessageId).where(sql`client_message_id is not null`),
+])
+
+export const agentMessageReceipts = pgTable('agent_message_receipts', {
+  messageId: uuid('message_id').notNull().references(() => agentMessages.id),
+  principalId: uuid('principal_id').notNull().references(() => principals.id),
+  orgId: uuid('org_id').notNull().references(() => orgs.id),
+  ackedAt: timestamp('acked_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.messageId, t.principalId] })])
 
 // Notification log — deduplication guard for emails
 export const notifications = pgTable('notifications', {

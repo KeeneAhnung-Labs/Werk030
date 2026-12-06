@@ -7,6 +7,7 @@ const KIND_LABELS: Record<string, string> = {
   'business-acceptance': 'Accept delivery',
   'launch-review': 'Review launch drafts',
   'merge-human-gate': 'Approve merge',
+  'agent-ask': 'Agent question',
 }
 
 export default defineEventHandler(async (event) => {
