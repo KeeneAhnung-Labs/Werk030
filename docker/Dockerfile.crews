@@ -1,13 +1,17 @@
 # Build context: ./crews
 # docker build -f docker/Dockerfile.crews -t factory-crews ./crews
+# Dependencies are installed from crews/uv.lock (FNFR-37): `uv sync --locked` fails if the lock is stale.
 
 ARG PYTHON_VERSION=3.12
 
 # ── 1. Install dependencies ───────────────────────────────────────────────────
 FROM python:${PYTHON_VERSION}-slim AS builder
+# Same uv version that wrote uv.lock, pinned by digest (never a floating tag).
+COPY --from=ghcr.io/astral-sh/uv:0.12.23@sha256:61d393e44e249f2e4b526b6c7ddcecce245946826e608e11c93ad4f5bba55b21 /uv /usr/local/bin/uv
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+ENV UV_PROJECT_ENVIRONMENT=/app/.venv UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev
 
 # ── 2. Production runner ──────────────────────────────────────────────────────
 FROM python:${PYTHON_VERSION}-slim AS runner
@@ -16,12 +20,12 @@ LABEL org.opencontainers.image.title="Werk030 — Crews" \
       org.opencontainers.image.source="${SOURCE_URL}"
 
 WORKDIR /app
-ENV PYTHONUNBUFFERED=1 PORT=8001
+ENV PYTHONUNBUFFERED=1 PORT=8001 PATH=/app/.venv/bin:$PATH
 
 RUN groupadd --system --gid 1001 app \
- && useradd  --system --uid 1001 --gid app app
+ && useradd  --system --uid 1001 --gid app --create-home app
 
-COPY --from=builder /install /usr/local
+COPY --from=builder /app/.venv /app/.venv
 COPY --chown=app:app . .
 
 USER app
