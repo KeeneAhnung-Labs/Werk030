@@ -27,7 +27,7 @@ Last activity: 2026-12-01 — Roadmap, requirements and state created from the 1
 
 Progress: [░░░░░░░░░░] 0%
 
-Phase 2 (Verified Baseline) has no dependency on Phase 1 and can be planned in parallel.
+Phase 2 (Verified Baseline) has no dependency on Phase 1 and can be planned in parallel. It was planned on 6 Dec 2026: six plans in `.planning/phases/02-verified-baseline/` (waves 1 to 4), not yet executed. Owner decisions taken: GitHub-hosted runners (`macos-15`, `ubuntu-24.04-arm`), write `.github/scripts/publish-release.sh`, FNFR-71 as a ratchet with an allowlist.
 
 ## Performance Metrics
 
