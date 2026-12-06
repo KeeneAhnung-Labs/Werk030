@@ -3,7 +3,7 @@
 //   factory login --console <url> --org <slug>      (token pasted on stdin)
 //
 // Writes ${XDG_CONFIG_HOME:-~/.config}/factory/agent-token.json, mode 0600, fields url, org, token, exp.
-// Never inside a repo. Token format: base64url(payload JSON).base64url(signature); exp is in the payload.
+// Never inside a repo. Token format (console/shared/token.ts): header.payload.signature, all base64url; exp is in the payload.
 use serde_json::{json, Value};
 use std::env;
 use std::fs::{self, OpenOptions};
@@ -38,8 +38,11 @@ fn b64url(s: &str) -> Option<Vec<u8>> {
 // `exp` (seconds since epoch) from the token's payload; None unless the token is well formed.
 // The charset check also keeps a pasted newline out of the Authorization header.
 pub fn token_exp(token: &str) -> Option<u64> {
-    let (payload, sig) = token.split_once('.')?;
-    if sig.is_empty() || !sig.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_') { return None; }
+    let mut parts = token.split('.');
+    let (header, payload, sig) = (parts.next()?, parts.next()?, parts.next()?);
+    if parts.next().is_some() { return None; }
+    let clean = |p: &str| !p.is_empty() && p.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_');
+    if !(clean(header) && clean(sig)) { return None; }
     serde_json::from_slice::<Value>(&b64url(payload)?).ok()?["exp"].as_u64()
 }
 
@@ -68,7 +71,7 @@ pub fn run(args: Vec<String>) -> i32 {
     let mut raw = String::new();
     if std::io::stdin().read_to_string(&mut raw).is_err() { eprintln!("factory login: could not read stdin"); return 1; }
     let token = raw.trim();
-    let Some(exp) = token_exp(token) else { eprintln!("factory login: not a valid agent token (expected payload.signature with an exp)"); return 1 };
+    let Some(exp) = token_exp(token) else { eprintln!("factory login: not a valid agent token (expected header.payload.signature with an exp)"); return 1 };
     if exp <= now() { eprintln!("factory login: this token has already expired; mint a new one in the console"); return 1; }
     let Some(path) = token_path() else { eprintln!("factory login: no HOME or XDG_CONFIG_HOME"); return 1 };
     let body = json!({ "url": a.console, "org": a.org, "token": token, "exp": exp }).to_string();
@@ -90,11 +93,14 @@ mod tests {
     #[test]
     fn reads_exp_from_the_payload() {
         // {"exp":1900000000} and {"a":1}
-        assert_eq!(token_exp("eyJleHAiOjE5MDAwMDAwMDB9.c2ln"), Some(1_900_000_000));
-        assert_eq!(token_exp("eyJhIjoxfQ.c2ln"), None);
-        assert_eq!(token_exp("eyJleHAiOjE5MDAwMDAwMDB9."), None);
+        let h = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9";
+        assert_eq!(token_exp(&format!("{h}.eyJleHAiOjE5MDAwMDAwMDB9.c2ln")), Some(1_900_000_000));
+        assert_eq!(token_exp(&format!("{h}.eyJhIjoxfQ.c2ln")), None);
+        assert_eq!(token_exp(&format!("{h}.eyJleHAiOjE5MDAwMDAwMDB9.")), None);
+        assert_eq!(token_exp("eyJleHAiOjE5MDAwMDAwMDB9.c2ln"), None); // two parts: not what the console issues
+        assert_eq!(token_exp(&format!("{h}.eyJleHAiOjE5MDAwMDAwMDB9.c2ln.extra")), None);
         assert_eq!(token_exp("nodot"), None);
-        assert_eq!(token_exp("eyJleHAiOjE5MDAwMDAwMDB9.c2ln\nX-Evil: 1"), None);
+        assert_eq!(token_exp(&format!("{h}.eyJleHAiOjE5MDAwMDAwMDB9.c2ln\nX-Evil: 1")), None);
     }
 
     #[test]

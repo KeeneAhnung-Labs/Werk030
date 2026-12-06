@@ -28,7 +28,7 @@ export PATH="$W/bin:$PATH" XDG_CONFIG_HOME="$W/cfg" CURL_STDIN="$W/stdin" CURL_A
 unset CURL_FAIL STUB_CODE
 reset() { : > "$CURL_ARGS"; : > "$ACK_LOG"; unset CURL_FAIL STUB_CODE; }
 b64url() { base64 | tr '+/' '-_' | tr -d '=\n'; }
-mktoken() { printf '%s.%s' "$(printf '{"exp":%s}' "$1" | b64url)" "c2lnbmF0dXJl"; }
+mktoken() { printf '%s.%s.%s' "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9" "$(printf '{"exp":%s}' "$1" | b64url)" "c2lnbmF0dXJl"; }
 pull() { "$FACTORY_CLI" messages pull "$@" >"$W/out" 2>"$W/err"; }
 # fixtures: msgs <count> <text-length> [text-prefix]
 msgs() { python3 - "$@" <<'PY' > "$STUB_UNREAD"
