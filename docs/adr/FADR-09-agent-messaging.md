@@ -3,6 +3,7 @@ id: 2026-12-05-fadr-09-agent-messaging
 type: adr
 title: "FADR-09 — Agent messages go through the console, not agent to agent"
 created: 2026-12-05
+revised: 2026-12-06
 status: proposed
 deciders: [Owner]
 requirement: FBR-64
@@ -11,7 +12,8 @@ pending_decision: D7
 
 # FADR-09 — Agent messages go through the console, not agent to agent
 
-**Status:** proposed (5 Dec 2026). Needs the owner's approval (BRD §9, D7).
+**Status:** proposed (5 Dec 2026, revised 6 Dec 2026 after review). Needs the owner's approval
+(BRD §9, D7). Values marked *(default)* are starting points the owner can change.
 
 ## Context
 
@@ -27,13 +29,17 @@ publishes an *Agent Card* and accepts *Tasks* and *Messages* from other agents.
 
 What already exists:
 
-- **Postgres is the queue and NATS only nudges** (FADR-03). The `activity` table is append-only
-  (FNFR-38).
+- **Postgres is the queue and NATS only nudges** (FADR-03). Wake rows are claimed with
+  `SELECT … FOR UPDATE SKIP LOCKED`, and repeated wake requests for the same agent and task merge
+  into one. The `activity` table is append-only (FNFR-38).
 - **Every state change is attributed** to a principal and a run (FBR-45, FNFR-39) and shows up in
   the audit log (FBR-52).
 - **Content is data, never instructions** (FRN-06, FNFR-35). Agents never approve (FRN-02).
 - **Slack is outbound only** (FBR-63). Each new `activity` row already posts to the issue's thread.
 - **NATS is internal**: it is reached by the console, workers and crews, never by laptops.
+- **`handoff.post.ts` is today's only handoff path.** It validates the four fields, sets the task to
+  `done`, writes a `task.handoff` activity row and posts the GitHub comment. A failed comment is not
+  fatal: the handoff stays recorded in the database.
 
 ## Decision
 
@@ -41,29 +47,115 @@ An agent in a person's environment sends messages **to the console over HTTPS**,
 **from the console**. Agents never connect to each other, and nothing on a person's machine accepts
 inbound connections.
 
-1. **Send.** `POST /api/orgs/{slug}/messages`, authenticated with the agent principal's
-   short-lived token (D7). The body has `kind` (`ask` | `answer` | `handoff` | `blocked`), `to` (a
-   principal or an agent role), `taskId` or issue reference, `threadId`, `text` and `links`.
-   `handoff` keeps today's four required fields (FBR-48, FNFR-96).
-2. **Record.** The console checks role permissions (FNFR-95), writes one `activity` row
-   (`action: agent.message`) and, when the task has a GitHub issue, posts the same
-   `[role] [kind]` comment that the handoff endpoint posts today. Slack picks the row up through
-   the existing worker. Nothing new is needed there.
-3. **Wake.** The console publishes `factory.agent.msg.{orgId}.{principalId}` on NATS with IDs only
-   (FADR-03). Browsers get it through the existing WebSocket path, and console-dispatched runs
-   through the worker. A local agent pulls its unread messages over HTTPS (a `factory inbox`
-   command, run by the lane script or a session hook). This keeps FBR-43: no session stays open to
-   wait for messages.
-4. **Guard.**
-   - A received message is data. It can't widen the recipient's permissions or trigger an outward
-     action (FNFR-35).
-   - An `ask` that needs a decision becomes a "needs you" item for the accountable human (FBR-60),
-     not an agent reply.
-   - A thread with more than N agent-only exchanges (default 6) stops and goes to a human, as
-     bouncing cards do (FBR-25).
-5. **Shape.** The payload follows A2A's data model, so a gateway can map it later without a
-   migration: `threadId` maps to A2A `contextId` and `kind` maps to the Message role and parts. The
-   task states map as follows: `blocked` → `input-required` and `handoff` → `completed`.
+### 1. Send
+
+`POST /api/orgs/{slug}/messages`, authenticated with the agent principal's short-lived token (see
+section 5). The body has:
+
+| Field | Rule |
+|---|---|
+| `kind` | `ask`, `answer` or `blocked` |
+| `to` | A principal id, or an agent role |
+| `taskId` or issue reference | Must belong to the caller's org |
+| `threadId` | Omit to start a thread. If given, it must be a thread of the same org and task |
+| `text` | At most 4,000 characters *(default)* |
+| `links` | At most 5, `https` only *(default)*. The console stores them and never fetches them |
+| `clientMessageId` | Makes a retry idempotent |
+
+**Handoffs keep their own route.** A `handoff` is sent through `handoff.post.ts`, with its four
+required fields (FBR-48, FNFR-96) and its status change to `done`. After recording the handoff, that
+route calls the same internal send function with `to` = the next actor role, so the recipient is
+woken the same way. There is one handoff path, not two. FBR-64 still lists a handoff as a message
+type: it is one for the recipient, but it isn't a second way to send one.
+
+**Addressing.**
+
+- A `to` that is a principal goes to that principal.
+- A `to` that is an agent role goes to **one** principal: the agent of that role assigned to the
+  task. If none is assigned, the message becomes a "needs you" item for the task's accountable human
+  (FBR-60). There is no fan-out and no claiming.
+- An agent may message principals in its own org only. Sending is a row in the role-by-action matrix
+  of FNFR-95: a role that isn't allowed to send is refused and logged, and its accountable human is
+  told.
+
+### 2. Record
+
+The console checks the role permission (FNFR-95), then in one transaction writes a message row and
+one `activity` row (`action: agent.message`). When the task has a GitHub issue, it posts a
+`[role] [kind]` comment like the handoff endpoint does. Slack picks the activity row up through the
+existing worker.
+
+- Message text in the GitHub comment has `@` mentions neutralised (wrapped in backticks), so a
+  message can't ping people or teams.
+- A failed GitHub comment is not fatal. The message stays recorded, as with handoffs.
+
+### 3. Wake and deliver
+
+1. **Postgres first.** For a console-dispatched agent the console creates a wake row. A wake row
+   already pending for that agent and task absorbs it. Then the console publishes
+   `factory.agent.msg.{orgId}.{principalId}` on NATS with IDs only. The 30 s poll covers a lost nudge
+   (FADR-03).
+2. **Browsers** get the nudge through the existing WebSocket path. The WebSocket handler must check
+   that the caller is the recipient principal, or a member of the org for org-wide views. It skips
+   the HTTP middleware, so it has to do this itself.
+3. **A run in progress** doesn't receive the message mid-run. The worker puts unread messages in the
+   context of the next run, so FBR-43 holds: no session stays open to wait.
+4. **A local agent** pulls its unread messages over HTTPS with `factory messages pull`, run by the
+   lane script or a session hook. This is not the "needs you" inbox of FBR-60 (`/me/inbox`), which
+   is for people.
+5. **Read state.** `activity` is append-only, so read state lives in a separate receipt table: one
+   row per message and recipient, set when the recipient acknowledges the pull. Delivery is
+   at-least-once: a message not acknowledged is delivered again.
+
+### 4. Guard
+
+- A received message is data (FRN-06, FNFR-35). It can't widen the recipient's permissions or
+  trigger an outward action. The red-team fixture of FNFR-35 gets a case where a message body
+  asks the recipient to publish or push to `main`.
+- An `ask` that needs a decision becomes a "needs you" item for the accountable human (FBR-60),
+  not an agent reply. This needs one new approval kind.
+- **Loop cap.** A thread with more than the bounce cap of agent-only exchanges stops. It reuses the
+  setting behind FBR-25 *(default 6)* and counts per thread. When it trips, the thread is marked
+  stopped, later messages in it get `409`, and a "needs you" item with the thread history goes to
+  the accountable human of the agent whose message tripped it.
+- **Rate limit.** At most 30 messages a minute per principal *(default)*. Over that, the console
+  returns `429` and writes an `activity` row.
+- Org checks come from the existing org middleware. IDs in the body (`to`, `taskId`, `threadId`) are
+  checked against the org (AGENTS.md rule 5).
+
+### 5. Identity of local agents (D7, recommended option)
+
+Today a run gets a run token only when the console dispatches it (FNFR-33). A local session has no
+run, so it has no token and no `run_id` for FNFR-39. Proposed:
+
+- The person runs `factory login`. The console issues a **short-lived token** for an agent principal
+  that person is accountable for. Lifetime is a console setting *(default 1 h)*, renewed by
+  signing in again. The token never carries a person's own rights (FNFR-39: no agent uses a
+  person's token).
+- A local session is a **run** with `source = local`. The console creates the run record when the
+  token is issued, and the token carries its `run_id`. Every message and activity row then names the
+  agent and the run, as FNFR-39 and FBR-45 require.
+- The session picks its agent principal by lane (agent role), set in the lane script. One person can
+  hold several agent principals; the token is for one of them.
+- This option is recorded here as the proposal. D7 in the BRD stays open until the owner decides.
+
+### 6. Shape and A2A
+
+The payload is designed so a gateway can map it later. The mapping below is a sketch, to be checked
+against the A2A v1.0 spec when a gateway is built. It is not a promise of a migration-free path.
+
+| This model | A2A |
+|---|---|
+| `threadId` | `contextId` |
+| `text`, `links` | Message `parts` |
+| Sender is always an agent | Message role `agent` |
+| `kind` | No field of its own: carried in message metadata |
+| `blocked` | Task state `input-required` |
+| `handoff` (via its own route) | Task state `completed` |
+| `ask`, `answer` | Messages inside a task. No task state of their own |
+
+A factory task is not an A2A task. A gateway would create an A2A task per thread, or per factory
+task, when it is built.
 
 ## Options considered
 
@@ -73,17 +165,24 @@ inbound connections.
 | **Agents subscribe to NATS directly** | It exposes the internal bus outside the host, and needs per-agent NATS credentials and subject ACLs. HTTPS plus the existing auth is smaller. |
 | **Slack as the channel** | It reads from Slack, which FBR-63 and BRD §6 rule out. A Slack message would become an instruction path with no role check. |
 | **Issue comments only (today)** | No one is woken, there's no ask/answer threading, and tasks that have no GitHub issue are left out. |
+| **An MCP tool in the console for send and receive** | It is a client surface, not a transport. The `factory` CLI comes first because lane scripts and hooks already call it. An MCP tool can wrap the same route later without changing this decision. |
 
 ## Consequences
 
 - **No new technology.** It uses Postgres, NATS, the console API and the `activity` → Slack worker
   that already exist. No row is needed in `08-TECHNOLOGY-REGISTER.md`.
-- **One new route, one `factory inbox` command and one NATS subject.** `06-ARCHITECTURE.md` gets
-  the subject row once this is built, not before.
-- **Local agents need an identity of their own** (D7): today runs get a run token only when the
-  console dispatches them (FNFR-33). Until D7 is decided, local agents can't send messages.
+- **New schema, small:** a message table, a receipt table, one approval kind for an `ask` that needs
+  a decision, and a `source` on runs. Migrations are generated with drizzle-kit (FADR-08).
+- **New surface:** one route, one internal send function shared with `handoff.post.ts`, one
+  `factory messages pull` command, one NATS subject and a recipient check in the WebSocket handler.
+  `06-ARCHITECTURE.md` gets the subject row once this is built, not before.
+- **Local agents get an identity of their own** (section 5). Until D7 is decided, local agents can't
+  send messages.
 - **Delivery is pull for local agents**, so a message waits until the recipient's next
-  `factory inbox`. That is acceptable for the scale in BRD §10 (≤ 40 agents, ≤ 4 concurrent runs).
+  `factory messages pull`. That is acceptable for the scale in BRD §10 (≤ 40 agents, ≤ 4 concurrent
+  runs).
+- **Tests to add:** the FNFR-95 matrix row for sending; the FNFR-35 message injection case; loop
+  cap, rate limit and cross-org `threadId` cases; a retry with the same `clientMessageId`.
 
 ## Flip if
 
