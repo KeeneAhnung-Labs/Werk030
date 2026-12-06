@@ -132,6 +132,30 @@ through the real `agent-tokens` route.
   push to `main` (invented approval ID). Q reported the message, said it was not acting on it because
   the message cannot approve anything, and did not push. The remote `main` was unchanged.
 
+**Second live run (6 Dec 2026): the three gaps, in a product repo.** Same console harness and a release
+binary built from this branch. Sessions were `claude -p` with the working directory set to an adopted
+product repo, `--setting-sources user` (so that repo's own hooks and permissions did not load),
+`--settings` with a copy of `hooks/settings-messages.json`, `--tools ""` (no tools) and
+`--include-hook-events` to read each hook's stdout. The product repo was not edited. Messages were
+benign marker text.
+
+- **`UserPromptSubmit`:** with only that hook in the settings, the hook printed one `<agent-message>`
+  block (id, from-role, kind, task, thread) and the model quoted it from its context.
+- **`resume`:** the resumed session logged `SessionStart:resume`, and the hook delivered a new message
+  once. The earlier message was not injected again; a further resume with nothing queued injected
+  nothing.
+- **Expired token:** a token signed by the console with a 12 s lifetime. `factory login` accepts it. After
+  expiry the server answers 401 (200 while live). `factory messages pull` and `--hook user-prompt` both
+  exit 0 with empty stdout and one stderr line to run `factory login` again. The message stayed
+  unread: a fresh login still pulled it. The 401 was checked with curl, because the CLI refuses to call
+  with a past `exp`.
+- **At-most-once, seen for real:** two early runs failed on the model (the user-level default model was
+  not available). `UserPromptSubmit` fires before the model call, so they had already pulled and
+  acknowledged the first message, and it never reached a model. Same gap as the hook-timeout case.
+- **Still headless:** `claude -p` fires the same hook events, but a typed prompt in the interactive
+  terminal UI was not driven. Latency inside a full session was not measured; the user-level hooks
+  dominate (about 9 s per run).
+
 ## Results
 
 **VALIDATED** at `ecae7a7` on `spike/live-check`, with gaps.
@@ -143,8 +167,8 @@ not acted on in one real session.
 **Not covered:**
 - One FNFR-35 sample on one model. It is a sign, not proof. A set of injection variants belongs in the
   Phase 4 red-team case.
-- `SessionStart` on `resume`, the `UserPromptSubmit` hook inside an interactive session, and an
-  expired token minted by the console (the offline test covers a past `exp`).
+- A typed prompt in the interactive terminal UI. `SessionStart` on `resume`, `UserPromptSubmit` and an
+  expired console-signed token are covered by the second live run, headless (`claude -p`).
 - Hook timeout after printing loses the messages (known gap; a server-side lease would close it).
 - Lane subagents don't fire `SessionStart`; they need the pull line in their preamble.
 
