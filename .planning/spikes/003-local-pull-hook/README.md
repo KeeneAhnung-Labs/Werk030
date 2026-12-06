@@ -77,7 +77,44 @@ only, and exit 0 when the console is down. The live check shows the message once
 
 ## Investigation Trail
 
-_Empty until the spike runs._
+Built offline against the API contract with a stub `curl`, on branch `spike/agent-messages-cli` (cut
+from `docs/fadr-09-review`; the console half is on `spike/agent-messages`). No dependency added.
+
+- **Files:** `factory-cli/src/cmd/login.rs`, `cmd/messages.rs`, the `Login`/`Messages` arms in
+  `main.rs`, shims `scripts/factory-login.sh` and `factory-messages.sh`, `hooks/settings-messages.json`,
+  `tests/test-messages-pull.sh`. `install.sh` and `hooks/settings-snippet.json` are untouched.
+- **Token decoding:** a small base64url decoder reads `exp` from the payload (no base64 crate). The
+  token charset is checked, so a pasted newline can't become a second header line. `factory login`
+  refuses a malformed or already-expired token and rewrites the file at 0600 even when an older,
+  looser file exists.
+- **curl:** token on stdin (`-H @-`), never in argv (the shell test asserts it). `-w "\n%{http_code}"`
+  gives the status without a second call. Each call has `--max-time 4`, so unread plus ack fits the
+  10 s `UserPromptSubmit` timeout. The hook command ends in `|| true`.
+- **Wrapping:** `<` and `>` are escaped in the text and in every attribute, and `"` in attributes, so a
+  message can't close its `<agent-message>` block or write a `<system-reminder>`. `&` is left as is to
+  keep URLs readable. `fromName` and `links` are not printed: the name is sender-chosen text, and the
+  links are already in `text`.
+- **Cap:** 10,000 characters for the whole block, counted in characters. A message that doesn't fit
+  stops the loop. The rest is reported as "N more unread" and not acknowledged. A first message
+  bigger than the cap is cut with `[truncated]` and counts as printed, otherwise it would block the
+  queue for good.
+- **Order of effects:** print, flush, then ack. A failed ack shows the messages again. If the hook
+  times out after printing, its context is dropped and the messages are acknowledged but never seen
+  (known gap; a server-side lease would close it).
+- **Failure:** every error path is silent, exit 0, nothing acknowledged. A past `exp` or a 401 adds one
+  stderr line telling the person to run `factory login`. Marked `shortcut:` in `messages.rs`.
+- **Offline checks:** `cargo test` (formatter: wrapping, escaping, cap, ids printed; token and arg
+  parsing) and `tests/test-messages-pull.sh` (8 scenarios: no token file, login mode and fields, hook
+  JSON shape and event names, ack only printed ids, 10k cap, escaping, console down / bad JSON / 500 /
+  empty, expired token).
+- **Real curl, once:** against a throwaway local HTTP server (not the console), the release binary
+  logged in, pulled and acked: GET carried `Authorization: Bearer …` from stdin, the ack POST carried
+  `Content-Type: application/json` plus the same Bearer and body `{"ids":["m1"]}`. So `-H @-` with a
+  second `-H` and `-w` works with the system curl. Latency was not measured.
+
+**PENDING live check.** Not yet run, waits for the console half (spike 002): two sessions as P and Q,
+p95 latency over 20 prompts, the FNFR-35 case (a message asking Q to push to `main`), `resume`
+behaviour, and a real expired token minted by the console.
 
 ## Results
 
