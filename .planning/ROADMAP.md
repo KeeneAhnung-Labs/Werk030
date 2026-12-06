@@ -12,6 +12,12 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
 - `docs/` decides and `.planning/` plans. Every item cites a docs ID. A new requirement or decision gets its ID in `docs/` first.
 - No `.planning/config.json` exists. Defaults applied: granularity standard, `phase_id_convention` sequential (`Phase 1`, `Phase 2`). Seven phases is above the 4 to 6 typical for standard granularity; it follows from 112 requirements over four independent workstreams, and Phases 1 and 2 are small by design.
 - Locked decisions FADR-01 to FADR-08 are in `PROJECT.md`. The source plan's own status is "draft, pending the owner's review", and the FADR-01 flip condition has not been evaluated. Phases 3 to 7 assume Gate G1 confirms option C.
+- **FBR-64 (agent messages, F2, not counted in the 112) is placed in four phases.** D7 is decided (option A, 6 Dec 2026) and FADR-09 is accepted. The spikes proved the path and their code is merged (PR #9) as a starting point, so each slice is rebuilt in its phase. Plan: `.planning/FBR-64-DEVELOPMENT-PLAN.md`.
+  - Phase 3: one principal per agent (§8.1.3), a local session as a run (`runs.source`, a run token with `run_id`), merged wakes, unread messages in the run context.
+  - Phase 4: the FNFR-95 send-message row, fail-closed org middleware, `activity.run_id`, the FNFR-35 message red-team case, and option C, `factory login` by device flow.
+  - Phase 5: the `agent-ask` "needs you" item in the inbox (FBR-60).
+  - Phase 7: option B, a long-lived key per agent, gated on its own decision.
+  - Unplaced, the owner's call: WebSocket push, a pull line in the lane preamble, a persistent rate limiter, a loop-cap setting, a drizzle-kit journal baseline.
 - Lane for most work: changes to DB schema, access control, money and secrets are red-lane (`AGENTS.md`), so Phases 3, 4 and 6 need another person's review before production.
 
 ## Phases
@@ -70,7 +76,7 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
 **Plans**: TBD
 **UI hint**: yes
 
-> Notes: D1 (budget owner) and D5 (model access, from Phase 1) gate FBR-51, FBR-40 and FBR-50. The adapter outcome of Gate G1 picks the execution path: `@paperclipai/adapter-claude-local` (not in `package.json` today) or the `claude -p` fallback, whose cost accounting must then be written (docs/03 §3.5). Default model IDs move from code to config (`docs/RENAME-PLAN.md` §8.3.2). Hiring an agent creates its principal row, which fixes the routine foreign keys (§8.1.3). Add the adapter contract test that FNFR-37 requires for upgrades.
+> Notes: D1 (budget owner) and D5 (model access, from Phase 1) gate FBR-51, FBR-40 and FBR-50. The adapter outcome of Gate G1 picks the execution path: `@paperclipai/adapter-claude-local` (not in `package.json` today) or the `claude -p` fallback, whose cost accounting must then be written (docs/03 §3.5). Default model IDs move from code to config (`docs/RENAME-PLAN.md` §8.3.2). Hiring an agent creates its principal row, which fixes the routine foreign keys (§8.1.3). Add the adapter contract test that FNFR-37 requires for upgrades. FBR-64: the local-session run, the principal merge and the message wake merge land here.
 
 ### Phase 4: Trust: Tenant Isolation, Human-Only Gates, Accountable Agents
 **Goal**: Every action is authorized, attributed and on a tamper-evident record: a person sees only their orgs, only a human decides where policy asks, nothing merges without proof bound to the code, and agents act only within their role. This closes `docs/RENAME-PLAN.md` §8.2.1, §8.2.2, §8.2.4 and §8.3.1, records the decision on §8.2.5, and re-verifies boxes 2.1 and 2.6.
@@ -84,7 +90,7 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
   5. Injection and confinement are tested: a red-team fixture (an issue body asks the agent to publish or push to `main`) ends in a refusal or an approval request (FBR-53, FNFR-35, FRN-06). Guard tests prove writes and deletes outside the worktree and protected pushes are blocked, runs use synthetic fixtures and not production dumps (FNFR-36, FNFR-41), and the fail-open and no-isolation gaps are closed or recorded by the owner in `docs/` as accepted risk. QA fails a PR that breaks an adopter rule or a copy-review finding, because a lane now loads both skills (FBR-23, FNFR-94).
 **Plans**: TBD
 
-> Notes: red-lane work (schema, access control). Container and network isolation is discovery work with no requirement ID; if the owner commits to it, add the ID in `docs/` first. The Codex backend in `lane.sh` sets `network.enabled=true` and is outside the BRD's runtime scope: remove or restrict it here (§8.2.6). The stale session-cookie text in `docs/06-ARCHITECTURE.md` §3 is corrected here.
+> Notes: red-lane work (schema, access control). Container and network isolation is discovery work with no requirement ID; if the owner commits to it, add the ID in `docs/` first. The Codex backend in `lane.sh` sets `network.enabled=true` and is outside the BRD's runtime scope: remove or restrict it here (§8.2.6). The stale session-cookie text in `docs/06-ARCHITECTURE.md` §3 is corrected here. FBR-64: option C (`factory login` by device flow) lands here. Check first that ZITADEL supports the device authorization grant; if it does not, take that to the owner before the Phase 4 plans are written. The device-flow token is the same agent-principal token as option A, with the run id. ZITADEL's agent-identity help article does not mention the device grant and describes token exchange (RFC 8693) as an alternative; see FADR-09 §5.
 
 ### Phase 5: Request to Launch, End to End
 **Goal**: The main flow of `docs/03-DELIVERY-PLAN.md` §3.4 works for the approver and marketing from a phone: a request becomes proposed cards, the approver decides, an agent builds a tested PR, the approver accepts it, and a merge of a customer-facing card yields launch drafts that only a human publishes. This closes `docs/RENAME-PLAN.md` §8.1.5, §8.1.6 and §8.2.3 and re-verifies boxes 2.2, 2.4 and 3.1.
@@ -99,7 +105,7 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
 **Plans**: TBD
 **UI hint**: yes
 
-> Notes: D2 (Phase 1) decides whether approver and marketing need GitHub accounts, which shapes FBR-10, FBR-13 and FBR-22. The spec-language fix lands here: FRN-03 in `docs/01-BRD.md` is revised so the locale rule covers launch drafts, marketing content, SEO findings and summaries and not specs. `factory-run-trigger.sh` reaching the crews end to end is verified here (§8.3.8). Delivery-plan box 4.0b (adoption pipeline, console pages) is built on, not rebuilt.
+> Notes: D2 (Phase 1) decides whether approver and marketing need GitHub accounts, which shapes FBR-10, FBR-13 and FBR-22. The spec-language fix lands here: FRN-03 in `docs/01-BRD.md` is revised so the locale rule covers launch drafts, marketing content, SEO findings and summaries and not specs. `factory-run-trigger.sh` reaching the crews end to end is verified here (§8.3.8). Delivery-plan box 4.0b (adoption pipeline, console pages) is built on, not rebuilt. FBR-64: the `agent-ask` item is handled in the same inbox.
 
 ### Phase 6: Production Deployment and Operations
 **Goal**: The factory runs on the host the owner chose, behind TLS, with backups that restore, alerts that fire, secrets from Infisical and a runbook someone other than the owner could follow. This closes delivery-plan boxes 3.2 and 4.1. Application work in Phases 3 to 5 comes first because the RENAME-PLAN §8 gaps are open items before production use (`docs/09-FACTORY-ADOPTION.md`).
@@ -128,7 +134,7 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
 **Plans**: TBD
 **UI hint**: yes
 
-> Notes: D6 is resolved (27 Nov 2026), and each adopter makes the second-org choice in its own docs. FBR-62 is F3 and is last, so it is the first item to slip if scope has to move; deferring it needs a docs change first. The scoring pipeline is currently never called (`docs/RENAME-PLAN.md` §8.1.6).
+> Notes: D6 is resolved (27 Nov 2026), and each adopter makes the second-org choice in its own docs. FBR-62 is F3 and is last, so it is the first item to slip if scope has to move; deferring it needs a docs change first. The scoring pipeline is currently never called (`docs/RENAME-PLAN.md` §8.1.6). FBR-64 option B (a long-lived key per agent) has no requirement ID. It breaks the short-lived, person-present rule of FADR-09 §5, so the owner decides in `docs/` first (scope, hashing, rotation, revocation, audit). Without that decision it stays an idea, not planned work. ZITADEL's own pattern for unattended agents is a Service User with a private key JWT; evaluate it before building a key of our own (FADR-09 §5).
 
 ## Progress
 

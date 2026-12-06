@@ -97,6 +97,11 @@ enum Cmd {
     // Post a lane status line to the team's Slack channel, threaded per issue
     #[command(name = "notify", trailing_var_arg = true)]
     Notify { #[arg(allow_hyphen_values = true)] args: Vec<String> },
+    // FBR-64 spike 003: store an agent token, pull unread agent messages
+    #[command(name = "login", trailing_var_arg = true)]
+    Login { #[arg(allow_hyphen_values = true)] args: Vec<String> },
+    #[command(name = "messages", trailing_var_arg = true)]
+    Messages { #[arg(allow_hyphen_values = true)] args: Vec<String> },
 }
 
 #[derive(Subcommand)]
@@ -187,6 +192,8 @@ fn main() {
         Cmd::FactoryUpdate { args } => cmd::factory_update::run(args),
         Cmd::FactoryApproval { args } => cmd::factory_approval::run(args),
         Cmd::Notify { args } => cmd::notify::run(args),
+        Cmd::Login { args } => cmd::login::run(args),
+        Cmd::Messages { args } => cmd::messages::run(args),
     };
     if code != 0 { std::process::exit(code); }
 }
