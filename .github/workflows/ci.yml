@@ -117,7 +117,8 @@ jobs:
           cd factory-cli && cargo audit
       - name: bun audit
         working-directory: console
-        run: bun install --frozen-lockfile && bun audit
+        # Owner decision 7 Dec 2026: fail on high and above; moderate and low are neither printed nor gated.
+        run: bun install --frozen-lockfile && bun audit --audit-level=high
       - name: pip-audit
         working-directory: crews
         run: uv sync --locked && uv run pip-audit
