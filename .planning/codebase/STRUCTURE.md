@@ -73,7 +73,7 @@ Werk030/
 - Workers / utils: kebab-case `.ts` (`github-sync.ts`, `run-token.ts`)
 - Rust: snake_case (`merge_gate.rs`); CLI subcommand kebab-case (`merge-gate`)
 - Shims: `scripts/factory-<subcommand>.sh|.py`
-- Tests: `tests/test-<subject>.sh`, `tests/test_<subject>.py`, `console/tests/<subject>.test.ts`, `*.spec.ts` for Playwright
+- Tests: `tests/test-<subject>.sh`, `tests/test_<subject>.py`, `console/tests/<subject>.test.ts`, `*.e2e.ts` for Playwright
 
 **Directories:** kebab-case; dynamic route segments `[slug]`, `[id]`; skills `factory-<lane>`.
 

@@ -2,7 +2,7 @@
  * E2E tests for all console UI flows.
  *
  * Requires: NODE_ENV=development bun run dev (dev mode auto-creates mock session)
- * Run: playwright test --project=desktop tests/e2e/ui-flows.spec.ts
+ * Run: playwright test --project=desktop tests/e2e/ui-flows.e2e.ts
  */
 import { test, expect } from '@playwright/test'
 

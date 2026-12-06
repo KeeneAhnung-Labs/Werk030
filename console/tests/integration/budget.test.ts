@@ -1,6 +1,6 @@
 // FNFR-51: fixture budget at 0.01 USD — hard stop at 100%, warning at 80%
 import { test, expect, beforeAll, afterAll, describe } from 'bun:test'
-import { startTestEnv, type TestEnv } from './helpers'
+import { startTestEnv, noDocker, type TestEnv } from './helpers'
 import { checkBudget, recordBudgetSpend } from '../../workers/budget'
 import { orgs, agents, budgets } from '../../server/db/schema'
 
@@ -9,6 +9,7 @@ let orgId: string
 let agentId: string
 
 beforeAll(async () => {
+  if (noDocker) return
   env = await startTestEnv()
   const [org] = await env.db.insert(orgs).values({ slug: 'budget-test', name: 'Budget Org' }).returning()
   orgId = org.id
@@ -17,9 +18,9 @@ beforeAll(async () => {
   await env.db.insert(budgets).values({ orgId, scope: 'org', limitUsd: '0.01', warningThresholdPct: 80, period: 'monthly' })
 }, 60_000)
 
-afterAll(async () => { await env.stop() })
+afterAll(async () => { await env?.stop() })
 
-describe('budget enforcement (FNFR-51)', () => {
+describe.skipIf(noDocker)('budget enforcement (FNFR-51)', () => {
   test('no spend → ok', async () => {
     expect(await checkBudget(env.db, orgId, agentId)).toBe('ok')
   })
