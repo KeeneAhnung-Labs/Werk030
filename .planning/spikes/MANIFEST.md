@@ -28,10 +28,17 @@ Plan: [`../FBR-64-DEVELOPMENT-PLAN.md`](../FBR-64-DEVELOPMENT-PLAN.md).
 
 | # | Name | Type | Validates | Verdict | Tags |
 |---|------|------|-----------|---------|------|
-| 001 | agent-token-auth | standard | Given a person accountable for agent principal P, when they mint a token and a messages route is called with it as Bearer, then the route acts as P in P's org, and other orgs, expired or tampered tokens and non-accountable people are refused | PENDING | auth, d7, console |
-| 002 | send-record-nudge | standard | Given P and Q in one org, when P sends an `ask` to Q on task T, then message, receipt and activity rows are written in one transaction, followed by a neutralised GitHub comment and an IDs-only NATS nudge, with idempotent retries, a cross-org refusal, a 429 and a 409 at the loop cap | PENDING | console, nats, schema |
+| 001 | agent-token-auth | standard | Given a person accountable for agent principal P, when they mint a token and a messages route is called with it as Bearer, then the route acts as P in P's org, and other orgs, expired or tampered tokens and non-accountable people are refused | VALIDATED | auth, d7, console |
+| 002 | send-record-nudge | standard | Given P and Q in one org, when P sends an `ask` to Q on task T, then message, receipt and activity rows are written in one transaction, followed by a neutralised GitHub comment and an IDs-only NATS nudge, with idempotent retries, a cross-org refusal, a 429 and a 409 at the loop cap | VALIDATED (GitHub comment untested live) | console, nats, schema |
 | 003 | local-pull-hook | standard | Given Q's local Claude Code session with the pull hooks, when Q has unread messages, then the next prompt gets each one once as wrapped data within the hook timeout, and an injection attempt is not acted on | PENDING | cli, hooks, fnfr-35 |
-| 004 | role-addressing-needs-you | standard | Given `to` = an agent role, when T's assignee has that role, then it is delivered to the assignee; otherwise an `agent-ask` item reaches the sending agent's accountable human | PENDING | console, fbr-60 |
+| 004 | role-addressing-needs-you | standard | Given `to` = an agent role, when T's assignee has that role, then it is delivered to the assignee; otherwise an `agent-ask` item reaches the sending agent's accountable human | VALIDATED | console, fbr-60 |
 
 Order: 001 → 002 → 004 on the console side. The CLI and hook part of 003 can be built in parallel
 against the API contract in the plan; its live check waits for 002.
+
+## Status (6 Dec 2026)
+
+Console spikes 001, 002 and 004 are validated at `e1578d5` on `spike/agent-messages` (local branch, not
+pushed, not for merge): 46 unit and 18 integration tests pass. Spike 003 (CLI and hooks) has not
+started; it waits on the owner starting its session. Findings for the owner are in each README
+under Results.

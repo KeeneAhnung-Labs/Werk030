@@ -3,7 +3,7 @@ spike: 004
 name: role-addressing-needs-you
 type: standard
 validates: "Given `to` = an agent role, when T's assignee has that role, then it is delivered to the assignee; otherwise an agent-ask item reaches the sending agent's accountable human"
-verdict: PENDING
+verdict: VALIDATED
 related: [002]
 tags: [console, fbr-60]
 ---
@@ -61,8 +61,19 @@ and that the inbox response contains the new item for the right person only.
 
 ## Investigation Trail
 
-_Empty until the spike runs._
+- A role address resolves to the task's assignee only if that assignee holds the role; otherwise to
+  the sender's accountable human with an `agent-ask` item. One recipient, never a fan-out.
+- A sender with no accountable human has nobody to fall back to, so the send is 422 and nothing
+  is recorded.
+- A removed agent (spike 001) is also refused as a sender (404), so role routing cannot be used by
+  an agent that left the org.
 
 ## Results
 
-_PENDING._
+**VALIDATED** at `e1578d5`. Asserted: role goes to the assignee holding it, with no approval row;
+no matching assignee gives the sender's accountable person an `agent-ask` item in `/api/me/inbox`
+labelled "Agent question" and nobody else sees it; no accountable person is 422 with no row
+recorded; an `ask` to a person creates an item, an `answer` to a person is only recorded.
+
+**Not exercised:** an accountable human who is not a member of the org (the lookup requires
+membership; no test), and the decide endpoints and inbox UI, which are Phase 5 work.
