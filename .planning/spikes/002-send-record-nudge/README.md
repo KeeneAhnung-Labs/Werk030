@@ -3,7 +3,7 @@ spike: 002
 name: send-record-nudge
 type: standard
 validates: "Given P and Q in one org, when P sends an ask to Q on task T, then message, receipt and activity rows are written in one transaction, followed by a neutralised GitHub comment and an IDs-only NATS nudge, with idempotent retries, a cross-org refusal, a 429 and a 409 at the loop cap"
-verdict: PENDING
+verdict: VALIDATED (GitHub comment unit-tested only)
 related: [001, 003, 004]
 tags: [console, nats, schema]
 ---
@@ -74,8 +74,35 @@ Exact row counts per case. A test NATS subscriber receives `{messageId, threadId
 
 ## Investigation Trail
 
-_Empty until the spike runs._
+- `approval_requests.kind` has a DB CHECK constraint, so migration 0010 alters it as well as the
+  TS enum. The plan missed this.
+- The cap has to be decided under a `FOR UPDATE` lock on the thread row, inside the transaction
+  that inserts the message; otherwise two concurrent sends can both pass the 6th exchange.
+- `activity` is append-only, so read state lives in `agent_message_receipts`.
+  `agent_messages` also gets `REVOKE UPDATE, DELETE` in the migration.
+- Order of checks in `sendAgentMessage`: dedupe, role (403, logged), rate limit (429, logged),
+  resolve, record, then comment and nudge after commit.
+- The integration task has no GitHub card, so the response says `github: "skipped"`; the comment
+  text is covered by a unit test of `githubComment` and `neutraliseMentions` only.
 
 ## Results
 
-_PENDING._
+**VALIDATED** at `e1578d5`, with one gap: the GitHub comment was never posted to a live issue.
+
+Asserted over HTTP against real Postgres and NATS: exact row counts (1 message, 1 receipt, 1
+`agent.message` activity); the nudge carries only `{messageId, threadId, taskId}` and no text;
+a retry with the same `clientMessageId` creates nothing; a thread of another org, another task's
+thread and a recipient of another org are 404; size, links and `kind: handoff` are 422; a sender
+without an agent role is 403 and logged; the 31st message is 429 and logged; the 7th exchange is
+409, stops the thread and creates one `agent-ask` for the accountable person, and later messages are
+409; unread is capped at 20, oldest first, and ack changes only the caller's receipts.
+
+**Not exercised:** GitHub API down, NATS down (the code catches both after commit), live comment.
+
+**Findings for the owner:**
+- Agent routes fail closed (503). AGENTS.md rule 6 says return `{_degraded: true}`; the rule needs an
+  exception for agent routes, or the ADR must say why.
+- Slack's `formatActivity` does not render `detail.text`: a message reaches the Slack thread as an
+  event without its text. Probably what we want; decide.
+- Shortcuts: in-memory rate limiter (per process), a NATS connection per message, `approvals/index.post.ts`
+  left unchanged (the kind list is still repeated in three places).

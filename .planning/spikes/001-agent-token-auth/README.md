@@ -3,7 +3,7 @@ spike: 001
 name: agent-token-auth
 type: standard
 validates: "Given a person accountable for agent principal P, when they mint a token and a messages route is called with it as Bearer, then the route acts as P in P's org, and other orgs, expired or tampered tokens and non-accountable people are refused"
-verdict: PENDING
+verdict: VALIDATED
 related: [002, 003]
 tags: [auth, d7, console]
 ---
@@ -70,9 +70,25 @@ table above.
 
 ## Investigation Trail
 
-_Empty until the spike runs._
+- Moved the HMAC core to `console/shared/token.ts`; `run-token.ts` kept its signatures and wire
+  format (unit test: a run token is never an agent token, and run tokens still verify).
+- Middleware order mattered: `auth.ts` must set `event.context.agent` only on `isAgentPath`
+  (`/api/orgs/:slug/messages*`), or a bearer token would open every org route. A test pins that a
+  bearer on another route is ignored and falls to the cookie path.
+- `org.ts` got its own agent branch that fails closed (a DB error is 503, not `200 {_degraded:true}`).
+  It checks slug, org, principal and `kind = 'agent'` together, so removing the agent's membership
+  stops its token on the next call (404).
 
 ## Results
 
-_PENDING. Record the verdict, the evidence, the commit SHA on `spike/agent-messages` and what D7
-needs to decide._
+**VALIDATED** at `e1578d5` on `spike/agent-messages` (unit 46 pass; integration 18 pass, real Postgres
+and NATS, production build).
+
+Every row of the table holds: wrong person, human principal, other org and no session at mint time
+(403/422/404/401); other org, expired, tampered token (404/401/401); bearer ignored outside
+`/messages*`; membership removed gives 404. Minting writes `agent.token.issued` without the token.
+
+**For D7:** "a person accountable for the agent mints a short-lived token" works with the current
+schema. The token names the agent only, so it carries none of the
+person's rights (FNFR-39). Shortcuts left in the spike: `AGENT_TOKEN_SECRET` falls back to
+`RUN_TOKEN_SECRET`, and `factory login` pastes the token (device flow is untested).

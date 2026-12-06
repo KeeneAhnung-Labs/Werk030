@@ -268,7 +268,7 @@ the spike.
 local console (`docker compose up -d`, `bun run dev`). Measure hook latency over 20 prompts. Run the
 FNFR-35 case by hand. Record it in the README's Investigation Trail.
 
-### After the spike: production path (feeds the roadmap; the owner places it)
+### After the spike: production path (placed on the roadmap 6 Dec 2026, see `ROADMAP.md`)
 
 - **Phase 3:**
   - give each agent one principal (§8.1.3)
@@ -283,10 +283,11 @@ FNFR-35 case by hand. Record it in the README's Investigation Trail.
   - the `activity` REVOKE (§8.2.1)
   - neutralise mentions in `handoff.post.ts:52`, and wire handoff to `sendAgentMessage`
   - the FNFR-35 red-team case for messages
+  - option C: `factory login` through device flow (ZITADEL device authorization; verify support first)
 - **Phase 5:** the `agent-ask` "needs you" item, shown and handled in the inbox UI (FBR-60).
-- **New phase after 5** (owner's call):
+- **Phase 7, gated:** option B, a long-lived key per agent, only after its own decision in `docs/`.
+- **Still unplaced** (owner's call):
   - recipient-filtered WebSocket push
-  - `factory login` through device flow (ZITADEL device authorization; verify support first)
   - a pull line in the lane preamble (`factory-wave.js:149-154`)
   - a persistent rate limiter
   - a loop-cap key in `settings.patch.ts`

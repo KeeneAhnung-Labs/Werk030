@@ -4,16 +4,16 @@ type: adr
 title: "FADR-09 — Agent messages go through the console, not agent to agent"
 created: 2026-12-05
 revised: 2026-12-06
-status: proposed
+status: accepted
 deciders: [Owner]
 requirement: FBR-64
-pending_decision: D7
+decision: D7 (decided 2026-12-06)
 ---
 
 # FADR-09 — Agent messages go through the console, not agent to agent
 
-**Status:** proposed (5 Dec 2026, revised 6 Dec 2026 after review). Needs the owner's approval
-(BRD §9, D7). Values marked *(default)* are starting points the owner can change.
+**Status:** accepted 6 Dec 2026 (proposed 5 Dec 2026, revised 6 Dec 2026 after review). The owner
+approved it with D7 (BRD §9), option A for identity. Values marked *(default)* are starting points the owner can change.
 
 ## Context
 
@@ -133,10 +133,10 @@ existing worker.
 - Org checks come from the existing org middleware. IDs in the body (`to`, `taskId`, `threadId`) are
   checked against the org (AGENTS.md rule 5).
 
-### 5. Identity of local agents (D7, recommended option)
+### 5. Identity of local agents (D7, decided: option A)
 
 Today a run gets a run token only when the console dispatches it (FNFR-33). A local session has no
-run, so it has no token and no `run_id` for FNFR-39. Proposed:
+run, so it has no token and no `run_id` for FNFR-39. Decided:
 
 - The person runs `factory login`. The console issues a **short-lived token** for an agent principal
   that person is accountable for. Lifetime is a console setting *(default 1 h)*, renewed by
@@ -147,7 +147,19 @@ run, so it has no token and no `run_id` for FNFR-39. Proposed:
   agent and the run, as FNFR-39 and FBR-45 require.
 - The session picks its agent principal by lane (agent role), set in the lane script. One person can
   hold several agent principals; the token is for one of them.
-- This option is recorded here as the proposal. D7 in the BRD stays open until the owner decides.
+- **Decided 6 Dec 2026 (D7): option A.** Spikes 001 and 003 showed it works end to end on spike
+  branches that are not merged. They did not build the run record: their tokens carry a `sessionId`,
+  not a `run_id`. That needs one principal per agent (RENAME-PLAN §8.1.3) and a `source` on runs,
+  so it is Phase 3 work.
+- **Two follow-ups are on the roadmap (`.planning/ROADMAP.md`):**
+  - **Option C, device-flow sign-in (Phase 4).** `factory login` shows a code, the person approves
+    it in the browser, and the console issues the same token as option A. Only the sign-in changes,
+    not the identity model. Before Phase 4 starts, check that ZITADEL supports the device
+    authorization grant.
+  - **Option B, a long-lived key per agent (Phase 7, gated).** For an agent that runs with no person
+    present, such as a scheduled session. It breaks the short-lived, person-present rule above, so it
+    needs its own decision in `docs/` first (scope limited to the messages route, stored hashed,
+    rotated, revocable at once, every use audited). No requirement ID covers it yet.
 
 ### 6. Shape and A2A
 
@@ -192,8 +204,8 @@ thread when it is built. Names written from pre-1.0 docs (`input-required`, `rol
 - **New surface:** one route, one internal send function shared with `handoff.post.ts`, one
   `factory messages pull` command, one NATS subject and a recipient check in the WebSocket handler.
   `06-ARCHITECTURE.md` gets the subject row once this is built, not before.
-- **Local agents get an identity of their own** (section 5). Until D7 is decided, local agents can't
-  send messages.
+- **Local agents get an identity of their own** (section 5). Until the Phase 3 and 4 slices are built,
+  local agents can't send messages in production; the spike branches only prove the path.
 - **Delivery is pull for local agents**, so a message waits until the recipient's next
   `factory messages pull`. That is acceptable for the scale in BRD §10 (≤ 40 agents, ≤ 4 concurrent
   runs).
