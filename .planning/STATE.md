@@ -73,7 +73,7 @@ Open doc fixes (listed, not done; `docs/` decides, so edit there and run the ID-
 Open owner actions:
 
 - Run the Paperclip pilot outside this repo and write the results down (box 1.3); run the adapter spike (box 1.4); decide Gate G1 (box 1.5).
-- From reading the tree: `crews/` has no `pyproject.toml`, no `uv.lock` and no `tests/` directory; a lockable project file is the first step of FNFR-37 (Phase 2).
+- From reading the tree: `crews/` has no `pyproject.toml` and no `uv.lock` (it has `tests/test_seo.py` since 1 Dec); a lockable project file is the first step of FNFR-37 (Phase 2).
 
 ### Blockers/Concerns
 
@@ -86,7 +86,7 @@ Open owner actions:
 - **FNFR-02 scope.** Finishing the Rust port of the Python lane scripts (`approval.py`, `collect-state.py` and similar) is mapped to Phase 4 and may be large; confirm scope when planning Phase 4.
 - **No `.planning/config.json`.** Defaults applied: granularity standard, sequential phase IDs. Seven phases is above the usual 4 to 6.
 - **Targets marked "(proposed)"** in the BRD and NFR still await the owner's confirmation; FNFR-07's baseline is pending.
-- Baseline at 30 Nov 2026: safety suite 56 of 57 suites (only `test-release` fails), `cargo test` 67 of 67, `bun test tests` 37 pass with 3 fails and 3 errors from Playwright specs, crews `ruff` 7 errors, crews `pytest` collects no tests. A step passes if it adds no new failures; Phase 2 clears the baseline.
+- Baseline at 30 Nov 2026: safety suite 56 of 57 suites (only `test-release` fails), `cargo test` 67 of 67, `bun test tests` 37 pass with 3 fails and 3 errors from Playwright specs, crews `ruff` 7 errors, crews `pytest` collects no tests (this predates `crews/tests/test_seo.py`; plan 02-03 re-measures it). A step passes if it adds no new failures; Phase 2 clears the baseline.
 
 ## Deferred Items
 

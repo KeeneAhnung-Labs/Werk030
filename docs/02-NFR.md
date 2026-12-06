@@ -156,5 +156,5 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 | FBR-40–FBR-44 (agents, routines) | FNFR-06, FNFR-08, FNFR-11, FNFR-22 |
 | FBR-50–FBR-54 (governance, cost) | FNFR-32–FNFR-35, FNFR-38, FNFR-50–FNFR-52 |
 | FBR-60 (inbox) | FNFR-10, FNFR-14, FNFR-81–FNFR-83 |
-| G6 (lean footprint) | FNFR-01–FNFR-09 |
+| G6 (lean footprint) | FNFR-01–FNFR-09, FNFR-37, FNFR-70, FNFR-71, FNFR-74 |
 | G8 (agents accountable) | FNFR-39, FNFR-98 |
