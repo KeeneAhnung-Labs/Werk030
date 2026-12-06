@@ -289,7 +289,7 @@ factory.crew.marketing-seo            workers → crews (HMAC-signed)
 
 - One entry point: `factory <subcommand> [args]`. Every old script is a one-line shim: `exec factory <subcommand> "$@"`.
 - Exit codes are semantic: 7 human merge, 8 needs-you, 9 verify config, 64 bad read, 78/79 halt.
-- Adding a command: implement in `factory-cli/src/cmd/`, add to `factory-cli/src/cmd/run.rs`, create shim, add test.
+- Adding a command: implement in `factory-cli/src/cmd/<name>.rs`, register it in `cmd/mod.rs`, add the variant and match arm in `factory-cli/src/main.rs`, create shim, add test.
 - All tests in `tests/`: run with `bash tests/run-safety.sh` (offline suite, no network).
 
 ---

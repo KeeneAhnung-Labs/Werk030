@@ -12,6 +12,7 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
 - `docs/` decides and `.planning/` plans. Every item cites a docs ID. A new requirement or decision gets its ID in `docs/` first.
 - No `.planning/config.json` exists. Defaults applied: granularity standard, `phase_id_convention` sequential (`Phase 1`, `Phase 2`). Seven phases is above the 4 to 6 typical for standard granularity; it follows from 112 requirements over four independent workstreams, and Phases 1 and 2 are small by design.
 - Locked decisions FADR-01 to FADR-08 are in `PROJECT.md`. The source plan's own status is "draft, pending the owner's review", and the FADR-01 flip condition has not been evaluated. Phases 3 to 7 assume Gate G1 confirms option C.
+- **FBR-64 (agent messages, proposed) is in no phase yet.** Its production form needs Phase 3 (one principal per agent, local sessions as runs, merged wakes), Phase 4 (the FNFR-95 send-message row, fail-closed org middleware, `activity.run_id`) and Phase 5 (the `agent-ask` "needs you" item). The owner places it after spikes 001 to 004 give a verdict. See `.planning/FBR-64-DEVELOPMENT-PLAN.md`.
 - Lane for most work: changes to DB schema, access control, money and secrets are red-lane (`AGENTS.md`), so Phases 3, 4 and 6 need another person's review before production.
 
 ## Phases

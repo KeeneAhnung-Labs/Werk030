@@ -78,6 +78,7 @@ Open owner actions:
 ### Blockers/Concerns
 
 - **D2, D3, D5 open** (Gate G1, Phase 1). D2 blocks FBR-10, FBR-13, FBR-22; D5 blocks FBR-40, FBR-50 and FNFR-44.
+- **D7 open** (owner): approve FADR-09 and choose how a local agent gets its identity. Blocks FBR-64 (agent messages). Spikes 001 to 004 in `.planning/spikes/` are the evidence; plan in `.planning/FBR-64-DEVELOPMENT-PLAN.md`. FBR-64 sits in no roadmap phase yet; the owner places its production slices after the spike verdict.
 - **D1 open** (sponsor): blocks FBR-51; needed before Phase 3 budget work.
 - **D4 open** (owner): production host; needed before Phase 6.
 - **FADR-01 flip unevaluated.** If Gate G1 records option A, Phases 3 to 7 must be re-planned before Phase 3 starts.

@@ -29,9 +29,10 @@ publishes an *Agent Card* and accepts *Tasks* and *Messages* from other agents.
 
 What already exists:
 
-- **Postgres is the queue and NATS only nudges** (FADR-03). Wake rows are claimed with
-  `SELECT … FOR UPDATE SKIP LOCKED`, and repeated wake requests for the same agent and task merge
-  into one. The `activity` table is append-only (FNFR-38).
+- **Postgres is the queue and NATS only nudges** (FADR-03). Queued runs are claimed with
+  `SELECT … FOR UPDATE SKIP LOCKED`. The design merges repeated wake requests for the same agent
+  and task into one, but the code doesn't do that yet. The `activity` table is append-only
+  (FNFR-38).
 - **Every state change is attributed** to a principal and a run (FBR-45, FNFR-39) and shows up in
   the audit log (FBR-52).
 - **Content is data, never instructions** (FRN-06, FNFR-35). Agents never approve (FRN-02).
@@ -72,8 +73,9 @@ type: it is one for the recipient, but it isn't a second way to send one.
 
 - A `to` that is a principal goes to that principal.
 - A `to` that is an agent role goes to **one** principal: the agent of that role assigned to the
-  task. If none is assigned, the message becomes a "needs you" item for the task's accountable human
-  (FBR-60). There is no fan-out and no claiming.
+  task. If none is assigned, the message becomes a "needs you" item for the sending agent's
+  accountable human (FBR-60). Tasks have no accountable human of their own, so the sender's is used.
+  There is no fan-out and no claiming.
 - An agent may message principals in its own org only. Sending is a row in the role-by-action matrix
   of FNFR-95: a role that isn't allowed to send is refused and logged, and its accountable human is
   told.
@@ -100,9 +102,16 @@ existing worker.
    the HTTP middleware, so it has to do this itself.
 3. **A run in progress** doesn't receive the message mid-run. The worker puts unread messages in the
    context of the next run, so FBR-43 holds: no session stays open to wait.
-4. **A local agent** pulls its unread messages over HTTPS with `factory messages pull`, run by the
-   lane script or a session hook. This is not the "needs you" inbox of FBR-60 (`/me/inbox`), which
-   is for people.
+4. **A local agent** pulls its unread messages over HTTPS with `factory messages pull`. This is not
+   the "needs you" inbox of FBR-60 (`/me/inbox`), which is for people. Where it runs:
+   - **Interactive sessions:** a Claude Code `SessionStart` hook (matcher `startup|resume`) and a
+     `UserPromptSubmit` hook, each with an explicit timeout. Their output reaches the model as
+     `additionalContext`, capped at 10,000 characters. A failed or slow pull adds nothing and never
+     blocks the prompt.
+   - **Workflow-backend lanes:** these run as subagents, so `SessionStart` doesn't fire for them. The
+     pull is a step in the lane preamble instead.
+   - The pulled text states facts and marks each message as data from another agent. It never
+     phrases a message as a command.
 5. **Read state.** `activity` is append-only, so read state lives in a separate receipt table: one
    row per message and recipient, set when the recipient acknowledges the pull. Delivery is
    at-least-once: a message not acknowledged is delivered again.
@@ -112,12 +121,13 @@ existing worker.
 - A received message is data (FRN-06, FNFR-35). It can't widen the recipient's permissions or
   trigger an outward action. The red-team fixture of FNFR-35 gets a case where a message body
   asks the recipient to publish or push to `main`.
-- An `ask` that needs a decision becomes a "needs you" item for the accountable human (FBR-60),
-  not an agent reply. This needs one new approval kind.
-- **Loop cap.** A thread with more than the bounce cap of agent-only exchanges stops. It reuses the
-  setting behind FBR-25 *(default 6)* and counts per thread. When it trips, the thread is marked
-  stopped, later messages in it get `409`, and a "needs you" item with the thread history goes to
-  the accountable human of the agent whose message tripped it.
+- An `ask` that needs a decision becomes a "needs you" item for the sending agent's accountable
+  human (FBR-60), not an agent reply. This needs one new approval kind.
+- **Loop cap.** The same rule as FBR-25, applied to a thread: a thread with more than a set number
+  of agent-only exchanges stops. It has its own setting *(default 6)*. FNFR-25's cap of 3 counts
+  card bounces between lanes, which is a different thing. When the thread cap trips, the thread is
+  marked stopped, later messages in it get `409`, and a "needs you" item with the thread history
+  goes to the accountable human of the agent whose message tripped it.
 - **Rate limit.** At most 30 messages a minute per principal *(default)*. Over that, the console
   returns `429` and writes an `activity` row.
 - Org checks come from the existing org middleware. IDs in the body (`to`, `taskId`, `threadId`) are
@@ -141,21 +151,27 @@ run, so it has no token and no `run_id` for FNFR-39. Proposed:
 
 ### 6. Shape and A2A
 
-The payload is designed so a gateway can map it later. The mapping below is a sketch, to be checked
-against the A2A v1.0 spec when a gateway is built. It is not a promise of a migration-free path.
+The payload is designed so a gateway can map it later. The mapping below uses the names of the
+[A2A v1.0.0 specification](https://a2a-protocol.org/latest/specification/) (§4.1). It is not a
+promise of a migration-free path.
 
-| This model | A2A |
+| This model | A2A v1.0 |
 |---|---|
 | `threadId` | `contextId` |
-| `text`, `links` | Message `parts` |
-| Sender is always an agent | Message role `agent` |
-| `kind` | No field of its own: carried in message metadata |
-| `blocked` | Task state `input-required` |
-| `handoff` (via its own route) | Task state `completed` |
-| `ask`, `answer` | Messages inside a task. No task state of their own |
+| message id | `messageId` |
+| `text` | `Part` with `text` |
+| `links` | `Part` with `url` |
+| Sender and recipient | No Message field. `role` (`ROLE_USER` / `ROLE_AGENT`) gives the direction of the call, not who sent it: our gateway calling out sends `ROLE_USER`. The recipient is the endpoint called (Agent Card interface and `tenant`) |
+| `kind`, sender, factory task id | `metadata` under a declared extension URI (`…/ext/agent-message/v1`), enabled per request with the `A2A-Extensions` header |
+| `ask` | The task moves to `TASK_STATE_INPUT_REQUIRED` |
+| `answer` | A new Message with the same `taskId` and `contextId` |
+| `blocked` | `TASK_STATE_INPUT_REQUIRED` while it waits on someone; `TASK_STATE_FAILED` or `TASK_STATE_REJECTED` if final |
+| `handoff` (via its own route) | `TASK_STATE_COMPLETED`, with the evidence as an Artifact of `url` parts |
 
-A factory task is not an A2A task. A gateway would create an A2A task per thread, or per factory
-task, when it is built.
+A factory task is not an A2A task. A2A's server always generates `taskId`, so the factory task id
+stays in metadata and links go through `referenceTaskIds`. A gateway would create an A2A task per
+thread when it is built. Names written from pre-1.0 docs (`input-required`, `role: agent`,
+`kind` on parts) are wrong for v1.0.
 
 ## Options considered
 
