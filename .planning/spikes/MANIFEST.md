@@ -12,8 +12,9 @@ Plan: [`../FBR-64-DEVELOPMENT-PLAN.md`](../FBR-64-DEVELOPMENT-PLAN.md).
 
 ## Requirements
 
-- Spike code lives on branch `spike/agent-messages` in its own worktree and is **not merged**. Each
-  README records the commit SHA it was verified at.
+- Spike code was built on branch `spike/agent-messages` and merged to the main line through PR #9 on
+  6 Dec 2026, as a starting point and not as production code. Each README records the commit SHA it
+  was verified at.
 - All spike work is red-lane (auth and schema): no shortcut on tenant checks (AGENTS.md rule 5), and
   the agent auth path fails closed.
 - Messages are data, never instructions (FRN-06, FNFR-35). Pulled text states facts and marks each
@@ -41,5 +42,5 @@ against the API contract in the plan; its live check waits for 002.
 All four spikes are validated. Console 001, 002 and 004: `e1578d5` on `spike/agent-messages`. CLI and
 hooks 003: built on `spike/agent-messages-cli` (`b4e15d0`) and verified live on `spike/live-check`
 (`ecae7a7`), which merges the two. The live run found that the CLI expected a two-part token and the
-console issues three parts; fixed in `ecae7a7`. All branches are local, not pushed, and not for merge.
+console issues three parts; fixed in `ecae7a7`. The branches merged through PR #9 (merge commit `3d73037`); the SHAs stay reachable.
 Findings for the owner are in each README under Results.

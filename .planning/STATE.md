@@ -78,7 +78,7 @@ Open owner actions:
 ### Blockers/Concerns
 
 - **D2, D3, D5 open** (Gate G1, Phase 1). D2 blocks FBR-10, FBR-13, FBR-22; D5 blocks FBR-40, FBR-50 and FNFR-44.
-- **FBR-64 placed** (D7 decided 6 Dec 2026, option A). Its slices sit in Phases 3, 4, 5 and 7 (`ROADMAP.md`). Before Phase 4 starts, check that ZITADEL supports the device authorization grant (for `factory login`). A long-lived agent key (option B) has no requirement ID and needs a decision in `docs/` before any work.
+- **FBR-64 placed** (D7 decided 6 Dec 2026, option A). Its slices sit in Phases 3, 4, 5 and 7 (`ROADMAP.md`). Before Phase 4 starts, check that ZITADEL supports the device authorization grant (for `factory login`); ZITADEL's agent-identity help article does not mention it. A long-lived agent key (option B) has no requirement ID and needs a decision in `docs/` before any work.
 - **D1 open** (sponsor): blocks FBR-51; needed before Phase 3 budget work.
 - **D4 open** (owner): production host; needed before Phase 6.
 - **FADR-01 flip unevaluated.** If Gate G1 records option A, Phases 3 to 7 must be re-planned before Phase 3 starts.

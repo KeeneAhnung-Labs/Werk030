@@ -147,19 +147,26 @@ run, so it has no token and no `run_id` for FNFR-39. Decided:
   agent and the run, as FNFR-39 and FBR-45 require.
 - The session picks its agent principal by lane (agent role), set in the lane script. One person can
   hold several agent principals; the token is for one of them.
-- **Decided 6 Dec 2026 (D7): option A.** Spikes 001 and 003 showed it works end to end on spike
-  branches that are not merged. They did not build the run record: their tokens carry a `sessionId`,
+- **Decided 6 Dec 2026 (D7): option A.** Spikes 001 and 003 showed it works end to end. The spike code
+  is merged (PR #9) as a starting point, not as production code: it is marked with `shortcut:` comments
+  and each slice is rebuilt in its roadmap phase. It did not build the run record: their tokens carry a `sessionId`,
   not a `run_id`. That needs one principal per agent (RENAME-PLAN §8.1.3) and a `source` on runs,
   so it is Phase 3 work.
 - **Two follow-ups are on the roadmap (`.planning/ROADMAP.md`):**
   - **Option C, device-flow sign-in (Phase 4).** `factory login` shows a code, the person approves
     it in the browser, and the console issues the same token as option A. Only the sign-in changes,
     not the identity model. Before Phase 4 starts, check that ZITADEL supports the device
-    authorization grant.
+    authorization grant. ZITADEL's help article on agent identity (19 Dec 2025, a vendor help page,
+    not API reference) doesn't mention that grant, so support is still unverified. It does describe
+    token exchange (RFC 8693), where a person's token is traded for a narrower one. Phase 4 should
+    weigh that against a console-issued token.
   - **Option B, a long-lived key per agent (Phase 7, gated).** For an agent that runs with no person
     present, such as a scheduled session. It breaks the short-lived, person-present rule above, so it
     needs its own decision in `docs/` first (scope limited to the messages route, stored hashed,
-    rotated, revocable at once, every use audited). No requirement ID covers it yet.
+    rotated, revocable at once, every use audited). No requirement ID covers it yet. The same ZITADEL
+    article names a **Service User with a private key JWT** (short-lived, self-rotating tokens) as its
+    pattern for an agent with no person present, and advises against long-lived personal access tokens
+    in production. Evaluate that before building a key of our own.
 
 ### 6. Shape and A2A
 

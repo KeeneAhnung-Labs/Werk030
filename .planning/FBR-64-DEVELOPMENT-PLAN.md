@@ -9,16 +9,16 @@
 FBR-64 (F2, proposed 5 Dec 2026) lets an agent in a person's own environment send an **ask**, an
 **answer** or a **blocked** notice to another agent or person. The console records the message and
 wakes the recipient. A handoff stays on its own route (FBR-48). The design is FADR-09. It was revised
-on `docs/fadr-09-review` (commit `24f1498`, not pushed) and is still `proposed`, waiting on owner
-decision D7 (how a local agent gets its identity).
+on `docs/fadr-09-review` (PR #8). D7 (how a local agent gets its identity) was decided on 6 Dec 2026:
+option A.
 
 FBR-64 was added after the GSD roadmap (1 Dec), so it sits in none of the 7 phases. Its production
 form depends on Phase 3 (runs, wake queue, run tokens), Phase 4 (agent role matrix FNFR-95,
 fail-closed auth) and Phase 5 (the "needs you" inbox).
 
 **The owner chose an early spike.** Build a thin end-to-end path now on today's code, stubbing what
-is missing. The spike proves the design and gives D7 evidence. Its code is throwaway: it lives on a
-spike branch and is **not merged**. The plan and the spike records live in the repo's GSD
+is missing. The spike proves the design and gives D7 evidence. Its code was built as a spike and merged
+through PR #9 as a starting point, not as production code. The plan and the spike records live in the repo's GSD
 `.planning/`.
 
 ## What research found (and what it changes)
