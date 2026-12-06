@@ -139,8 +139,9 @@ Where Werk030 stands:
 
 ## License & pedigree
 
-**MIT.** The engineering lanes come from [super-board](https://github.com/EricTechPro/super-board) by
+**EUPL-1.2**, with MIT components. The engineering lanes come from [super-board](https://github.com/EricTechPro/super-board) by
 Eric Tech, at commit [`d0b7d5a`](https://github.com/EricTechPro/super-board/tree/d0b7d5a), under
-the MIT license, and Werk030 keeps the same license. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+the MIT license. Werk030's own code is EUPL-1.2 (the house licence for all KeeneAhnung-Labs repos); the MIT
+parts keep their MIT notices. See [`LICENSE`](LICENSE), [`LICENSE-MIT`](LICENSE-MIT) and [`NOTICE`](NOTICE).
 
 Not legal advice; for the big decisions, a human lawyer still beats a README.

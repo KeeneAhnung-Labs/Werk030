@@ -137,4 +137,4 @@ Tests: `tests/test-guard-hooks.sh` (all guards and the eval gate), `tests/test-c
 - `guard-secrets.py`, `guard-key-literals.py` — ported from `.agents/hooks/` in Eric
   Tech's [ai-builder-starter-kit](https://github.com/EricTechPro/ai-builder-starter-kit)
   (same author as the upstream project this repo is ported from; the kit has no top-level
-  licence file, and this repo is MIT).
+  licence file, and this repo is EUPL-1.2).
