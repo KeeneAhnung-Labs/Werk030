@@ -59,7 +59,7 @@ All 112 active IDs are v1: 40 `FBR`, 9 `FRN`, 63 `FNFR`. `FNFR-20` and `FNFR-73`
 - [ ] **FBR-47** (MVP hire, pause, retire; F2 undo): Hire from a role template, change (skills, model, budget, permissions), pause and retire; each change is approved by the owner and recorded with the previous value. The one-action undo is tracked under FNFR-97 (Phase 7); this ID maps to one phase.
 - [ ] **FBR-48** (MVP): Typed handoffs between agents and to people (done, evidence, left, next actor), written on the task; no hidden side channels.
 - [ ] **FBR-49** (F2): Per agent and agent role: approval or acceptance rate, bounce rate, cost per task, eval pass rate; the accountable human reviews monthly; agents below target are retrained or paused.
-- [ ] **FBR-64** (F2, *proposed 5 Dec 2026, not counted in the 112*): Agents in people's own environments send typed `ask`, `answer` and `blocked` messages to another agent or person through the console, which records and wakes the recipient; never agent to agent. Design: `docs/adr/FADR-09-agent-messaging.md` (pending D7). Plan: `.planning/FBR-64-DEVELOPMENT-PLAN.md`; spikes 001 to 004 in `.planning/spikes/`.
+- [ ] **FBR-64** (F2, *proposed 5 Dec 2026, not counted in the 112*): Agents in people's own environments send typed `ask`, `answer` and `blocked` messages to another agent or person through the console, which records and wakes the recipient; never agent to agent. Design: `docs/adr/FADR-09-agent-messaging.md` (accepted, D7 decided 6 Dec 2026). Plan: `.planning/FBR-64-DEVELOPMENT-PLAN.md`; spikes 001 to 004 in `.planning/spikes/`.
 
 ### Business requirements · F · Governance, cost and record
 
@@ -279,7 +279,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FBR-60 | Phase 5 | Pending | box 2.4 |
 | FBR-61 | Phase 7 | Pending | open (F2, plan 4.2-4.3) |
 | FBR-62 | Phase 7 | Pending | no box (F3) |
-| FBR-64 | Not placed yet | Proposed | spikes 001-004 first; production slices depend on Phases 3, 4 and 5; the owner places them after the verdict (D7) |
+| FBR-64 | Phases 3, 4, 5, 7 (slices) | Design accepted, spikes validated | Phase 3: agent principals, local session as run; Phase 4: send-message matrix row, fail-closed org check, device-flow `factory login`; Phase 5: `agent-ask` inbox item; Phase 7: long-lived agent key, gated on a decision |
 | FRN-01 | Phase 5 | Pending | rule |
 | FRN-02 | Phase 4 | Pending | rule; gap 8.2.4 |
 | FRN-03 | Phase 5 | Pending | rule; doc fix pending |
