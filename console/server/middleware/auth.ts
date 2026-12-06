@@ -1,5 +1,7 @@
-import { deleteCookie, getCookie, sendRedirect } from 'h3'
+import { deleteCookie, getCookie, getHeader, sendRedirect } from 'h3'
 import { DEV_SESSION, SESSION_COOKIE, readSession, type SessionData } from '../utils/session'
+import { isAgentPath } from '../utils/access'
+import { verifyAgentToken, type AgentClaims } from '../utils/agent-token'
 
 export interface Session extends SessionData {
   // set per request by the org guard (middleware/org.ts)
@@ -7,7 +9,8 @@ export interface Session extends SessionData {
 }
 
 declare module 'h3' {
-  interface H3EventContext { session?: Session }
+  // `agent` is set only on /api/orgs/:slug/messages* from a verified agent token (FADR-09 §5)
+  interface H3EventContext { session?: Session; agent?: AgentClaims }
 }
 
 const PUBLIC_PATHS = ['/api/auth/callback', '/api/auth/login', '/api/health', '/api/github/webhook']
@@ -15,6 +18,16 @@ const PUBLIC_PATHS = ['/api/auth/callback', '/api/auth/login', '/api/health', '/
 export default defineEventHandler(async (event) => {
   const path = event.path ?? ''
   if (PUBLIC_PATHS.some(p => path.startsWith(p))) return
+
+  // Agent bearer token: only on /api/orgs/:slug/messages*. An invalid token is a 401, never a fall-through to the
+  // cookie or the dev session. Elsewhere the header is ignored.
+  const bearer = /^Bearer (.+)$/i.exec(getHeader(event, 'authorization') ?? '')?.[1]
+  if (bearer && isAgentPath(path)) {
+    const claims = verifyAgentToken(bearer)
+    if (!claims) throw createError({ statusCode: 401 })
+    event.context.agent = claims
+    return
+  }
 
   const raw = getCookie(event, SESSION_COOKIE)
   const secret = process.env.SESSION_SECRET || useRuntimeConfig(event).sessionSecret
