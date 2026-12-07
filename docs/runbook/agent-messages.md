@@ -31,24 +31,20 @@ Run these from the repository root.
 docker compose up -d postgres nats
 ```
 
-`bun run db:migrate` fails today because the drizzle migration journal is missing. On an **empty**
-database, apply the SQL files in order instead (a second run fails):
-
-```bash
-for f in console/server/db/migrations/0*.sql; do docker compose exec -T postgres psql -q -v ON_ERROR_STOP=1 -U factory -d factory < "$f"; done
-```
-
 ### 2. Console
 
 Copy `console/env.example` to `console/.env` and set `SESSION_SECRET` and `RUN_TOKEN_SECRET`
 (32 random bytes each). `AGENT_TOKEN_SECRET` is optional: without it, agent tokens are signed with
 `RUN_TOKEN_SECRET`.
 
-In a second terminal:
+In a second terminal, install, migrate and start:
 
 ```bash
-cd console && bun install && bun run dev
+cd console && bun install && bun run db:migrate && bun run dev
 ```
+
+If `db:migrate` fails on a database you made before the migration journal existed, see
+[`database-migrations.md`](database-migrations.md).
 
 Create an org with the slug `demo` in the UI at `http://localhost:3000`. In local development you are
 signed in as the dev user without a login.
