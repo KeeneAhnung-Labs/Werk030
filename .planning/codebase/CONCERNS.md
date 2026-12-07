@@ -35,7 +35,7 @@ Sections 1–6 verify gaps already listed in `docs/RENAME-PLAN.md` §8 and `docs
 
 **Packaging gaps (Medium):**
 - `docker/Dockerfile.console:9` and `docker/Dockerfile.workers:9` copy `bun.lockb*`, but the repo has `console/bun.lock` — builds install unlocked dependencies.
-- `crews/` has `requirements.txt` only: no `pyproject.toml`, no `uv.lock`, no `tests/` dir. The documented `uv run pytest -m "not live"` has nothing to run.
+- Resolved in Phase 2 (02-03): `crews/` is a uv project with `pyproject.toml` and `uv.lock`, and `uv run pytest -m "not live"` runs the 8 tests in `crews/tests/test_seo.py`. The old `requirements.txt` is gone.
 - No CI: `.github/` absent (RENAME-PLAN §8.3.4).
 
 ## Known Bugs
