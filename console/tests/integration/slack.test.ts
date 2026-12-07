@@ -1,14 +1,14 @@
 // Slack poster: one thread per target, nothing posted twice (real DB, fake Slack)
 import { test, expect, beforeAll, afterAll } from 'bun:test'
-import { startTestEnv, type TestEnv } from './helpers'
+import { startTestEnv, noDocker, type TestEnv } from './helpers'
 import { postActivityToSlack } from '../../workers/slack'
 import { orgs, principals, activity } from '../../server/db/schema'
 
 let env: TestEnv
-beforeAll(async () => { env = await startTestEnv() }, 90_000)
+beforeAll(async () => { if (!noDocker) env = await startTestEnv() }, 90_000)
 afterAll(async () => { await env?.stop() })
 
-test('posts new activity once, threading rows of the same target', async () => {
+test.skipIf(noDocker)('posts new activity once, threading rows of the same target', async () => {
   process.env.SLACK_BOT_TOKEN = 'xoxb-test'
   const [org] = await env.db.insert(orgs).values({ slug: 'slack-int', name: 'Slack Org', settings: { slackChannel: 'C42' } }).returning()
   const [bot] = await env.db.insert(principals).values({ orgId: org.id, kind: 'agent', name: 'Build Bot' }).returning()

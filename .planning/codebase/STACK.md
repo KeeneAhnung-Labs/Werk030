@@ -25,7 +25,7 @@ Reference docs: `docs/06-ARCHITECTURE.md`, `docs/08-TECHNOLOGY-REGISTER.md`. Dis
 
 **Package Manager:**
 - Bun - lockfile `console/bun.lock` present
-- pip - `crews/requirements.txt` (no `pyproject.toml`, no `uv.lock`)
+- uv - `crews/pyproject.toml` with `crews/uv.lock` (replaced `requirements.txt` in Phase 2)
 - Cargo - `factory-cli/Cargo.lock` present
 
 ## Frameworks
@@ -42,7 +42,7 @@ Reference docs: `docs/06-ARCHITECTURE.md`, `docs/08-TECHNOLOGY-REGISTER.md`. Dis
 - testcontainers `^10.0.0` - Postgres/NATS in `console/tests/integration`
 - Playwright `^1.49.0` + `@axe-core/playwright` - E2E/a11y (`console/playwright.config.ts`)
 - `cargo test` - `factory-cli/`
-- pytest + ruff - crews (invoked via `uv run`, but neither is declared in `crews/requirements.txt`)
+- pytest + ruff + pip-audit - crews (declared in the `dev` group of `crews/pyproject.toml`, run via `uv run`)
 - Bash suite - `tests/run-safety.sh`
 
 **Build/Dev:**
@@ -91,7 +91,7 @@ Reference docs: `docs/06-ARCHITECTURE.md`, `docs/08-TECHNOLOGY-REGISTER.md`. Dis
 ## Doc vs code drift
 
 - `@nuxt/ui`: register says v3 `^3.0.0`; `console/package.json` pins `"2"`.
-- crewAI: register says `>=1.0.0`; `crews/requirements.txt` says `>=0.80.0`.
+- crewAI: register and `crews/pyproject.toml` both say `>=1.0.0`; `crews/uv.lock` resolves 1.15.50 (reconciled in Phase 2).
 - crews tooling: CLAUDE.md uses `uv run ruff/pytest`; there is no `pyproject.toml`/`uv.lock`, and ruff/pytest are undeclared.
 - Lockfile: `docker/Dockerfile.console` and `Dockerfile.workers` copy `bun.lockb*`, but the repo has `console/bun.lock` (text format) - `--frozen-lockfile` runs without it.
 - Paperclip adapter: docs describe it as the run path; it is not an installed dependency.

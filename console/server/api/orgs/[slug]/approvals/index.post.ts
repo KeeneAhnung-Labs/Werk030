@@ -9,7 +9,7 @@ const body = z.object({
   taskId: z.string().uuid().optional(),
   runId: z.string().uuid().optional(),
   assigneeId: z.string().uuid(),
-  payload: z.record(z.unknown()).default({}),
+  payload: z.record(z.string(), z.unknown()).default({}),
 })
 
 export default defineEventHandler(async (event) => {

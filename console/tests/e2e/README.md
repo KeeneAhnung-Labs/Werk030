@@ -33,7 +33,7 @@ playwright test --project=desktop tests/e2e/
 playwright test --project=mobile tests/e2e/
 
 # Specific test file
-playwright test tests/e2e/ui-flows.spec.ts
+playwright test tests/e2e/ui-flows.e2e.ts
 
 # UI mode (interactive)
 playwright test --ui tests/e2e/
@@ -93,9 +93,6 @@ Alternatively, update `testOrg` constant in test files to match your data.
 
 ## CI
 
-Tests run in CI on every PR. CI uses:
-- `docker compose up` for all services
-- `bun run dev` in background
-- `playwright test` after server ready
-
-See `.github/workflows/e2e.yml` (if exists) for CI configuration.
+These tests are not part of CI yet: they need a running console and a session cookie. Run them by
+hand with the commands above. The files end in `.e2e.ts`, not `.spec.ts`, so `bun test` does not
+load them.

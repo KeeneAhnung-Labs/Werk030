@@ -1,0 +1,4 @@
+# Exact toolchain for CI and local builds (FNFR-37). Bump on purpose, in its own commit.
+[toolchain]
+channel = "1.99.0"
+profile = "minimal"

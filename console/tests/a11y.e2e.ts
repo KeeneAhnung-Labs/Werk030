@@ -2,7 +2,7 @@
  * FNFR-82: WCAG 2.2 AA on inbox, request form, approval flow.
  * Requires: bun run dev (or BASE_URL set), seeded DB, valid SESSION_COOKIE.
  *
- * Run: playwright test --project=desktop console/tests/a11y.spec.ts
+ * Run: playwright test --project=desktop console/tests/a11y.e2e.ts
  */
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'

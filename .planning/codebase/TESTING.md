@@ -7,7 +7,7 @@
 **Runners (four, one per stack):**
 - Lanes/hooks: bash + `python3` unittest, driven by `tests/run-safety.sh` (runs every `tests/test-*.sh` and `tests/test_*.py`, continues after failure, fails at the end).
 - Rust: `cargo test` with inline `#[cfg(test)] mod tests` in `factory-cli/src/hook/*.rs` (6 modules); shell-level coverage of CLI subcommands lives in `tests/test-*.sh`.
-- Console: `bun:test` (`describe`/`test`/`expect`/`beforeAll`/`afterAll`); Playwright `@playwright/test` for `*.spec.ts` (`console/playwright.config.ts`, desktop + Pixel 5 projects, `BASE_URL` default `http://localhost:3000`); `@axe-core/playwright` for a11y.
+- Console: `bun:test` (`describe`/`test`/`expect`/`beforeAll`/`afterAll`); Playwright `@playwright/test` for `*.e2e.ts` (`console/playwright.config.ts`, desktop + Pixel 5 projects, `BASE_URL` default `http://localhost:3000`); `@axe-core/playwright` for a11y.
 - Crews: `uv run ruff check .` and `uv run pytest -m "not live"`. No pytest tests or config exist under `crews/` (only `crews/evals/{spec,launch}`), so pytest collects nothing.
 
 **Assertion Library:** `expect` (bun), `assert!` (Rust), `unittest` asserts (Python), `fail()`/`ok()` helpers (bash).
@@ -17,7 +17,7 @@
 bash tests/run-safety.sh                    # Offline safety suite (all lanes)
 bash tests/test-card.sh                     # One suite
 cd factory-cli && cargo test                # Rust unit tests
-cd console && bun test tests                # Console unit (also picks up *.spec.ts — those fail under bun)
+cd console && bun test tests                # Console unit (Playwright `*.e2e.ts` files are not picked up)
 cd console && bun test tests/integration    # Needs Docker (testcontainers)
 cd console && bunx playwright test          # E2E, needs running dev server
 cd crews && uv run ruff check . && uv run pytest -m "not live"
@@ -34,12 +34,12 @@ cd crews && uv run ruff check . && uv run pytest -m "not live"
 
 **Naming:**
 - `tests/test-<script>.sh` for bash scripts, `tests/test_<module>.py` for Python scripts.
-- `*.test.ts` = bun; `*.spec.ts` = Playwright (`a11y.spec.ts`, `mobile.spec.ts`, `ui-flows.spec.ts`).
+- `*.test.ts` = bun; `*.e2e.ts` = Playwright (`a11y.e2e.ts`, `mobile.e2e.ts`, `ui-flows.e2e.ts`).
 
 **Structure:**
 ```
 tests/                 test-*.sh, test_*.py, fixtures/, run-safety.sh
-console/tests/         *.test.ts (bun), *.spec.ts (playwright)
+console/tests/         *.test.ts (bun), *.e2e.ts (playwright)
 console/tests/integration/  helpers.ts + *.test.ts (testcontainers)
 factory-cli/src/hook/  inline mod tests
 ```
@@ -123,7 +123,7 @@ cd console && bun test --coverage tests
 
 **Integration Tests:** `console/tests/integration/` (authz matrix against a production build, budget, queue admission, rbac) — need Docker.
 
-**E2E Tests:** Playwright `console/tests/*.spec.ts`; `ui-flows.spec.ts` needs `NODE_ENV=development bun run dev` (dev mock session).
+**E2E Tests:** Playwright `console/tests/*.e2e.ts`; `ui-flows.e2e.ts` needs `NODE_ENV=development bun run dev` (dev mock session).
 
 **Evals:** `evals/`, `crews/evals/` — paid/live, never in `run-safety.sh`.
 

@@ -14,6 +14,9 @@ export interface TestEnv {
 
 const MIGRATIONS_DIR = join(import.meta.dir, '../../server/db/migrations')
 
+// Hosted macOS CI runners have no Docker: FACTORY_NO_DOCKER=1 skips the suites that need testcontainers.
+export const noDocker = process.env.FACTORY_NO_DOCKER === '1'
+
 export async function startTestEnv(): Promise<TestEnv> {
   const [pg, nats] = await Promise.all([
     new GenericContainer('postgres:16-alpine')

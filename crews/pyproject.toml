@@ -1,0 +1,37 @@
+[project]
+name = "factory-crews"
+version = "0.1.0"
+description = "Werk030 crews: FastAPI + crewAI service for non-code agents"
+requires-python = ">=3.12,<3.14"
+# Floors come from docs/08-TECHNOLOGY-REGISTER.md; exact versions live in uv.lock (FNFR-37).
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "crewai>=1.0.0",
+    "nats-py>=2.9.0",
+    "anthropic>=0.40.0",
+    "pydantic>=2.10.0",
+    "python-dotenv>=1.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+    "pip-audit>=2.7",
+]
+
+[tool.uv]
+package = false # an application, not a library
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["live: calls a real model or the network; excluded in CI"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# The classes the 30 Nov baseline reported: import order, unused import, unused noqa, blind except,
+# env default type. Add rules only with a reason.
+select = ["E", "F", "I", "B", "BLE", "RUF100", "PLW1508"]

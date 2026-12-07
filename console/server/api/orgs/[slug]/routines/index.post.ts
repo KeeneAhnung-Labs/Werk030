@@ -8,7 +8,7 @@ const body = z.object({
   kind: z.enum(['cron', 'webhook', 'friday-summary', 'marketing-content', 'marketing-seo']),
   cronExpr: z.string().optional(),
   agentId: z.string().uuid().optional(),
-  taskTemplate: z.record(z.unknown()).default({}),
+  taskTemplate: z.record(z.string(), z.unknown()).default({}),
   idempotencyWindowSeconds: z.number().int().positive().default(300),
 })
 

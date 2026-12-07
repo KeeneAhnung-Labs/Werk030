@@ -60,7 +60,7 @@ bun-debug.log*
 pip-log.txt
 
 # --- Dependencies --------------------------------------------------------
-# `bun.lock`, `Cargo.lock` and `requirements.txt` stay tracked on purpose:
+# `bun.lock`, `Cargo.lock` and `uv.lock` stay tracked on purpose:
 # they pin dependency versions and belong in git.
 node_modules/
 
