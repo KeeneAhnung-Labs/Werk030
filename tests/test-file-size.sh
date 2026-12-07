@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# FNFR-70 / AGENTS.md rule 16: no tracked file over 500 lines. Lockfiles are generated, so they are exempt.
+# FNFR-70 / AGENTS.md rule 16: no tracked file over 500 lines. Lockfiles and drizzle-kit snapshots are generated, so they are exempt.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 LIMIT=500
 bad=0
 while IFS= read -r -d '' f; do
   [ -f "$f" ] || continue                      # deleted but still in the index
-  case "$f" in *.lock|*/package-lock.json|package-lock.json) continue ;; esac
+  case "$f" in *.lock|*/package-lock.json|package-lock.json|console/server/db/migrations/meta/*.json) continue ;; esac
   grep -Iq . "$f" 2>/dev/null || continue      # skip binary and empty files
   n=$(wc -l < "$f" | tr -d ' ')
   if [ "$n" -gt "$LIMIT" ]; then
