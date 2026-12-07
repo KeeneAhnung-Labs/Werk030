@@ -82,7 +82,7 @@ jobs:
           uv run pytest -m "not live"
 
       - name: Hook benchmark (FNFR-01)
-        run: bash tests/bench-fnfr01.sh
+        run: bash .github/scripts/annotate.sh "bench-fnfr01 (${{ matrix.os }})" bash tests/bench-fnfr01.sh
 
   security:
     name: security (ubuntu-24.04-arm)
@@ -110,15 +110,23 @@ jobs:
           echo "${GITLEAKS_ARM64_SHA256}  $d/$f" | sha256sum -c -
           tar -xzf "$d/$f" -C "$d" gitleaks
           "$d/gitleaks" git --no-banner --redact --exit-code 1 .
+      # annotate.sh repeats each audit's output as an annotation, which is readable without a token.
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked --version "${CARGO_AUDIT_VERSION}"
       - name: cargo audit
-        run: |
-          set -euo pipefail
-          cargo install cargo-audit --locked --version "${CARGO_AUDIT_VERSION}"
-          cd factory-cli && cargo audit
+        if: ${{ !cancelled() }}
+        working-directory: factory-cli
+        run: bash ../.github/scripts/annotate.sh "cargo audit" cargo audit
       - name: bun audit
+        if: ${{ !cancelled() }}
         working-directory: console
         # Owner decision 7 Dec 2026: fail on high and above; moderate and low are neither printed nor gated.
-        run: bun install --frozen-lockfile && bun audit --audit-level=high
+        run: |
+          bun install --frozen-lockfile
+          bash ../.github/scripts/annotate.sh "bun audit" bun audit --audit-level=high
       - name: pip-audit
+        if: ${{ !cancelled() }}
         working-directory: crews
-        run: uv sync --locked && uv run pip-audit
+        run: |
+          uv sync --locked
+          bash ../.github/scripts/annotate.sh "pip-audit" uv run pip-audit
