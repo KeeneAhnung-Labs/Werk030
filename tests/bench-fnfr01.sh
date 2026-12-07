@@ -31,14 +31,23 @@ p95="${sorted[$p95_idx]}"
 min="${sorted[0]}" max="${sorted[$((N-1))]}"
 sum=0; for t in "${times[@]}"; do sum=$((sum + t)); done
 avg=$(( sum / N ))
-# ru_maxrss is bytes on macOS and kilobytes on Linux.
+# macOS: ru_maxrss of the child, in bytes. Linux: ru_maxrss also counts the forked Python parent's own
+# memory (~10 MB) before exec, so read the hook's VmHWM from /proc while it waits for stdin instead.
+# shortcut: the Linux reading is taken before the hook parses its input, so it can miss the last few
+# hundred KB; upgrade to GNU time if that ever matters.
 RSS_MB=$(python3 -c "
-import subprocess,sys
+import subprocess,sys,time
 p=subprocess.Popen(['$FACTORY_CLI','hook','guard-secrets'],stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-p.communicate(b'$FIXTURE')
-import resource; r=resource.getrusage(resource.RUSAGE_CHILDREN)
-div = 1024*1024 if sys.platform == 'darwin' else 1024
-sys.stdout.write(f'{r.ru_maxrss/div:.1f}')
+p.stdin.write(b'$FIXTURE'); p.stdin.flush()
+if sys.platform.startswith('linux'):
+    time.sleep(0.2)
+    kb=next(int(l.split()[1]) for l in open(f'/proc/{p.pid}/status') if l.startswith('VmHWM:'))
+    p.stdin.close(); p.wait()
+    sys.stdout.write(f'{kb/1024:.1f}')
+else:
+    p.stdin.close(); p.wait()
+    import resource
+    sys.stdout.write(f'{resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss/(1024*1024):.1f}')
 " 2>/dev/null || echo "?")
 echo "FNFR-01 guard-hook overhead ($N calls):"
 echo "  min=${min}ms  avg=${avg}ms  p95=${p95}ms  max=${max}ms"
