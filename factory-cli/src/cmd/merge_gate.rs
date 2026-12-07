@@ -3,10 +3,10 @@ use std::env;
 use std::fs;
 use std::io::Write as IoWrite;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::github_read;
+use super::{github_read, helpers};
 
 fn now_secs() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0) }
 
@@ -46,7 +46,16 @@ impl Drop for LockGuard {
 
 fn say(pr: &str, msg: &str) { eprintln!("[merge-gate #{}] {}", pr, msg); }
 
-fn find_script(here: &Path, name: &str) -> PathBuf { here.join(name) }
+// Output goes straight to the file: an unread pipe fills up, and the command never finishes.
+fn run_verify(cmd: &str, dir: &Path, log: &Path) -> bool {
+    let log = fs::File::create(log).ok().and_then(|f| Some((f.try_clone().ok()?, f)));
+    let (out, err) = match log {
+        Some((out, err)) => (Stdio::from(out), Stdio::from(err)),
+        None => (Stdio::null(), Stdio::null()),
+    };
+    Command::new("sh").args(["-c", cmd]).current_dir(dir).stdout(out).stderr(err)
+        .status().map(|s| s.success()).unwrap_or(false)
+}
 
 fn pr_head(github_read_path: &str, pr: &str, repo: &str) -> Result<(String, String), i32> {
     let mut args = vec!["pr".to_string(), "view".to_string(), pr.to_string(),
@@ -131,21 +140,16 @@ pub fn run(args: Vec<String>) -> i32 {
     let cfg_text = match fs::read_to_string(&cfg_path) { Ok(s) => s, Err(_) => { eprintln!("config not found: {}", cfg_path); return 66; } };
     let cfg: Value = match serde_json::from_str(&cfg_text) { Ok(v) => v, Err(e) => { eprintln!("config parse error: {}", e); return 66; } };
 
-    // Determine scripts directory
-    let here = scripts_dir.as_ref().map(PathBuf::from).unwrap_or_else(|| {
-        env::current_exe().ok().and_then(|e| {
-            for anc in e.ancestors().skip(1).take(5) {
-                let p = anc.join("scripts");
-                if p.exists() { return Some(p); }
-            }
-            None
-        }).unwrap_or_else(|| PathBuf::from("scripts"))
-    });
-    let vr_script = here.join("factory-verification-ready.py");
-    let github_read_script = here.join("factory-github-read.py");
+    // --scripts-dir overrides; otherwise each helper is looked up on its own
+    let helper = |name: &str| match &scripts_dir {
+        Some(dir) => Path::new(dir).join(name),
+        None => helpers::find(name).unwrap_or_default(),
+    };
+    let vr_script = helper("factory-verification-ready.py");
+    let github_read_script = helper("factory-github-read.py");
     let github_read_path = if github_read_script.exists() { github_read_script.to_string_lossy().into_owned() } else { String::new() };
-    let merge_policy_script = here.join("factory-merge-policy.py");
-    let approval_script = here.join("factory-approval.py");
+    let merge_policy_script = helper("factory-merge-policy.py");
+    let approval_script = helper("factory-approval.py");
 
     // verification-ready check (before lock)
     if vr_script.exists() {
@@ -159,9 +163,7 @@ pub fn run(args: Vec<String>) -> i32 {
     }
 
     let base = cfg.get("base_branch").and_then(Value::as_str).unwrap_or("main").to_string();
-    let repo = cfg.pointer("/repo/remote").and_then(Value::as_str).unwrap_or("")
-        .to_string().trim_end_matches(".git").to_string();
-    let repo = regex::Regex::new(r"^(?:https?://github\.com/|git@github\.com:)").unwrap().replace(&repo, "").to_string();
+    let repo = helpers::repo_slug(cfg.pointer("/repo/remote").and_then(Value::as_str).unwrap_or(""));
     let repo_path = cfg.pointer("/repo/path").and_then(Value::as_str).unwrap_or(".").to_string();
 
     // Parse verify_commands, filtering out blank/null/NUL entries
@@ -277,14 +279,13 @@ pub fn run(args: Vec<String>) -> i32 {
     for cmd in &verify {
         say(&pr_num, &format!("verify: {}", cmd));
         let log_path = scratch.join(".verify.log");
-        let log_file = fs::File::create(&log_path).ok();
-        let status = Command::new("sh").args(["-c", cmd]).current_dir(&scratch)
-            .stdout(log_file.as_ref().map(|_| std::process::Stdio::piped()).unwrap_or_else(std::process::Stdio::null))
-            .stderr(log_file.as_ref().map(|_| std::process::Stdio::piped()).unwrap_or_else(std::process::Stdio::null))
-            .status().map(|s| s.success()).unwrap_or(false);
+        let status = run_verify(cmd, &scratch, &log_path);
         if !status {
             say(&pr_num, &format!("FAILED: {}", cmd));
-            if let Ok(log) = fs::read_to_string(&log_path) { for line in log.lines().rev().take(30).collect::<Vec<_>>().iter().rev() { eprintln!("{}", line); } }
+            let log = fs::read(&log_path).unwrap_or_default();
+            let log = String::from_utf8_lossy(&log);
+            let lines: Vec<&str> = log.lines().collect();
+            for line in &lines[lines.len().saturating_sub(30)..] { eprintln!("{}", line); }
             say(&pr_num, &format!("the branch is stale against {} — send it back to Build for a rebase pass", base));
             return 2;
         }

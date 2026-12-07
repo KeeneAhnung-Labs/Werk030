@@ -118,4 +118,10 @@ echo "$OUT10" | jq -e '.["61"].verdict == "sequence" and .["61"].tag == "overlap
 echo "$OUT10" | jq -e '.["62"].verdict == "proceed" and (.["60"] | has("_files") | not)' >/dev/null \
   || fail "#62 is clean and no internal _files leaks: $OUT10"
 
-echo "PASS: test-preflight.sh (10 scenarios)"
+# 11 — a long PR history must not blow ARG_MAX (1 MiB on macOS, 128 KiB per
+#      argument on Linux): the lists reach jq on stdin, never as arguments.
+jq -n '[{number:90,title:"Unrelated history",body:("x" * 1500000),url:"u90"}]' > "$FX/merged.json"
+OUT11=$(run --issues 62) || fail "a 1.5 MB PR history must not crash pre-flight"
+echo "$OUT11" | jq -e '.["62"].verdict == "proceed"' >/dev/null || fail "#62 must still proceed: $OUT11"
+
+echo "PASS: test-preflight.sh (11 scenarios)"

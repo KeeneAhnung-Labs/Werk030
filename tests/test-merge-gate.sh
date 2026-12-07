@@ -160,4 +160,19 @@ RC=0; STUB_OID="$SHA" STUB_MERGE_RC=1 gate --expect-head "$SHA" >/dev/null 2>&1 
 [ ! -f "$TMP/cleanup.ran" ] || fail "cleanup must not run when the merge was refused"
 teardown
 
+# 26 — a verify command that prints more than a pipe holds still finishes: a hang here would keep
+#      the merge lock. perl's alarm stands in for `timeout`, which macOS lacks.
+NOISE='head -c 300000 /dev/zero | tr "\0" x; echo'
+verify_only() { jq --arg c "$1" '.verify_commands = [$c]' "$TMP/c.json" > "$TMP/c2.json" && mv "$TMP/c2.json" "$TMP/c.json"; }
+timed_gate() { STUB_OID="$SHA" perl -e 'alarm 60; exec @ARGV' "$GATE" --config "$TMP/c.json" --pr 1 --expect-head "$SHA" 2>&1; }
+head_setup
+verify_only "$NOISE"
+RC=0; timed_gate >/dev/null || RC=$?
+[ "$RC" -eq 0 ] || fail "a noisy verify command must finish and merge, got $RC"
+verify_only "$NOISE; echo THE-LAST-LINE >&2; false"
+RC=0; OUT=$(timed_gate) || RC=$?
+[ "$RC" -eq 2 ] || fail "a noisy failing command should exit 2, got $RC"
+case "$OUT" in *THE-LAST-LINE*) ;; *) fail "the failure must show the end of the command's output" ;; esac
+teardown
+
 echo "PASS: test-merge-gate.sh (lock, readiness and head-guard scenarios)"

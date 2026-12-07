@@ -3,7 +3,7 @@ use std::fs;
 use std::io::Write as IoWrite;
 use std::process::{Command, Stdio};
 
-use super::github_read;
+use super::{github_read, helpers};
 
 // The jq core from preflight.sh (line 73-end of jq script)
 const JQ_SCRIPT: &str = include_str!("impl/preflight_jq.jq");
@@ -33,8 +33,8 @@ pub fn run(args: Vec<String>) -> i32 {
     }
 
     // Guard check (optional - skip on error to avoid blocking the run)
-    if let Some(ref gs) = find_script("factory-gh-guard.sh") {
-        let _ = Command::new("bash").args(["-c", &format!(". '{}'; factory_gh_guard_check 200", gs)]).status();
+    if let Some(gs) = helpers::find("factory-gh-guard.sh") {
+        let _ = Command::new("bash").args(["-c", &format!(". '{}'; factory_gh_guard_check 200", gs.display())]).status();
     }
 
     // 3 list calls — use "json" kind to get raw response (jq handles validation)
@@ -58,11 +58,11 @@ pub fn run(args: Vec<String>) -> i32 {
     // Run the jq script
     let files_str = files.as_deref().unwrap_or("");
     let th: f64 = threshold.parse().unwrap_or(0.6);
-    let result = run_jq(JQ_SCRIPT, &[
-        ("targets", &targets_json), ("merged", &merged), ("open", &open),
-        ("closed", &closed), ("cards", &cards), ("th", &th.to_string()),
-    ], files_str);
-    match result {
+    // The lists go to jq on stdin: a long PR history exceeds ARG_MAX as arguments.
+    let input = format!(
+        r#"{{"targets":{targets_json},"merged":{merged},"open":{open},"closed":{closed},"cards":{cards},"th":{th}}}"#
+    );
+    match run_jq(&input, files_str) {
         Ok(out) => { print!("{}", out); 0 }
         Err(e) => { eprintln!("preflight jq error: {}", e); 1 }
     }
@@ -75,30 +75,20 @@ fn required_read(gh_args: &[&str], kind: &str) -> Result<String, i32> {
     Ok(txt.trim().to_string())
 }
 
-fn run_jq(script: &str, json_args: &[(&str, &str)], files_str: &str) -> Result<String, String> {
-    let mut cmd = Command::new("jq");
-    cmd.arg("-n");
-    for (name, val) in json_args {
-        cmd.args(["--argjson", name, val]);
+fn run_jq(input: &str, files_str: &str) -> Result<String, String> {
+    let script = format!(". as {{$targets, $merged, $open, $closed, $cards, $th}} | {JQ_SCRIPT}");
+    let mut child = Command::new("jq")
+        .args(["--arg", "files", files_str, &script])
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("jq exec failed: {}", e))?;
+    // A short write leaves truncated JSON, which jq rejects below.
+    if let Some(mut stdin) = child.stdin.take() {
+        let _ = stdin.write_all(input.as_bytes());
     }
-    cmd.args(["--arg", "files", files_str]);
-    cmd.arg(script);
-    cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
-    let out = cmd.output().map_err(|e| format!("jq exec failed: {}", e))?;
+    let out = child.wait_with_output().map_err(|e| format!("jq exec failed: {}", e))?;
     if !out.status.success() {
         return Err(String::from_utf8_lossy(&out.stderr).into_owned());
     }
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
-}
-
-fn find_script(name: &str) -> Option<String> {
-    if let Ok(exe) = env::current_exe() {
-        for anc in exe.ancestors().skip(1).take(5) {
-            let p = anc.join("scripts").join(name);
-            if p.exists() { return Some(p.to_string_lossy().into_owned()); }
-        }
-    }
-    let p = std::path::PathBuf::from("scripts").join(name);
-    if p.exists() { return Some(p.to_string_lossy().into_owned()); }
-    None
 }

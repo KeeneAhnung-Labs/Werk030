@@ -3,7 +3,7 @@ use std::fs;
 use std::io::Write as IoWrite;
 use std::process::{Command, Stdio};
 
-use super::github_read;
+use super::{github_read, helpers};
 
 const JQ_SCRIPT: &str = include_str!("impl/deps_jq.jq");
 
@@ -24,11 +24,19 @@ pub fn run(args: Vec<String>) -> i32 {
         }
     }
 
+    match graph(&repo, &only, from_path.as_deref()) {
+        Ok(json) => { print!("{}", json); 0 }
+        Err(code) => code,
+    }
+}
+
+/// The dependency graph of the open issues, with the approval state of the ones waiting on a human.
+pub fn graph(repo: &str, only: &str, from_path: Option<&str>) -> Result<String, i32> {
     // Load issues
-    let issues_json = if let Some(ref path) = from_path {
-        match fs::read_to_string(path) { Ok(s) => s, Err(_) => { eprintln!("could not read --from file"); return 64; } }
+    let issues_json = if let Some(path) = from_path {
+        match fs::read_to_string(path) { Ok(s) => s, Err(_) => { eprintln!("could not read --from file"); return Err(64); } }
     } else {
-        if repo.is_empty() { eprintln!("--repo <owner/name> is required"); return 64; }
+        if repo.is_empty() { eprintln!("--repo <owner/name> is required"); return Err(64); }
         let query = "query($owner:String!,$repo:String!,$endCursor:String){\
             repository(owner:$owner,name:$repo){\
             issues(states:OPEN,first:100,after:$endCursor){\
@@ -41,10 +49,10 @@ pub fn run(args: Vec<String>) -> i32 {
             "-F", &format!("repo={}", repo.split('/').nth(1).unwrap_or(""))]
             .iter().map(|s| s.to_string()).collect();
         let (pages_txt, _) = match github_read::read(&gh_args, "issues", None, false) {
-            Ok(r) => r, Err(c) => return c,
+            Ok(r) => r, Err(c) => return Err(c),
         };
         // Extract nodes from all pages
-        let pages: serde_json::Value = match serde_json::from_str(&pages_txt) { Ok(v) => v, Err(_) => return 64 };
+        let pages: serde_json::Value = match serde_json::from_str(&pages_txt) { Ok(v) => v, Err(_) => return Err(64) };
         let empty = vec![];
         let pages_arr = pages.as_array().unwrap_or(&empty);
         let nodes: Vec<serde_json::Value> = pages_arr.iter().flat_map(|p| {
@@ -54,33 +62,29 @@ pub fn run(args: Vec<String>) -> i32 {
     };
 
     // Run the jq script
-    let result = run_jq(JQ_SCRIPT, &only, &issues_json);
-    let graph_json = match result { Ok(s) => s, Err(e) => { eprintln!("deps jq error: {}", e); return 1; } };
+    let graph_json = match run_jq(JQ_SCRIPT, only, &issues_json) {
+        Ok(s) => s,
+        Err(e) => { eprintln!("deps jq error: {}", e); return Err(1); }
+    };
 
-    // Approval enrichment: with empty repo, just set needsYouDone=false (approval.py --deps --repo "")
-    if repo.is_empty() || from_path.is_some() {
-        // Offline mode: needsYouDone already false from jq; just print
-        print!("{}", graph_json);
-        return 0;
+    // Offline mode: needsYouDone is already false from jq
+    if repo.is_empty() || from_path.is_some() { return Ok(graph_json); }
+    with_approvals(repo, graph_json)
+}
+
+// A failed approval read fails the graph: a partial answer would leave an approved card Blocked.
+fn with_approvals(repo: &str, graph_json: String) -> Result<String, i32> {
+    let Some(script) = helpers::find("factory-approval.py") else { return Ok(graph_json) };
+    let mut child = Command::new("python3")
+        .arg(script).args(["--deps", "--repo", repo])
+        .stdin(Stdio::piped()).stdout(Stdio::piped())
+        .spawn().map_err(|e| { eprintln!("deps: could not start the approval check: {}", e); 1 })?;
+    if let Some(mut stdin) = child.stdin.take() {
+        let _ = stdin.write_all(graph_json.as_bytes());
     }
-
-    // Online mode: call approval.py --deps --repo
-    let approval_script = find_script("factory-approval.py");
-    let final_json = if let Some(ref script) = approval_script {
-        let mut child = Command::new("python3")
-            .arg(script).args(["--deps", "--repo", &repo])
-            .stdin(Stdio::piped()).stdout(Stdio::piped())
-            .spawn();
-        if let Ok(mut child) = child {
-            if let Some(mut stdin) = child.stdin.take() {
-                let _ = stdin.write_all(graph_json.as_bytes());
-            }
-            child.wait_with_output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or(graph_json)
-        } else { graph_json }
-    } else { graph_json };
-
-    print!("{}", final_json);
-    0
+    let out = child.wait_with_output().map_err(|_| 1)?;
+    if !out.status.success() { return Err(out.status.code().unwrap_or(1)); }
+    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
 fn run_jq(script: &str, only: &str, issues_json: &str) -> Result<String, String> {
@@ -94,16 +98,4 @@ fn run_jq(script: &str, only: &str, issues_json: &str) -> Result<String, String>
     let out = child.wait_with_output().map_err(|e| format!("jq: {}", e))?;
     if !out.status.success() { return Err(String::from_utf8_lossy(&out.stderr).into_owned()); }
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
-}
-
-fn find_script(name: &str) -> Option<String> {
-    if let Ok(exe) = env::current_exe() {
-        for anc in exe.ancestors().skip(1).take(5) {
-            let p = anc.join("scripts").join(name);
-            if p.exists() { return Some(p.to_string_lossy().into_owned()); }
-        }
-    }
-    let p = std::path::PathBuf::from("scripts").join(name);
-    if p.exists() { return Some(p.to_string_lossy().into_owned()); }
-    None
 }

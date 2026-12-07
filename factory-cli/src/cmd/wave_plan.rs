@@ -3,6 +3,8 @@ use std::collections::HashMap;
 use std::fs;
 use std::process::Command;
 
+use super::helpers;
+
 fn labels_of(item: &Value) -> Vec<String> {
     let mut labels: Vec<String> = Vec::new();
     // labels on the item itself
@@ -42,12 +44,60 @@ fn has_no_assignees(item: &Value) -> bool {
     item.pointer("/content/assignees").and_then(Value::as_array).map(|a| a.is_empty()).unwrap_or(true)
 }
 
+type Deps = HashMap<String, Value>;
+
+fn parse_deps(text: &str) -> Option<Deps> {
+    let graph: Value = serde_json::from_str(text).ok()?;
+    Some(graph.as_object().map(|m| m.iter().filter(|(k, _)| !k.starts_with('$')).map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default())
+}
+
+// --items and --deps inject the board and the graph; whichever is missing is read from GitHub.
+fn load_inputs(cfg: &Value, items_file: Option<&str>, deps_file: Option<&str>) -> Result<(Value, Deps), i32> {
+    let remote = cfg.pointer("/repo/remote").and_then(Value::as_str).unwrap_or("");
+    if deps_file.is_none() && remote.is_empty() {
+        eprintln!("config.repo.remote is required to derive dependencies");
+        return Err(66);
+    }
+    let items = match items_file {
+        Some(path) => fs::read_to_string(path).ok().and_then(|s| serde_json::from_str(&s).ok())
+            .ok_or_else(|| { eprintln!("items file not found: {}", path); 66 })?,
+        None => live_items(cfg)?,
+    };
+    let deps = match deps_file {
+        Some(path) => fs::read_to_string(path).ok().and_then(|s| parse_deps(&s))
+            .ok_or_else(|| { eprintln!("deps file not found: {}", path); 66 })?,
+        None => {
+            let repo = helpers::repo_slug(remote);
+            parse_deps(&super::deps::graph(&repo, "", None)?)
+                .ok_or_else(|| { eprintln!("could not derive the dependency graph for {}", repo); 1 })?
+        }
+    };
+    Ok((items, deps))
+}
+
+fn live_items(cfg: &Value) -> Result<Value, i32> {
+    let owner = cfg.pointer("/project/owner").and_then(Value::as_str).unwrap_or("");
+    let number = cfg.pointer("/project/number").and_then(|v| v.as_i64().map(|n| n.to_string()).or_else(|| v.as_str().map(String::from))).unwrap_or_default();
+    if owner.is_empty() || number.is_empty() {
+        eprintln!("config.project.owner and config.project.number are required to read the board");
+        return Err(66);
+    }
+    super::card::board_items(owner, &number)
+}
+
 pub fn run(args: Vec<String>) -> i32 {
+    // Fixed read commands: a malformed payload is GitHub's, so it halts (#32)
+    std::env::set_var("FACTORY_GITHUB_READ_STRICT", "1");
     let mut config_path: Option<String> = None;
     let mut items_file: Option<String> = None;
     let mut deps_file: Option<String> = None;
     let mut i = 0;
     while i < args.len() {
+        // A flag without its value must not silently turn into a live read.
+        if matches!(args[i].as_str(), "--items" | "--deps") && i + 1 == args.len() {
+            eprintln!("{} needs a value", args[i]);
+            return 64;
+        }
         match args[i].as_str() {
             "--config" => { config_path = args.get(i + 1).cloned(); i += 2; }
             "--items" => { items_file = args.get(i + 1).cloned(); i += 2; }
@@ -60,9 +110,8 @@ pub fn run(args: Vec<String>) -> i32 {
     let cfg: Value = match serde_json::from_str(&cfg_text) { Ok(v) => v, Err(e) => { eprintln!("config parse error: {}", e); return 66; } };
 
     // verification-ready check: call python if available
-    let vr_script = find_script("factory-verification-ready.py");
-    if let Some(ref script) = vr_script {
-        let status = Command::new("python3").args([script, "--config", "-"])
+    if let Some(script) = helpers::find("factory-verification-ready.py") {
+        let status = Command::new("python3").arg(script).args(["--config", "-"])
             .stdin(std::process::Stdio::piped()).spawn()
             .and_then(|mut child| { use std::io::Write; child.stdin.take().map(|mut s| s.write_all(cfg_text.as_bytes())); child.wait() });
         if let Ok(s) = status { if !s.success() { return s.code().unwrap_or(9); } }
@@ -82,34 +131,10 @@ pub fn run(args: Vec<String>) -> i32 {
     }
 
     let max_workers = cfg.get("max_workers").and_then(Value::as_i64).unwrap_or(0);
-    let owner = cfg.pointer("/project/owner").and_then(Value::as_str).unwrap_or("");
-    let number = cfg.pointer("/project/number").and_then(|v| v.as_i64().map(|n| n.to_string()).or_else(|| v.as_str().map(String::from))).unwrap_or_default();
 
-    let items: Value = if let Some(ref path) = items_file {
-        match fs::read_to_string(path).ok().and_then(|s| serde_json::from_str(&s).ok()) {
-            Some(v) => v,
-            None => { eprintln!("items file not found: {}", path); return 66; }
-        }
-    } else {
-        // Live fetch via factory card items
-        let card_args: Vec<String> = ["--owner", owner, "--number", &number, "items"].iter().map(|s| s.to_string()).collect();
-        let rc = super::card::run(card_args);
-        if rc != 0 { return rc; }
-        // This path only used in live mode; in test mode --items is always provided
-        return 0; // shortcut: won't happen in test suite
-    };
-
-    let deps: HashMap<String, Value> = if let Some(ref path) = deps_file {
-        match fs::read_to_string(path).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()) {
-            Some(v) => v.as_object().map(|m| m.iter().filter(|(k, _)| !k.starts_with('$')).map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default(),
-            None => { eprintln!("deps file not found: {}", path); return 66; }
-        }
-    } else {
-        let repo = cfg.pointer("/repo/remote").and_then(Value::as_str).unwrap_or("");
-        if repo.is_empty() { eprintln!("config.repo.remote is required to derive dependencies"); return 66; }
-        // Would call factory-deps.sh; for now signal the error
-        eprintln!("could not derive the dependency graph for {}", repo);
-        return 1;
+    let (items, deps) = match load_inputs(&cfg, items_file.as_deref(), deps_file.as_deref()) {
+        Ok(inputs) => inputs,
+        Err(code) => return code,
     };
 
     let all_items = items.get("items").and_then(Value::as_array).map(Vec::clone).unwrap_or_default();
@@ -192,19 +217,4 @@ pub fn run(args: Vec<String>) -> i32 {
 
     println!("{}", json!({"cards": picked, "sweep": sweep, "resume": resume, "refreshApproval": refresh, "flag": flag, "stranded": stranded}));
     0
-}
-
-fn find_script(name: &str) -> Option<String> {
-    // Look relative to the executable, then relative to common known paths
-    if let Ok(exe) = std::env::current_exe() {
-        // factory-cli/target/release/factory → factory-cli/target/release/../../../scripts/name
-        for ancestor in exe.ancestors().skip(1).take(5) {
-            let p = ancestor.join("scripts").join(name);
-            if p.exists() { return Some(p.to_string_lossy().into_owned()); }
-        }
-    }
-    // Check scripts/ relative to CWD
-    let p = std::path::PathBuf::from("scripts").join(name);
-    if p.exists() { return Some(p.to_string_lossy().into_owned()); }
-    None
 }
