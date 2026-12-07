@@ -188,7 +188,7 @@ export async function listUnread(db: Db, me: { orgId: string; principalId: strin
   const rows = await db.select({
     id: agentMessages.id, threadId: agentMessages.threadId, taskId: agentMessages.taskId, kind: agentMessages.kind,
     text: agentMessages.text, links: agentMessages.links, createdAt: agentMessages.createdAt,
-    fromRole: principals.agentRole, fromName: principals.name,
+    fromPrincipalId: agentMessages.fromPrincipalId, fromRole: principals.agentRole, fromName: principals.name,
   }).from(agentMessageReceipts)
     .innerJoin(agentMessages, eq(agentMessages.id, agentMessageReceipts.messageId))
     .innerJoin(principals, eq(principals.id, agentMessages.fromPrincipalId))
