@@ -5,7 +5,7 @@ use std::io::Write as IoWrite;
 use std::path::PathBuf;
 use std::process::Command;
 
-use super::github_read;
+use super::{github_read, helpers};
 
 fn cache_dir(repo_path: Option<&str>) -> PathBuf {
     if let Ok(d) = env::var("FACTORY_CARD_CACHE_DIR") { return PathBuf::from(d); }
@@ -182,6 +182,53 @@ impl Context {
     }
 }
 
+/// Every card on the board, or an error: a partial read must never look like a short board.
+pub fn board_items(owner: &str, number: &str) -> Result<Value, i32> {
+    let query = "query($owner:String!,$number:Int!,$endCursor:String){repositoryOwner(login:$owner){... on ProjectV2Owner {projectV2(number:$number){items(first:100,after:$endCursor){totalCount pageInfo{hasNextPage endCursor} nodes{id fieldValueByName(name:\"Status\"){... on ProjectV2ItemFieldSingleSelectValue{name}} content{__typename ... on Issue{number title url repository{nameWithOwner} assignees(first:1){nodes{login}} labels(first:30){nodes{name}}} ... on PullRequest{number title url repository{nameWithOwner} labels(first:30){nodes{name}}} ... on DraftIssue{title}}}}}}}}";
+    let number_int: i64 = number.parse().unwrap_or(0);
+    let str_args: Vec<String> = ["api", "graphql", "--paginate", "--slurp",
+        "-f", &format!("query={}", query),
+        "-F", &format!("owner={}", owner),
+        "-F", &format!("number={}", number_int)]
+        .iter().map(|s| s.to_string()).collect();
+    let (_, pages) = match github_read::read(&str_args, "json", None, false) { Ok(r) => r, Err(e) => return Err(e) };
+    if !no_errors(&pages) { eprintln!("board read returned errors"); return Err(69); }
+    let pages = pages.as_array().unwrap();
+    let all_nodes: Vec<Value> = pages.iter().flat_map(|p| {
+        p.pointer("/data/repositoryOwner/projectV2/items/nodes").and_then(Value::as_array).into_iter().flatten().cloned()
+    }).collect();
+    let total = pages.first().and_then(|p| p.pointer("/data/repositoryOwner/projectV2/items/totalCount")).and_then(Value::as_i64).unwrap_or(-1);
+    let items: Vec<Value> = all_nodes.iter().filter(|n| n.get("content").is_some()).map(|n| {
+        let content = n.get("content").unwrap();
+        let ctype = content.get("__typename").and_then(Value::as_str).unwrap_or("");
+        let title = content.get("title").and_then(Value::as_str).unwrap_or("");
+        let mut item = json!({"id": n.get("id"), "title": title,
+            "content": json!({"type": ctype, "title": title})});
+        if ctype != "DraftIssue" {
+            item["content"]["number"] = content.get("number").cloned().unwrap_or(json!(null));
+            item["content"]["url"] = content.get("url").cloned().unwrap_or(json!(null));
+            item["content"]["repository"] = content.pointer("/repository/nameWithOwner").cloned().unwrap_or(json!(null));
+        }
+        if ctype == "Issue" {
+            // A claimed card must not be planned again, so the planner needs the logins.
+            let logins: Vec<&str> = content.pointer("/assignees/nodes").and_then(Value::as_array).into_iter().flatten()
+                .filter_map(|a| a.get("login").and_then(Value::as_str)).collect();
+            item["content"]["assignees"] = json!(logins);
+        }
+        if let Some(status) = n.pointer("/fieldValueByName/name").and_then(Value::as_str) {
+            item["status"] = json!(status);
+        }
+        let labels: Vec<String> = content.pointer("/labels/nodes").and_then(Value::as_array).unwrap_or(&vec![])
+            .iter().filter_map(|l| l.get("name").and_then(Value::as_str)).map(String::from).collect();
+        if !labels.is_empty() { item["labels"] = json!(labels); }
+        item
+    }).collect();
+    if items.len() as i64 != all_nodes.len() as i64 || all_nodes.len() as i64 != total {
+        eprintln!("board read incomplete: {} of {} items", all_nodes.len(), total); return Err(69);
+    }
+    Ok(json!({"items": items, "totalCount": total}))
+}
+
 fn parse_flags(args: &[String]) -> (Option<String>, Option<String>, Option<String>, Option<String>, Vec<String>) {
     let mut config: Option<String> = None;
     let mut owner: Option<String> = None;
@@ -231,9 +278,7 @@ pub fn run(args: Vec<String>) -> i32 {
             .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned());
     }
     let repo = repo.unwrap_or_default();
-    // Strip github.com prefix
-    let repo = regex::Regex::new(r"^(?:https?://github\.com/|git@github\.com:)").unwrap().replace(&repo, "").to_string();
-    let repo = repo.trim_end_matches(".git").to_string();
+    let repo = helpers::repo_slug(&repo);
 
     let owner = match owner { Some(o) => o, None => { eprintln!("project owner/number unknown: pass --config or --owner/--number"); return 66; } };
     let number = match number { Some(n) => n, None => { eprintln!("project owner/number unknown: pass --config or --owner/--number"); return 66; } };
@@ -287,46 +332,10 @@ pub fn run(args: Vec<String>) -> i32 {
                 Err(e) => e,
             }
         }
-        "items" => {
-            let query = "query($owner:String!,$number:Int!,$endCursor:String){repositoryOwner(login:$owner){... on ProjectV2Owner {projectV2(number:$number){items(first:100,after:$endCursor){totalCount pageInfo{hasNextPage endCursor} nodes{id fieldValueByName(name:\"Status\"){... on ProjectV2ItemFieldSingleSelectValue{name}} content{__typename ... on Issue{number title url repository{nameWithOwner} labels(first:30){nodes{name}}} ... on PullRequest{number title url repository{nameWithOwner} labels(first:30){nodes{name}}} ... on DraftIssue{title}}}}}}}}";
-            let number_int: i64 = ctx.number.parse().unwrap_or(0);
-            let str_args: Vec<String> = ["api", "graphql", "--paginate", "--slurp",
-                "-f", &format!("query={}", query),
-                "-F", &format!("owner={}", ctx.owner),
-                "-F", &format!("number={}", number_int)]
-                .iter().map(|s| s.to_string()).collect();
-            let (_, pages) = match github_read::read(&str_args, "json", None, false) { Ok(r) => r, Err(e) => return e };
-            if !no_errors(&pages) { eprintln!("board read returned errors"); return 69; }
-            let pages = pages.as_array().unwrap();
-            let all_nodes: Vec<Value> = pages.iter().flat_map(|p| {
-                p.pointer("/data/repositoryOwner/projectV2/items/nodes").and_then(Value::as_array).into_iter().flatten().cloned()
-            }).collect();
-            let total = pages.first().and_then(|p| p.pointer("/data/repositoryOwner/projectV2/items/totalCount")).and_then(Value::as_i64).unwrap_or(0);
-            let items: Vec<Value> = all_nodes.iter().filter(|n| n.get("content").is_some()).map(|n| {
-                let content = n.get("content").unwrap();
-                let ctype = content.get("__typename").and_then(Value::as_str).unwrap_or("");
-                let title = content.get("title").and_then(Value::as_str).unwrap_or("");
-                let mut item = json!({"id": n.get("id"), "title": title,
-                    "content": json!({"type": ctype, "title": title})});
-                if ctype != "DraftIssue" {
-                    item["content"]["number"] = content.get("number").cloned().unwrap_or(json!(null));
-                    item["content"]["url"] = content.get("url").cloned().unwrap_or(json!(null));
-                    item["content"]["repository"] = content.pointer("/repository/nameWithOwner").cloned().unwrap_or(json!(null));
-                }
-                if let Some(status) = n.pointer("/fieldValueByName/name").and_then(Value::as_str) {
-                    item["status"] = json!(status);
-                }
-                let labels: Vec<String> = content.pointer("/labels/nodes").and_then(Value::as_array).unwrap_or(&vec![])
-                    .iter().filter_map(|l| l.get("name").and_then(Value::as_str)).map(String::from).collect();
-                if !labels.is_empty() { item["labels"] = json!(labels); }
-                item
-            }).collect();
-            if items.len() as i64 != all_nodes.len() as i64 || all_nodes.len() as i64 != total {
-                eprintln!("board read incomplete: {} of {} items", all_nodes.len(), total); return 69;
-            }
-            println!("{}", json!({"items": items, "totalCount": total}));
-            0
-        }
+        "items" => match board_items(&ctx.owner, &ctx.number) {
+            Ok(board) => { println!("{}", board); 0 }
+            Err(code) => code,
+        },
         _ => { eprintln!("unknown verb: {}", verb); 64 }
     }
 }

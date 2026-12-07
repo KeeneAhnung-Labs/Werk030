@@ -3,7 +3,7 @@ use std::fs;
 use std::io::Write as IoWrite;
 use std::process::{Command, Stdio};
 
-use super::github_read;
+use super::{github_read, helpers};
 
 // The jq core from preflight.sh (line 73-end of jq script)
 const JQ_SCRIPT: &str = include_str!("impl/preflight_jq.jq");
@@ -33,8 +33,8 @@ pub fn run(args: Vec<String>) -> i32 {
     }
 
     // Guard check (optional - skip on error to avoid blocking the run)
-    if let Some(ref gs) = find_script("factory-gh-guard.sh") {
-        let _ = Command::new("bash").args(["-c", &format!(". '{}'; factory_gh_guard_check 200", gs)]).status();
+    if let Some(gs) = helpers::find("factory-gh-guard.sh") {
+        let _ = Command::new("bash").args(["-c", &format!(". '{}'; factory_gh_guard_check 200", gs.display())]).status();
     }
 
     // 3 list calls — use "json" kind to get raw response (jq handles validation)
@@ -91,16 +91,4 @@ fn run_jq(input: &str, files_str: &str) -> Result<String, String> {
         return Err(String::from_utf8_lossy(&out.stderr).into_owned());
     }
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
-}
-
-fn find_script(name: &str) -> Option<String> {
-    if let Ok(exe) = env::current_exe() {
-        for anc in exe.ancestors().skip(1).take(5) {
-            let p = anc.join("scripts").join(name);
-            if p.exists() { return Some(p.to_string_lossy().into_owned()); }
-        }
-    }
-    let p = std::path::PathBuf::from("scripts").join(name);
-    if p.exists() { return Some(p.to_string_lossy().into_owned()); }
-    None
 }

@@ -3,7 +3,9 @@
 # Source this file exactly as before: source scripts/factory-gh-guard.sh
 if [ -n "${BASH_SOURCE[0]:-}" ]; then _factory_guard_src="${BASH_SOURCE[0]}"; else eval '_factory_guard_src="${(%):-%x}"'; fi
 _factory_guard_dir="$(cd "$(dirname "$_factory_guard_src")" && pwd)"; unset _factory_guard_src
-_FACTORY_CLI="${FACTORY_CLI:-$_factory_guard_dir/../factory-cli/target/release/factory}"
+# installed layout keeps factory next to the shims; the factory repo builds it under factory-cli/
+for _FACTORY_CLI in "${FACTORY_CLI:-}" "$_factory_guard_dir/factory" "$_factory_guard_dir/../factory-cli/target/release/factory"; do [ -x "$_FACTORY_CLI" ] && break; done
+[ -x "$_FACTORY_CLI" ] || _FACTORY_CLI=factory
 FACTORY_GITHUB_READ="$_factory_guard_dir/factory-github-read.py"
 export FACTORY_GH_GUARD_STATE_FILE="${FACTORY_GH_GUARD_STATE_FILE:-${TMPDIR:-/tmp}/factory-gh-budget-$$}"
 factory_gh_required_read() { local kind="$1"; shift; "$_FACTORY_CLI" github-read --kind "$kind" -- "$@"; }

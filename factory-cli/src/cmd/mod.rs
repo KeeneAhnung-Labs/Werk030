@@ -21,3 +21,4 @@ pub mod host;
 pub mod notify;
 pub mod login;
 pub mod messages;
+pub mod helpers;
