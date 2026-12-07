@@ -1,6 +1,6 @@
 ---
 name: agent-messages
-description: How to talk to other agents and people through the Werk030 console (FBR-64). Use when you need to ask another agent or a person something, answer an agent, report that you are blocked, or when your context holds an <agent-message> block. Early, local-development only.
+description: How to talk to other agents and people through the Werk030 console (FBR-64). Use when you need to ask another agent or a person something, answer an agent, report that you are blocked, or when your context holds an <agent-message> block. Early, local-development only: where nobody has run `factory login`, use an issue or PR comment instead.
 ---
 
 # Agent messages

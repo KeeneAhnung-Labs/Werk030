@@ -29,7 +29,7 @@ unset CODEX_THREAD_ID CODEX_SESSION_ID FACTORY_HOST
 export FACTORY_NO_HELPERS=1
 
 SKILLS="factory-board factory-build factory-qa factory-review"
-ALL_SKILLS="$SKILLS factory-collect ui-refine-loop visual git-sync pr-security-review"
+ALL_SKILLS="$SKILLS factory-collect factory-spec factory-launch factory-rules factory-copy-review agent-messages ui-refine-loop visual git-sync pr-security-review"
 
 # 1 — a fresh project: plain directories, nothing to preserve. Every primary and
 #     secondary skill lands, and both workflows.
