@@ -211,6 +211,7 @@ Workers run as a separate `bun workers/index.ts` process (same codebase, differe
 | `factory.crew.launch` | `adapter.ts` dispatchToCrew | `crews/main.py` |
 | `factory.crew.marketing-content` | `adapter.ts` dispatchToCrew | `crews/main.py` |
 | `factory.crew.marketing-seo` | `workers/routines.ts` | `crews/main.py` |
+| `factory.agent.msg.{orgId}.{principalId}` | `server/utils/agent-messages.ts` (IDs only) | none yet (FBR-64, [FADR-09](adr/FADR-09-agent-messaging.md)) |
 
 JetStream is enabled on the NATS server (`--jetstream` flag in compose). Pub/sub is used today; JetStream durable consumers are available for future at-least-once delivery.
 

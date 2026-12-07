@@ -203,7 +203,7 @@ Each becomes an ADR file once accepted.
 | FADR-06 | ZITADEL OIDC for people; GitHub App installation tokens for agents | Self-hostable, standard OIDC; short-lived, repo-scoped tokens (FNFR-33) | — |
 | FADR-07 | Rust only for `factory` (hooks, scripts) | That's where the per-call overhead is (FNFR-01); the console stays in the team's TS stack | — |
 | FADR-08 | DB access layer: Drizzle ORM on the postgres-js driver, migrations with drizzle-kit *(revised 30 Nov 2026: was "the same as one product repo")* | Type-safe SQL and generated migrations, without a heavy client | Drizzle blocks a needed query or migration pattern |
-| FADR-09 | *(accepted 6 Dec 2026, D7)* Agent messages go through the console over HTTPS: recorded as activity and on the issue, recipients woken by a NATS nudge; no agent endpoints on people's machines, no A2A between our own agents. Design: [`adr/FADR-09-agent-messaging.md`](adr/FADR-09-agent-messaging.md) | Keeps the audit log, role checks and "content is data" in one place; no new technology | An agent outside the factory must talk to ours (add one A2A gateway in the console), or > 50 messages/min |
+| FADR-09 | *(accepted 6 Dec 2026, D7)* Agent messages go through the console over HTTPS: recorded as activity and on the issue, recipients woken by a NATS nudge; no agent endpoints on people's machines, no A2A between our own agents. Design and implementation status (partly built): [`adr/FADR-09-agent-messaging.md`](adr/FADR-09-agent-messaging.md) | Keeps the audit log, role checks and "content is data" in one place; no new technology | An agent outside the factory must talk to ours (add one A2A gateway in the console), or > 50 messages/min |
 
 ## 5 · Phases
 
