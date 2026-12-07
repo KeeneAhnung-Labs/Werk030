@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDb } from '../../../../db'
 import { orgs, routines, activity, agents } from '../../../../db/schema'
+import { nextRun } from '../../../../../shared/cron'
 
 const body = z.object({
   name: z.string().min(1).max(120),
@@ -18,6 +19,9 @@ export default defineEventHandler(async (event) => {
   const data = await readBody(event)
   const parsed = body.safeParse(data)
   if (!parsed.success) throw createError({ status: 422, message: parsed.error.message })
+  if (parsed.data.kind === 'cron' && !nextRun(parsed.data.cronExpr)) {
+    throw createError({ status: 422, message: 'cronExpr must be a cron schedule, for example 0 9 * * 1' })
+  }
   try {
     const db = useDb()
     const [org] = await db.select({ id: orgs.id }).from(orgs).where(eq(orgs.slug, event.context.params!.slug as string))

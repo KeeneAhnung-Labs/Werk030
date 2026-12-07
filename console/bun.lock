@@ -8,6 +8,7 @@
         "@nats-io/transport-node": "^3.0.0",
         "@nuxt/ui": "2",
         "clsx": "^2.1.1",
+        "croner": "^11.0.1",
         "drizzle-orm": "^0.45.4",
         "lucide-vue-next": "^1.0.0",
         "nodemailer": "^10.6.4",

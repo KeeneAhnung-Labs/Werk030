@@ -1,67 +1,54 @@
-// Routine scheduler: fire due routines idempotently (FBR-41, FBR-42, FNFR-22)
-import { eq, lte, or, isNull, sql } from 'drizzle-orm'
+// Routine scheduler: a due routine creates one task for its agent (FBR-41, FBR-42, FNFR-22)
+import { and, eq, isNotNull, isNull, lte, ne, or } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
-import { routines, tasks, activity } from '../server/db/schema'
+import { routines, tasks, activity, agents, type Routine } from '../server/db/schema'
+import { ensureAgentPrincipal } from '../server/utils/member'
+import { nextRun } from '../shared/cron'
 
-// shortcut: cron parsing limited to friday-summary pattern; upgrade to croner when needed
-function nextFridaySummaryFire(): Date {
+type Db = NodePgDatabase<Record<string, unknown>>
+
+// Webhook routines have no timer. A routine without an agent has nobody to create a task for.
+const isDue = (now: Date) => and(
+  eq(routines.enabled, true),
+  ne(routines.kind, 'webhook'),
+  isNotNull(routines.agentId),
+  or(isNull(routines.nextFireAt), lte(routines.nextFireAt, now)),
+)
+
+export async function fireRoutines(db: Db): Promise<void> {
   const now = new Date()
-  const d = new Date(now)
-  // ISO day 5 = Friday; getDay() 5 = Friday
-  const daysUntilFriday = (5 - d.getDay() + 7) % 7 || 7
-  d.setDate(d.getDate() + daysUntilFriday)
-  d.setHours(7, 0, 0, 0)
-  return d
-}
-
-function nextFireAt(kind: string): Date | null {
-  if (kind === 'friday-summary') return nextFridaySummaryFire()
-  return null
-}
-
-export async function fireRoutines(db: NodePgDatabase<Record<string, unknown>>): Promise<void> {
-  const now = new Date()
-  const due = await db.select().from(routines).where(
-    // enabled AND (next_fire_at IS NULL OR next_fire_at <= now)
-    sql`enabled = true AND (next_fire_at IS NULL OR next_fire_at <= ${now.toISOString()})`,
-  )
-
-  for (const r of due) {
-    // Idempotency: window key prevents duplicate tasks from double-delivery (FNFR-22)
-    const windowMs = (r.idempotencyWindowSeconds ?? 300) * 1000
-    const windowKey = `${r.id}:${Math.floor(now.getTime() / windowMs)}`
-    const [already] = await db.select({ id: activity.id }).from(activity).where(
-      sql`action = 'routine.fired' AND detail->>'idempotency_key' = ${windowKey}`,
-    )
-    if (already) continue
-
-    // Create a task for this routine (no card — cardId is nullable since W5 migration)
-    const template = (r.taskTemplate as Record<string, unknown>) ?? {}
-    if (r.agentId) {
-      await db.insert(tasks).values({
-        orgId: r.orgId,
-        cardId: null,
-        assigneeId: r.agentId,
-        status: 'pending',
-        handoff: template,
-      })
+  for (const routine of await db.select().from(routines).where(isDue(now))) {
+    // One bad routine must not stop the rest
+    try {
+      await fire(db, routine, now)
+    } catch (err) {
+      console.error(`[routines] ${routine.id} not fired:`, err)
     }
-
-    // Mark fired
-    await db.insert(activity).values({
-      orgId: r.orgId,
-      actorId: r.agentId ?? r.orgId,  // agent or org as actor
-      action: 'routine.fired',
-      targetType: 'routine',
-      targetId: r.id,
-      detail: { idempotency_key: windowKey, routine_name: r.name },
-    })
-
-    // Advance next_fire_at
-    const next = nextFireAt(r.kind)
-    await db.update(routines).set({
-      lastFiredAt: now,
-      nextFireAt: next,
-    }).where(eq(routines.id, r.id))
   }
+}
+
+async function fire(db: Db, routine: Routine, now: Date): Promise<void> {
+  const next = nextRun(routine.cronExpr, now)
+  if (!next) throw new Error(`not a cron expression: ${routine.cronExpr}`)
+
+  await db.transaction(async (tx) => {
+    // Claim the tick first: a second worker waits on the row, then matches nothing (FNFR-22)
+    const [claimed] = await tx.update(routines).set({ nextFireAt: next })
+      .where(and(eq(routines.id, routine.id), isDue(now))).returning({ id: routines.id })
+    if (!claimed || !routine.nextFireAt) return // lost the race, or a new routine that is only scheduled now
+
+    const [agent] = await tx.select().from(agents).where(eq(agents.id, routine.agentId!))
+    if (!agent || agent.pausedAt) return // FBR-44: a paused agent gets no new work
+
+    await ensureAgentPrincipal(tx, agent)
+    const [task] = await tx.insert(tasks).values({
+      orgId: routine.orgId, assigneeId: agent.id, handoff: routine.taskTemplate,
+    }).returning({ id: tasks.id })
+    await tx.insert(activity).values({
+      orgId: routine.orgId, actorId: agent.id,
+      action: 'routine.fired', targetType: 'routine', targetId: routine.id,
+      detail: { routine_name: routine.name, taskId: task!.id },
+    })
+    await tx.update(routines).set({ lastFiredAt: now }).where(eq(routines.id, routine.id))
+  })
 }

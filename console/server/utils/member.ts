@@ -1,5 +1,13 @@
 import { and, eq } from 'drizzle-orm'
-import { memberships, orgs, principals } from '../db/schema'
+import { memberships, orgs, principals, type Agent } from '../db/schema'
+
+// shortcut: hiring creates no principal, so one is made when a roster agent first needs attribution (FBR-45).
+// With no membership and no accountable human it grants nothing. Move this to hiring once the owner decides
+// what a hired agent may do (FBR-47).
+export async function ensureAgentPrincipal(db: any, agent: Pick<Agent, 'id' | 'orgId' | 'name' | 'agentRole'>): Promise<void> {
+  const { id, orgId, name, agentRole } = agent
+  await db.insert(principals).values({ id, orgId, kind: 'agent', name, agentRole }).onConflictDoNothing()
+}
 
 export interface Member { orgId: string; principalId: string; role: string }
 
