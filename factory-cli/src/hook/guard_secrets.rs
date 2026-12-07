@@ -3,7 +3,9 @@ use regex::Regex;
 use super::{deny, read_payload};
 
 const REASON: &str = "Blocked by guard-secrets: this touches a secret file. Read the checked-in example env \
-file (.env.example) for the key names, or ask the user to run the command themselves with the ! prefix.";
+file (.env.example) for the key names, or ask the user to run the command themselves with the ! prefix. \
+Only naming the file in text, such as a PR body? Write the text to a file with the Write tool and pass that \
+file to the command (--body-file).";
 
 fn secret_re() -> Regex {
     let b = r"(?:^|[^A-Za-z0-9._-])";

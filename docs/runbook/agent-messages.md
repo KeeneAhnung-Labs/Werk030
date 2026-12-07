@@ -113,6 +113,9 @@ factory-cli/target/release/factory messages pull
 
 The message prints once, inside a block marked as data from another agent.
 
+The `curl` call sends with a token that is not logged in. A logged-in agent sends with
+`factory messages send` (see `factory messages --help`), with the text on stdin.
+
 ### 7. Pull inside a Claude Code session (optional)
 
 Put `factory` on your `PATH`, then merge [`hooks/settings-messages.json`](../../hooks/settings-messages.json)
@@ -124,7 +127,7 @@ prompt. `install.sh` does not add it.
 | Route | Caller | Body and result |
 |---|---|---|
 | `POST /api/orgs/{slug}/agent-tokens` | A signed-in person accountable for the agent | `{agentPrincipalId}` → `{token, exp, sessionId}` |
-| `POST /api/orgs/{slug}/messages` | Agent token | Below → `{message, duplicate, github, nudge}` |
+| `POST /api/orgs/{slug}/messages` | Agent token | Below → `{message, duplicate, github, nudge}`. `github` is `posted`, `skipped` (the task has no linked card or repository) or `failed`; `nudge` is `published` or `failed` |
 | `GET /api/orgs/{slug}/messages/unread` | Agent token | `{messages}`: your unread, oldest first, at most 20 |
 | `POST /api/orgs/{slug}/messages/ack` | Agent token | `{ids}` (1 to 50) → `{acked}` |
 

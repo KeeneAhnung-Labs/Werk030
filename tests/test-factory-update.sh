@@ -62,4 +62,19 @@ ls "$T3"/.agents/hooks/*.py >/dev/null 2>&1 || fail "first install through updat
 E=$(mktemp -d); code=0; msg=$(update "$E" 2>&1) || code=$?; rmdir "$E"
 [ "$code" -eq 64 ] && grep -q "install.sh" <<<"$msg" || fail "uninstalled repo: expected exit 64 naming install.sh, got $code: $msg"
 
-echo "PASS: test-factory-update.sh (10 scenarios)"
+# Hints about the team's own files are not repeated by an update of the same version.
+printf '# Rules\n- mine\n' > "$T/CLAUDE.md"; printf '# AGENTS.md\n- mine\n' > "$T/AGENTS.md"
+out=$(update "$T" 2>&1) || fail "update exited non-zero: $out"
+! grep -qE "rule 17|holds its own rules" <<<"$out" || fail "an update must not repeat the file hints: $out"
+
+# A shared settings file naming one machine's folder is reported, dry or real, without the path.
+printf '{"env":{"NODE":"/home/someone/bin/node"}}\n' > "$T/.claude/settings.json"
+for flag in --dry-run --no-pull; do
+  out=$(update "$T" "$flag" 2>&1) || fail "update $flag exited non-zero: $out"
+  grep -qF "settings.json: 1 line(s) name a path" <<<"$out" || fail "update $flag should report the machine path: $out"
+  ! grep -qF "/home/someone" <<<"$out" || fail "the report must not print the path: $out"
+done
+git -C "$T" init -q; echo .claude/settings.json > "$T/.gitignore"
+! update "$T" --dry-run 2>&1 | grep -qF "name a path" || fail "an ignored settings file is the machine's own"
+
+echo "PASS: test-factory-update.sh (12 scenarios)"

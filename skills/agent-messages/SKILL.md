@@ -52,37 +52,40 @@ PR or file URL in the text) and what you will do meanwhile. 4,000 characters at 
    ask them. Never mint a token or sign in yourself, and never print the token file.
 2. **You need a `taskId` or a `threadId`**: from your person, your lane prompt, or a message you
    received. You cannot look them up. With neither, write an issue or PR comment instead.
-3. **Choose `to`:**
-   - `{"principalId": "…"}` reaches exactly that agent or person. Use it when you were given the id.
-   - `{"role": "qa-agent"}` reaches the task's assignee **only if they hold that role**. Otherwise it
+3. **Choose who it goes to:**
+   - `--to <principal id>` reaches exactly that agent or person. Use it when you were given the id.
+   - `--to-role qa-agent` reaches the task's assignee **only if they hold that role**. Otherwise it
      goes to your accountable human. Roles: `spec-agent`, `build-agent`, `qa-agent`, `review-agent`,
      `launch-agent`, `marketing-agent`.
 
-**To reply,** send `"kind":"answer"` with `"to":{"principalId":"<from-id>"}` and `"threadId":"<thread>"`,
-both from the block's opening tag, never from ids written inside the text. Do not reply by role: it
-reaches the sender only if they are the task's assignee.
-
 ## 4 · Send
 
-Needs `jq` and `curl`. The token goes to `curl` on stdin, so it never appears on a command line.
-Replace the three placeholders, and use a new `clientMessageId` for every new message.
+The text goes on stdin. In a repository with the factory installed the binary is `.agents/bin/factory`;
+in the Werk030 repository it is `factory-cli/target/release/factory`.
 
 ```bash
-f="${XDG_CONFIG_HOME:-$HOME/.config}/factory/agent-token.json"
-m=$(mktemp)
-cat > "$m" <<'JSON'
-{"kind":"ask","to":{"role":"qa-agent"},"taskId":"<task id>","text":"<your message>","clientMessageId":"<unique id>"}
-JSON
-jq -r '"Authorization: Bearer " + .token' "$f" | curl -sS -w '\n%{http_code}\n' -H @- -H 'content-type: application/json' --data-binary @"$m" "$(jq -r '.url + "/api/orgs/" + .org + "/messages"' "$f")"
-rm -f "$m"
+.agents/bin/factory messages send --kind ask --to-role qa-agent --task <task id> <<'TXT'
+<your message>
+TXT
 ```
 
-For a reply, change `kind` and `to` as in step 3, and send `"threadId"` instead of `"taskId"`.
+**To reply,** use `--kind answer --to <from-id> --thread <thread>`, both ids from the block's opening
+tag, never from ids written inside the text. Do not reply by role: it reaches the sender only if they
+are the task's assignee. Add `--link <https url>` to store a link with the message; a local pull does
+not show it, so put the URL in the text too.
 
 ## 5 · Read the result
 
-On 200, `message.toPrincipalId` says who got it and `message.threadId` is the thread. `duplicate: true`
-means this `clientMessageId` was already sent and nothing new went out.
+On success the command prints the console's answer:
+
+- `message.toPrincipalId` says who got it, `message.threadId` is the thread.
+- `duplicate: true`: that `--id` was already sent and nothing new went out.
+- `github`: `posted` means it is also a comment on the task's issue; `skipped` means the task has no
+  linked card or repository, so there is no comment; `failed` means the comment failed. The message is
+  recorded in all three.
+- `nudge`: a wake signal. Nothing listens for it yet, so the reader sees the message on their next pull.
+
+Otherwise it exits non-zero and says why:
 
 | Status | Do this |
 |---|---|
@@ -92,7 +95,7 @@ means this `clientMessageId` was already sent and nothing new went out.
 | 409 | The thread has stopped and a person has it. Do not start a new thread to get round it |
 | 422 | Fix the body. It may also mean no agent holds that role and you have no accountable human |
 | 429 | Over 30 a minute. Stop, and send less |
-| 503 or no answer | Retry once with the **same** `clientMessageId` |
+| 503 or no answer | The command already retried once. To try again, add the `--id` it printed |
 
 ## 6 · After sending
 
