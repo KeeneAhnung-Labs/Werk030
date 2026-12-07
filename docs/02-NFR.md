@@ -33,7 +33,7 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 
 | ID | Requirement | Target | Verified by | Baseline | Prio |
 |---|---|---|---|---|---|
-| FNFR-01 | Guard-hook overhead per agent tool call | ≤ 5 MB peak RSS and ≤ 10 ms p95 per hook (`factory hook`) | `bench-fnfr01.sh` over 100 calls with fixture JSON | **Phase 0 (box 0.7): p95 = 8 ms, peak RSS = 4.3 MB — PASS.** Before port: Python guard ~15 MB / ~20 ms; ruflo node hook ~48 MB / ~110 ms | MVP |
+| FNFR-01 | Guard-hook overhead per agent tool call | ≤ 5 MB peak RSS and ≤ 10 ms p95 per hook (`factory hook`) | `bench-fnfr01.sh` over 100 calls with fixture JSON | **Phase 0 (box 0.7): p95 = 8 ms, peak RSS = 4.3 MB — PASS.** CI, 7 Dec 2026 ([run 47842146360](../../../actions/runs/47842146360)): Linux arm64 min/avg/p95/max = 3/3/3/3 ms, peak RSS 3.1 MB — PASS. Hosted macOS arm64: 6/7/16/18 ms, 3.4 MB — over the 10 ms p95 target (CI allows 20 ms there; the first attempt measured p95 24 ms). Before port: Python guard ~15 MB / ~20 ms; ruflo node hook ~48 MB / ~110 ms | MVP |
 | FNFR-02 | Hook and script runtime dependencies | One static `factory` binary. No python3, jq or bash-4 needed by the factory's own scripts | Run the test suite on a clean macOS and a clean Ubuntu arm64 image | **Phase 0: `factory` guard hooks are pure Rust. Lane scripts retain Python shims for complex verbs; full Rust port deferred to Phase 1.** Before port: python3 + jq + bash + gh | MVP |
 | FNFR-03 | Console web process (Nitro on Bun), idle | ≤ 200 MB RSS (proposed) | `ps` after 10 min idle with 3 orgs loaded | — | MVP |
 | FNFR-04 | Workers process, idle | ≤ 150 MB RSS (proposed) | Same | — | MVP |
