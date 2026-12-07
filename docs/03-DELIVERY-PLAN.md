@@ -84,6 +84,28 @@ A **modular monolith** in one repo, deployed as three processes plus the agent r
 | github | GitHub App, webhooks, sync, issue creation | FBR-02, FBR-24 |
 | notify | email now, push later; Slack team channel (outbound) | FBR-60, FBR-63 |
 
+**Tables each module owns** (FNFR-71; the names are the Drizzle exports in `console/server/db/schema.ts`,
+and `console/tests/architecture/modules.ts` holds the same map). Proposed in GSD Phase 2: the owner
+confirms it in the pull request.
+
+| Module | Tables |
+|---|---|
+| identity | principals, memberships |
+| orgs | orgs, repoLinks |
+| work | cards, tasks, agentThreads, agentMessages, agentMessageReceipts |
+| approvals | approvalRequests |
+| agents | agents, agentMetrics, lessons |
+| runs | runs, runScores |
+| routines | routines |
+| budgets | budgets, budgetSpend, dailySpend |
+| activity | activity |
+| notify | notifications, slackThreads |
+| github | none of its own; it changes cards through work |
+
+`console/tests/architecture.test.ts` enforces this as a ratchet: a write to another module's table
+fails unless it is in the committed allowlist, and the allowlist may only shrink as modules gain
+services. Cross-module reads are reported, not failed.
+
 **Agents are principals, not plumbing.** People and agents share one principal model, so every
 module treats them the same way. A task's assignee, a comment's author, an audit entry's actor and an
 approval's requester can each be either kind. Only authority differs:
@@ -430,6 +452,7 @@ Constraints discovered during the port that Phase 1+ should know:
 - [ ] 4.1 Production deploy: host, TLS, runbook, backups, observability, model provider
 - [ ] 4.2 Second-org onboarding: factory.yaml validated, org created, trust ladder, first spec run
 - [ ] 4.3 Governance: OPA evaluated at runtime, scoring, lessons register, CI
+  - The CI part (verify commands on macOS arm64 and Linux arm64, lockfile, audit and gitleaks gates) is delivered by GSD Phase 2; `factory.yaml` enforcement stays here.
 
 ## 9 · Current work (30 Nov 2026)
 

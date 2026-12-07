@@ -3,7 +3,7 @@
  * Runs on the `mobile` Playwright project (Pixel 5, 393 px wide).
  * Requires: bun run dev (or BASE_URL set), seeded DB, valid SESSION_COOKIE.
  *
- * Run: playwright test --project=mobile console/tests/mobile.spec.ts
+ * Run: playwright test --project=mobile console/tests/mobile.e2e.ts
  */
 import { test, expect } from '@playwright/test'
 

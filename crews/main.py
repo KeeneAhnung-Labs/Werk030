@@ -9,10 +9,10 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 
 from auth import verify_message
-from crews.spec import run_spec_crew
 from crews.launch import run_launch_crew
 from crews.marketing import run_content_calendar_crew
 from crews.seo import run_seo_check_crew
+from crews.spec import run_spec_crew
 
 load_dotenv()
 
@@ -34,7 +34,7 @@ async def health():
 @app.post("/run")
 async def run_endpoint(body: dict):
     """HTTP entry point for workers that can't use NATS directly (Phase 3 stub)."""
-    from fastapi import HTTPException, Request
+    from fastapi import HTTPException
     subject = body.pop("_subject", "factory.crew.spec")
     result = await _handle(subject, json.dumps(body).encode())
     if result.get("error") == "unauthorized":
@@ -75,7 +75,7 @@ async def _handle(subject: str, raw: bytes) -> dict:
             output = await asyncio.to_thread(run_spec_crew, text)
         # crewAI returns a CrewOutput object, which json.dumps can't serialize.
         return {"run_id": run_id, "output": str(output), "error": None}
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         log.exception("crew error run_id=%s", run_id)
         return {"run_id": run_id, "output": None, "error": str(exc)}
 
@@ -97,7 +97,7 @@ async def _nats_loop():
         await _nc.subscribe("factory.crew.marketing-content", cb=on_message)
         await _nc.subscribe("factory.crew.marketing-seo", cb=on_message)
         log.info("subscribed to factory.crew.{spec,launch,marketing-content,marketing-seo}")
-    except Exception:
+    except Exception:  # noqa: BLE001 - any NATS failure leaves the service running HTTP-only
         log.warning("NATS unavailable — crews service running HTTP-only")
 
 
@@ -114,4 +114,4 @@ async def shutdown():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=int(os.environ.get("PORT", 8001)), reload=False)
+    uvicorn.run("main:app", host="0.0.0.0", port=int(os.environ.get("PORT", "8001")), reload=False)

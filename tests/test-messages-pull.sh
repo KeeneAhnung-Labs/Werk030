@@ -50,7 +50,7 @@ rc=0; "$FACTORY_CLI" login --console nope --org acme </dev/null 2>/dev/null || r
 EXP=$(( $(date +%s) + 3600 )); TOKEN=$(mktoken "$EXP")
 echo "$TOKEN" | "$FACTORY_CLI" login --console http://localhost:3000/ --org acme 2>/dev/null || fail "login failed"
 F="$W/cfg/factory/agent-token.json"
-[ "$(stat -f %Lp "$F" 2>/dev/null || stat -c %a "$F")" = 600 ] || fail "token file is not mode 0600"
+[ "$(stat -c %a "$F" 2>/dev/null || stat -f %Lp "$F")" = 600 ] || fail "token file is not mode 0600"
 python3 - "$F" "$TOKEN" "$EXP" <<'PY' || fail "token file fields"
 import json, sys
 d = json.load(open(sys.argv[1]))

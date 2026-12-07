@@ -1,0 +1,187 @@
+[
+  {
+    "file": "server/api/github/webhook.post.ts",
+    "table": "approvalRequests",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/github/webhook.post.ts",
+    "table": "cards",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/github/webhook.post.ts",
+    "table": "notifications",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/me/approvals/[id]/decide.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/me/approvals/[id]/decide.post.ts",
+    "table": "tasks",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/agent-tokens.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/agents/[id].delete.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/agents/[id].patch.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/agents/[id]/pause.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/agents/[id]/resume.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/agents/[id]/undo.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/agents/index.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/approvals/[id]/decide.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/approvals/[id]/decide.post.ts",
+    "table": "tasks",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/approvals/index.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/approvals/index.post.ts",
+    "table": "notifications",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/budgets/index.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/pause.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/repos/index.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/requests/business.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/requests/marketing.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/resume.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/routines/index.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/runs/[id]/stop.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/tasks/[id]/assign.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/tasks/[id]/assign.post.ts",
+    "table": "runs",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/[slug]/tasks/[id]/handoff.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/index.post.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/index.post.ts",
+    "table": "memberships",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/api/orgs/index.post.ts",
+    "table": "principals",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/utils/agent-messages.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "server/utils/agent-messages.ts",
+    "table": "approvalRequests",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "workers/github-sync.ts",
+    "table": "cards",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "workers/queue.ts",
+    "table": "dailySpend",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "workers/queue.ts",
+    "table": "tasks",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "workers/routines.ts",
+    "table": "activity",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  },
+  {
+    "file": "workers/routines.ts",
+    "table": "tasks",
+    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
+  }
+]

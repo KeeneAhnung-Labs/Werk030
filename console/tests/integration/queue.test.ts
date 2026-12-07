@@ -1,7 +1,7 @@
 // Queue admission: paused-agent and concurrent-cap checks with real DB
 import { test, expect, beforeAll, afterAll, describe } from 'bun:test'
 import { eq, sql } from 'drizzle-orm'
-import { startTestEnv, type TestEnv } from './helpers'
+import { startTestEnv, noDocker, type TestEnv } from './helpers'
 import { admissionCheck } from '../../workers/queue'
 import { orgs, agents, tasks, runs, cards, repoLinks } from '../../server/db/schema'
 import type { Run } from '../../server/db/schema'
@@ -10,6 +10,7 @@ let env: TestEnv
 let run: Run
 
 beforeAll(async () => {
+  if (noDocker) return
   env = await startTestEnv()
   const [org] = await env.db.insert(orgs).values({ slug: 'queue-int', name: 'Queue Org' }).returning()
   const [agent] = await env.db.insert(agents).values({ orgId: org.id, name: 'A', agentRole: 'build-agent' }).returning()
@@ -22,9 +23,9 @@ beforeAll(async () => {
   run = r
 }, 90_000)
 
-afterAll(async () => { await env.stop() })
+afterAll(async () => { await env?.stop() })
 
-describe('queue admission (real DB)', () => {
+describe.skipIf(noDocker)('queue admission (real DB)', () => {
   test('active agent → allowed', async () => {
     const result = await admissionCheck(env.db, run)
     expect(result.allowed).toBe(true)

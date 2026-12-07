@@ -1,5 +1,6 @@
 """Launch crew — produces launch drafts in the org's language from a merged PR (FBR-30)."""
 import os
+
 from crewai import Agent, Crew, Task
 
 _BACKSTORY = """
@@ -52,7 +53,8 @@ def run_launch_crew(pr_text: str, locale: str = "en") -> str:
         description=f"Process this merged PR and produce launch drafts:\n\n{pr_text}",
         expected_output=(
             "Four sections: ### 1. Release note, ### 2. Changelog entry, "
-            f"### 3. LinkedIn post, ### 4. Customer message (WhatsApp / email) — drafts in {locale}. "
+            "### 3. LinkedIn post, ### 4. Customer message (WhatsApp / email) "
+            f"— drafts in {locale}. "
             "If the PR has no user-facing description, respond with "
             "NEEDS_INFO: PR body lacks user-facing description."
         ),

@@ -1,0 +1,7 @@
+# Keep host state out of the image: a host .venv would overwrite the locked one, and .env holds secrets.
+.venv
+.env
+.env.*
+__pycache__
+.pytest_cache
+.ruff_cache
