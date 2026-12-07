@@ -5,5 +5,5 @@ export const attachmentsSchema = z.array(z.object({ name: z.string(), content: z
   .default([])
   .superRefine((files, ctx) => {
     const message = attachmentError(files)
-    if (message) ctx.addIssue({ code: z.ZodIssueCode.custom, message })
+    if (message) ctx.addIssue({ code: 'custom', message })
   })
