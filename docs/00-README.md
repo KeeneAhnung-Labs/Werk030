@@ -20,6 +20,7 @@ every product: business requests → specs → tested PRs → launch content.
 | — | [`research/2026-11-30-external-research.md`](research/2026-11-30-external-research.md) | Raw external research notes for the architecture discovery (not decisions) | Before an architecture decision |
 | — | [`templates/ADOPTER-CONTEXT.md`](templates/ADOPTER-CONTEXT.md) | The context file an adopter copies into its repo as `docs/ADOPTER-CONTEXT.md` | When adopting a repo |
 | — | [`runbook/onboard-org.md`](runbook/onboard-org.md) | Step-by-step onboarding of a product repo as a new org | When adding an org |
+| — | [`runbook/agent-messages.md`](runbook/agent-messages.md) | Agent-to-agent messages through the console: what works today, local setup, routes, troubleshooting (FBR-64, not finished) | Before trying or building on agent messages |
 | — | [`runbook/slack-channel.md`](runbook/slack-channel.md) | Slack team channel `#software-factory`: setup, guideline for people and agents, troubleshooting (FBR-63) | When setting up or using the channel |
 
 Numbers 04 and 07 were company-specific and are in `archive/docs/`.

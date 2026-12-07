@@ -15,6 +15,45 @@ decision: D7 (decided 2026-12-06)
 **Status:** accepted 6 Dec 2026 (proposed 5 Dec 2026, revised 6 Dec 2026 after review). The owner
 approved it with D7 (BRD §9), option A for identity. Values marked *(default)* are starting points the owner can change.
 
+## Implementation status (7 Dec 2026)
+
+**Not done.** The merged spike code (PR #9) is a development-only path: an agent can send a message and a
+local agent can pull it. It is red-lane and has had no second-person review. How to run it:
+[`../runbook/agent-messages.md`](../runbook/agent-messages.md).
+
+Checked on 7 Dec 2026: console messaging tests (33), CLI tests (8 Rust, 8 shell scenarios), and, at
+`c49427d`, a walkthrough of mint, login, send, pull and loop cap against the built console. Not checked:
+the GitHub comment against GitHub, and the hooks inside a live session (last done in spike 003).
+
+| Design item | Status |
+|---|---|
+| §1 Send route: kinds, limits, retry with `clientMessageId` | Built |
+| §1 `taskId` or issue reference | `taskId` or `threadId` only |
+| §1 Address a principal, or a role with the human fallback | Built |
+| §1 Reply to whoever sent a message | Built: unread messages carry the sender's id; reply to `{principalId}` in the same thread |
+| §1 Handoff route calls the same send function | Not built |
+| §1 Send permission in the FNFR-95 matrix | Partial: a constant allows all six agent roles. A refusal is logged, but the accountable human is not told |
+| §2 Message and activity rows in one transaction | Built. The activity row has no text, so Slack shows the event without it |
+| §2 Issue comment with mentions neutralised | Built, unit-tested only |
+| §3.1 Wake row for console-dispatched agents, NATS nudge | Nudge published (IDs only). No wake row, and nothing subscribes |
+| §3.2 Browser push with a recipient check | Not built |
+| §3.3 Unread messages in the next run's context | Not built |
+| §3.4 Local pull through session hooks | Built, opt-in. Links are not printed, and `install.sh` does not add the hooks |
+| §3.4 Pull step in workflow-backend lanes | Not built |
+| §3.5 Receipts, at-least-once delivery | Built |
+| §4 Messages marked as data; FNFR-35 red-team case | Marking built. One manual sample, no repeatable fixture |
+| §4 A decision goes to a human | Partial: only an `ask` to a person, or a role nobody on the task holds. An `answer` or `blocked` to a person makes no inbox item. The approval page shows no message text, and the decision is not sent back to the agent |
+| §4 Loop cap | Partial: fixed at 6, not a setting. The item carries the thread id, not its history |
+| §4 Rate limit | Built, counted per console process |
+| §4 Org checks | Built. The agent path fails closed (503, never `{_degraded: true}`) |
+| §5 `factory login` with a short-lived token | Built: token pasted by hand, no UI to mint it, signed with `RUN_TOKEN_SECRET` unless `AGENT_TOKEN_SECRET` is set |
+| §5 An agent principal per person to sign in as | No route or screen creates one (SQL only) |
+| §5 A local session is a run with a `run_id` | Not built: the token carries a `sessionId` |
+| §6 A2A gateway | Not built, by design (see "Flip if") |
+
+Remaining work is placed in roadmap phases 3, 4, 5 and 7 (`.planning/ROADMAP.md`). Gaps with no phase yet
+are listed in `.planning/FBR-64-DEVELOPMENT-PLAN.md`.
+
 ## Context
 
 People run agents in their own environments: a local Claude Code session per developer, each in
@@ -210,9 +249,9 @@ thread when it is built. Names written from pre-1.0 docs (`input-required`, `rol
   a decision, and a `source` on runs. Migrations are generated with drizzle-kit (FADR-08).
 - **New surface:** one route, one internal send function shared with `handoff.post.ts`, one
   `factory messages pull` command, one NATS subject and a recipient check in the WebSocket handler.
-  `06-ARCHITECTURE.md` gets the subject row once this is built, not before.
+  `06-ARCHITECTURE.md` lists the subject, which has no consumer yet.
 - **Local agents get an identity of their own** (section 5). Until the Phase 3 and 4 slices are built,
-  local agents can't send messages in production; the spike branches only prove the path.
+  local agents can't send messages in production; the merged spike code only proves the path.
 - **Delivery is pull for local agents**, so a message waits until the recipient's next
   `factory messages pull`. That is acceptable for the scale in BRD §10 (≤ 40 agents, ≤ 4 concurrent
   runs).

@@ -291,8 +291,14 @@ FNFR-35 case by hand. Record it in the README's Investigation Trail.
   - a pull line in the lane preamble (`factory-wave.js:149-154`)
   - a persistent rate limiter
   - a loop-cap key in `settings.patch.ts`
-  - a drizzle-kit journal baseline
-  - the `06-ARCHITECTURE.md` subject row
+- **Found 7 Dec 2026, also unplaced** (status table in FADR-09; the `06-ARCHITECTURE.md` subject row is done):
+  - a way to create an agent principal for a person (may fall out of Phase 3's one principal per agent)
+  - the approval page shows an `agent-ask` question, and the decision reaches the agent (may belong to Phase 5)
+  - an inbox item for an `answer` or `blocked` sent to a person
+  - the thread history in the loop-cap item
+  - telling the accountable human when a send is refused
+  - links in `factory messages pull`
+  - a way for an agent to look up the task ids it may message about
 
 ## Order and parallel work
 

@@ -240,5 +240,15 @@ describe.skipIf(!existsSync(ENTRY))('agent messages over HTTP', () => {
       expect(next.messages.length).toBeLessThanOrEqual(20)
       expect(((await (await agent('Q', 'POST', '/api/orgs/acme/messages/ack', { ids })).json()) as { acked: number }).acked).toBe(0) // idempotent
     })
+    test('an agent can answer the sender by the id it received, though the sender is not the assignee', async () => {
+      const mine = await (await agent('Q', 'GET', '/api/orgs/acme/messages/unread')).json() as { messages: Array<{ fromPrincipalId: string; threadId: string }> }
+      const { fromPrincipalId: sender, threadId } = mine.messages[0]!
+      expect(sender).toBeString()
+      const [name] = Object.entries(id).find(([, v]) => v === sender)!
+      const res = await send('Q', { kind: 'answer', to: { principalId: sender }, threadId, text: 'yes, flaky' })
+      expect(((await res.json()) as { message: { toPrincipalId: string } }).message.toPrincipalId).toBe(sender)
+      const theirs = await (await agent(name, 'GET', '/api/orgs/acme/messages/unread')).json() as { messages: Array<{ text: string }> }
+      expect(theirs.messages.map(m => m.text)).toContain('yes, flaky')
+    })
   })
 })

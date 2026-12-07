@@ -270,6 +270,7 @@ factory.crew.spec                     workers → crews (HMAC-signed)
 factory.crew.launch                   workers → crews (HMAC-signed)
 factory.crew.marketing-content        workers → crews (HMAC-signed)
 factory.crew.marketing-seo            workers → crews (HMAC-signed)
+factory.agent.msg.{orgId}.{principalId}   console → no consumer yet, IDs only (FBR-64)
 ```
 
 ---
@@ -336,6 +337,7 @@ NATS monitoring: `http://localhost:8222`
 | `docs/09-FACTORY-ADOPTION.md` | Adopting Werk030 in a product repo | Before running `/factory-adopt` |
 | `docs/10-WORKFLOW.md` | The full workflow end to end | For the complete picture |
 | `docs/RENAME-PLAN.md` | The rename to Werk030 and known gaps (§8) | Before claiming something works |
+| `docs/runbook/agent-messages.md` | Agent messages (FBR-64): what works, local setup, routes, troubleshooting | Before trying or building on agent messages |
 | `docs/runbook/slack-channel.md` | Slack team channel: setup, guideline for people, troubleshooting | Before setting up or using `#software-factory` |
 | `docs/templates/ADOPTER-CONTEXT.md` | Template for an adopter's `docs/ADOPTER-CONTEXT.md` (products, verify commands, rules) | When adopting a repo |
 
@@ -355,6 +357,7 @@ NATS monitoring: `http://localhost:8222`
 | `factory-rules` | The adopter's non-negotiable rules (`docs/ADOPTER-CONTEXT.md`) |
 | `factory-copy-review` | User-facing copy against the org's locale and market settings |
 | `factory-adopt` | Onboarding a product repo into the factory |
+| `agent-messages` | Asking, answering or reporting "blocked" to another agent or person, or handling an `<agent-message>` (FBR-64, local development only) |
 | `gsd-bridge` | Turning GSD planning files into factory cards |
 | `pr-security-review` | Security review of one PR's diff |
 | `git-sync` | "commit and push" in one pass |
