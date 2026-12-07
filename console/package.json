@@ -36,5 +36,11 @@
     "testcontainers": "^12.2.2",
     "typescript": "^5.5.0",
     "vue-tsc": "^2.1.0"
+  },
+  "overrides": {
+    "tar": "^8.1.4"
+  },
+  "//overrides": {
+    "tar": "@mapbox/node-pre-gyp (via nuxt > nitropack > @vercel/nft) still asks for tar ^7, and every tar 7 has open high advisories."
   }
 }
