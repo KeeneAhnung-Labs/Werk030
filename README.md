@@ -67,7 +67,7 @@ docker compose up -d
 #    Set the ZITADEL values for your local instance; see the comments in the file.
 cp console/env.example console/.env
 
-# 3. Migrations (first time)
+# 3. Migrations (first time; for an older database see docs/runbook/database-migrations.md)
 cd console && bun install && bun run db:migrate
 
 # 4. Console at http://localhost:3000
