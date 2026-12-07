@@ -11,7 +11,10 @@ export FACTORY_NO_HELPERS=1   # offline: install.sh never reaches npx here
 update() { "$FACTORY_CLI" update "$@" --no-pull --factory-dir "$ROOT"; }
 tree_sum() { (cd "$1" && find . -path ./.git -prune -o -print0 | sort -z | xargs -0 ls -ld | shasum); }
 
-T=$(mktemp -d); T2=$(mktemp -d); T3=$(mktemp -d); trap 'rm -rf "$T" "$T2" "$T3"' EXIT
+T=$(mktemp -d); T2=$(mktemp -d); T3=$(mktemp -d); STUB=$(mktemp -d); trap 'rm -rf "$T" "$T2" "$T3" "$STUB"' EXIT
+# A stand-in cargo: it records each build the update asks for and fails while $STUB/fail exists.
+printf '#!/bin/sh\necho "$*" >> "%s/calls"\n[ ! -e "%s/fail" ]\n' "$STUB" "$STUB" > "$STUB/cargo"
+chmod +x "$STUB/cargo"; export PATH="$STUB:$PATH"
 bash install.sh "$T" >/dev/null 2>&1 || fail "fresh install failed"
 
 # An install that has aged: a stale pack skill, an extra factory skill copied in by hand, a
@@ -28,8 +31,14 @@ for want in "~ skills/factory-board" "~ skills/factory-spec" "+ workflows/bug-fi
   grep -qF -- "$want" <<<"$out" || fail "dry run should list '$want': $out"
 done
 ! grep -qE "mine|\.ruff_cache" <<<"$out" || fail "dry run must not list non-pack folders: $out"
+[ ! -e "$STUB/calls" ] || fail "a dry run must not build"
+
+# A build that fails stops the update before anything in the repo changes.
+touch "$STUB/fail"; code=0; update "$T" >/dev/null 2>&1 || code=$?; rm "$STUB/fail"
+[ "$code" -eq 1 ] && [ "$(tree_sum "$T")" = "$before" ] || fail "a failed build must leave the repo untouched (exit $code)"
 
 update "$T" >/dev/null 2>&1 || fail "update exited non-zero"
+grep -q -- "build --release --locked" "$STUB/calls" || fail "update must build the binary before installing it"
 cmp -s skills/factory-board/SKILL.md "$T/.agents/skills/factory-board/SKILL.md" || fail "pack skill not refreshed"
 cmp -s skills/factory-spec/SKILL.md "$T/.agents/skills/factory-spec/SKILL.md" || fail "extra factory skill not refreshed"
 [ "$T/.claude/workflows/bug-finder.js" -ef workflows/bug-finder.js ] && fail "workflow linked into the factory repo"
@@ -53,4 +62,4 @@ ls "$T3"/.agents/hooks/*.py >/dev/null 2>&1 || fail "first install through updat
 E=$(mktemp -d); code=0; msg=$(update "$E" 2>&1) || code=$?; rmdir "$E"
 [ "$code" -eq 64 ] && grep -q "install.sh" <<<"$msg" || fail "uninstalled repo: expected exit 64 naming install.sh, got $code: $msg"
 
-echo "PASS: test-factory-update.sh (8 scenarios)"
+echo "PASS: test-factory-update.sh (10 scenarios)"

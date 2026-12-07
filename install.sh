@@ -61,10 +61,11 @@ done
 [ "$want_hosts" -eq 0 ] || { echo "--hosts needs a list, e.g. --hosts claude,codex" >&2; exit 64; }
 TARGET="${TARGET:-$PWD}"
 
-# Primary: the board and its lanes. Secondary: standalone helpers the lanes
-# can call (visual, git-sync, ui-refine-loop, pr-security-review). Worktree cleanup (cleanup-wt) is a
-# hook, not a skill: it ships with the guard hooks below.
-PRIMARY_SKILLS="factory-board factory-build factory-qa factory-review factory-collect"
+# Primary: the board and its lanes (spec and launch included), the rules and copy review they work to,
+# and agent messages. Secondary: standalone helpers the lanes can call (visual, git-sync,
+# ui-refine-loop, pr-security-review). Worktree cleanup (cleanup-wt) is a hook, not a skill: it ships
+# with the guard hooks below. Stack-specific skills are added by hand; a re-install refreshes them.
+PRIMARY_SKILLS="factory-board factory-build factory-qa factory-review factory-collect factory-spec factory-launch factory-rules factory-copy-review agent-messages"
 SECONDARY_SKILLS="visual git-sync ui-refine-loop pr-security-review"
 
 if [ ! -d "$TARGET" ]; then

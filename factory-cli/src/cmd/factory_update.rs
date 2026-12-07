@@ -37,8 +37,9 @@ pub fn run(args: Vec<String>) -> i32 {
     }
 
     println!("⏺ Factory update for {}{}", target_str, if dry { " (dry run)" } else { "" });
-    migrate(target, dry);
     if !dry && !no_pull { pull(&root); }
+    if !dry && !build(&root) { return 1; }
+    migrate(target, dry);
     let code = install(&root, target, dry);
     warn_missing_rule17(target, &root);
     code
@@ -58,6 +59,27 @@ fn pull(root: &Path) {
     match Command::new("git").arg("-C").arg(root).args(["pull", "--ff-only", "-q"]).status() {
         Ok(s) if s.success() => println!("✓ factory checkout is current"),
         _ => eprintln!("⚠ could not pull the factory repo; updating from the checkout on disk"),
+    }
+}
+
+/// install.sh copies the last build, so build first: new scripts with an old binary break the repo.
+/// A failed build stops the update before the repo is touched.
+fn build(root: &Path) -> bool {
+    let manifest = root.join("factory-cli/Cargo.toml");
+    if !manifest.is_file() { return true; }
+    println!("⏺ building the factory binary");
+    // output(), not status(): compiler warnings would bury the update's own lines.
+    let built = Command::new("cargo")
+        .args(["build", "--release", "--locked", "--manifest-path"]).arg(&manifest)
+        .arg("--target-dir").arg(root.join("factory-cli/target"))
+        .output();
+    match built {
+        Ok(o) if o.status.success() => true,
+        Ok(o) => {
+            eprintln!("{}error: could not build factory; the repo was not changed", String::from_utf8_lossy(&o.stderr));
+            false
+        }
+        Err(_) => { eprintln!("⚠ cargo not found; installing the factory binary as last built"); true }
     }
 }
 

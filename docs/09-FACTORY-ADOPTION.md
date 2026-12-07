@@ -134,6 +134,7 @@ Then, in a Claude Code session in the product repo: `/factory-board status`.
 | `/factory-launch` | Launch drafts for a merged customer-facing PR, in the org's locale |
 | `/factory-copy-review` | Reviews UI copy against the org's locale, market settings and brand voice |
 | `/factory-rules` | Generic factory rules plus the rules in `docs/ADOPTER-CONTEXT.md` |
+| `/agent-messages` | How an agent asks, answers and treats messages through the console (FBR-64, local development only) |
 
 Guard hooks (all run as `factory hook <name>`):
 
@@ -228,8 +229,12 @@ the current factory, run from anywhere:
 
 ```bash
 factory update ../acme-web --dry-run    # list what would be added (+) or changed (~); writes nothing
-factory update ../acme-web              # pull the factory, then refresh the repo
+factory update ../acme-web              # pull the factory, build the binary, then refresh the repo
 ```
+
+The build needs `cargo`. If it fails, the repo is left as it was; without `cargo` the last build is
+installed, with a warning. A dry run does not build, so it compares your last build. A repo that gets
+its helper skills from somewhere else sets `FACTORY_NO_HELPERS=1`.
 
 `factory update` (long form `factory factory-update`) runs the factory's `install.sh` against the
 repo, so an update does exactly what a fresh install does:

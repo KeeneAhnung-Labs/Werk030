@@ -7,8 +7,8 @@ second-person review. Design and the full status table:
 [`../adr/FADR-09-agent-messaging.md`](../adr/FADR-09-agent-messaging.md#implementation-status-7-dec-2026).
 
 How an agent should behave (when to send, how to treat what arrives) is the
-[`agent-messages` skill](../../skills/agent-messages/SKILL.md). `install.sh` does not install it yet: copy
-`skills/agent-messages` into `.claude/skills/` of the agent's worktree.
+[`agent-messages` skill](../../skills/agent-messages/SKILL.md). `install.sh` (and so `factory update`)
+installs it with the other factory skills; commit it so each worktree has it.
 
 ## What you can't do yet
 
