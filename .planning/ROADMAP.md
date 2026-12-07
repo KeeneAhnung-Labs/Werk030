@@ -27,7 +27,7 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
 - Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
 
 - [ ] **Phase 1: Gate G1: Pilot, Spike and Open Decisions** - Evaluate FADR-01's flip condition on written evidence and answer D2 and D5
-- [ ] **Phase 2: Verified Baseline: CI, Pins and Green Suites** - CI on both platforms, committed lockfiles, a green baseline
+- [x] **Phase 2: Verified Baseline: CI, Pins and Green Suites** - CI on both platforms, committed lockfiles, a green baseline (7 Dec 2026)
 - [ ] **Phase 3: Agent Run Engine** - Runs are claimed once, capped, executed in a real worktree, counted and stoppable
 - [ ] **Phase 4: Trust: Tenant Isolation, Human-Only Gates, Accountable Agents** - Fail-closed access, tamper-evident audit, a merge gate only humans can pass
 - [ ] **Phase 5: Request to Launch, End to End** - A request becomes approved cards, a tested PR, an accepted card and launch drafts
@@ -60,12 +60,12 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
   4. CI fails a file over 500 lines (FNFR-70) and fails an architecture test when a console module writes another module's tables (FNFR-71). Owner decision, 6 Dec 2026: the test is a ratchet. Today's cross-module writes sit in a committed allowlist that may only shrink, and cross-module reads are reported, not failed.
   5. `bash tests/bench-fnfr01.sh` runs in CI and fails if `factory hook` exceeds 10 ms p95 or 5 MB peak RSS (FNFR-01).
 **Plans**: 6 plans (`.planning/phases/02-verified-baseline/`), runners GitHub-hosted (`macos-15`, `ubuntu-24.04-arm`)
-- [ ] 02-01-PLAN.md: Docs first: FNFR-71 module-to-table map, register rows and header, NFR traceability (wave 1, green)
-- [ ] 02-02-PLAN.md: Portable green suites: Linux `stat` fix, enforcing FNFR-01 bench, Playwright out of `bun test`, Docker-skip switch, `publish-release.sh` (wave 1, green)
-- [ ] 02-03-PLAN.md: crews as a lockable project: `pyproject.toml`, `uv.lock`, ruff and pytest config, locked Dockerfile (wave 2, red)
-- [ ] 02-04-PLAN.md: Gates: 500-line test and the FNFR-71 architecture ratchet (wave 2, green)
-- [ ] 02-05-PLAN.md: CI workflow: verify matrix on both OSes, lock, audit and gitleaks gates, runner precheck (wave 3, red)
-- [ ] 02-06-PLAN.md: Close the phase: proof links, first Linux arm64 FNFR-01 number, accepted reds (wave 4, green)
+- [x] 02-01-PLAN.md: Docs first: FNFR-71 module-to-table map, register rows and header, NFR traceability (wave 1, green)
+- [x] 02-02-PLAN.md: Portable green suites: Linux `stat` fix, enforcing FNFR-01 bench, Playwright out of `bun test`, Docker-skip switch, `publish-release.sh` (wave 1, green)
+- [x] 02-03-PLAN.md: crews as a lockable project: `pyproject.toml`, `uv.lock`, ruff and pytest config, locked Dockerfile (wave 2, red)
+- [x] 02-04-PLAN.md: Gates: 500-line test and the FNFR-71 architecture ratchet (wave 2, green)
+- [x] 02-05-PLAN.md: CI workflow: verify matrix on both OSes, lock, audit and gitleaks gates, runner precheck (wave 3, red)
+- [x] 02-06-PLAN.md: Close the phase: proof links, first Linux arm64 FNFR-01 number, accepted reds (wave 4, green)
 
 > Notes: the docs/08 "Pinned version" column header is clarified here (register versions are floors, lockfiles hold exact pins). Coverage reporting for the FNFR-72 domain modules is wired here and the 80% threshold closes in Phase 5.
 
@@ -150,7 +150,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phases 1
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Gate G1: Pilot, Spike and Open Decisions | 0/TBD | Not started | - |
-| 2. Verified Baseline: CI, Pins and Green Suites | 0/6 | Planned | - |
+| 2. Verified Baseline: CI, Pins and Green Suites | 6/6 | Complete | 2026-12-07 |
 | 3. Agent Run Engine | 0/TBD | Not started | - |
 | 4. Trust: Tenant Isolation, Human-Only Gates, Accountable Agents | 0/TBD | Not started | - |
 | 5. Request to Launch, End to End | 0/TBD | Not started | - |
