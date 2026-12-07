@@ -21,4 +21,5 @@ pub mod host;
 pub mod notify;
 pub mod login;
 pub mod messages;
+pub mod messages_send;
 pub mod helpers;

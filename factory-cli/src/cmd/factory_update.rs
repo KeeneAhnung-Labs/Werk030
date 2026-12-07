@@ -2,7 +2,6 @@
 // The refresh itself is install.sh, so updating and installing can never drift apart
 // (rejected: a second copy of the install logic here, which linked absolute paths and
 // never refreshed files that already existed).
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -40,9 +39,7 @@ pub fn run(args: Vec<String>) -> i32 {
     if !dry && !no_pull { pull(&root); }
     if !dry && !build(&root) { return 1; }
     migrate(target, dry);
-    let code = install(&root, target, dry);
-    warn_missing_rule17(target, &root);
-    code
+    install(&root, target, dry)
 }
 
 /// Step 0: move pre-Werk030 names (state folders, dead links, hook commands) first.
@@ -100,15 +97,6 @@ fn install(root: &Path, target: &Path, dry: bool) -> i32 {
     match cmd.status() {
         Ok(s) => s.code().unwrap_or(1),
         Err(e) => { eprintln!("error: cannot run install.sh: {}", e); 1 }
-    }
-}
-
-fn warn_missing_rule17(target: &Path, root: &Path) {
-    let missing = fs::read_to_string(target.join("AGENTS.md"))
-        .map(|c| !c.contains("### 17 · AI-first artifacts"))
-        .unwrap_or(false);
-    if missing {
-        println!("⚠ AGENTS.md has no rule 17 (AI-first artifacts); see {}/AGENTS.md § 17", root.display());
     }
 }
 

@@ -146,6 +146,13 @@ if [ -n "$PREV_VERSION" ]; then
 fi
 
 
+# A shared settings file that names one machine's home folder breaks on every other machine. Said on
+# every run until fixed; the path itself is not printed, so it cannot be pasted into a PR from here.
+if [ -f "$TARGET/.claude/settings.json" ] && ! git -C "$TARGET" check-ignore -q .claude/settings.json 2>/dev/null; then
+  n=$(grep -cE '(/Users|/home)/[^/"[:space:]]+/' "$TARGET/.claude/settings.json" || true)
+  [ "$n" -eq 0 ] || echo "   ! .claude/settings.json: $n line(s) name a path in one machine's home folder — use \$CLAUDE_PROJECT_DIR or a command on PATH"
+fi
+
 # --dry-run: name what a run would add (+) or change (~) in .agents/, then stop before any write.
 if [ "$DRY" -eq 1 ]; then
   echo "🔎 dry run: nothing is written"
@@ -392,8 +399,14 @@ if [ -f "$TARGET/AGENTS.md" ] && grep -q '^<!-- factory-board:begin' "$TARGET/AG
     && echo "   📜 AGENTS.md: factory-board block refreshed" \
     || echo "   ! AGENTS.md: couldn't refresh the factory-board block — onboard repairs it"
 fi
-if [ -f "$TARGET/CLAUDE.md" ] && ! grep -m1 -v '^[[:space:]]*$' "$TARGET/CLAUDE.md" | grep -qx '@AGENTS.md'; then
-  echo "   ! CLAUDE.md holds its own rules — onboard offers a merge"
+# Hints about the team's own files: on a first install or a new version, not on every update.
+if [ "$PREV_VERSION" != "$PACK_VERSION" ]; then
+  if [ -f "$TARGET/CLAUDE.md" ] && ! grep -m1 -v '^[[:space:]]*$' "$TARGET/CLAUDE.md" | grep -qx '@AGENTS.md'; then
+    echo "   ! CLAUDE.md holds its own rules — onboard offers a merge"
+  fi
+  if [ -f "$TARGET/AGENTS.md" ] && ! grep -qF '### 17 · AI-first artifacts' "$TARGET/AGENTS.md"; then
+    echo "   ! AGENTS.md has no rule 17 (AI-first artifacts) — copy it from the factory's AGENTS.md"
+  fi
 fi
 
 # Upgrade record for onboard's 🔍 Checks (it migrates config, labels, columns).

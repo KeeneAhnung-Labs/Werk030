@@ -100,7 +100,8 @@ enum Cmd {
     // FBR-64 spike 003: store an agent token, pull unread agent messages
     #[command(name = "login", trailing_var_arg = true)]
     Login { #[arg(allow_hyphen_values = true)] args: Vec<String> },
-    #[command(name = "messages", trailing_var_arg = true)]
+    /// Send and pull agent messages (`factory messages --help`)
+    #[command(name = "messages", trailing_var_arg = true, disable_help_flag = true)]
     Messages { #[arg(allow_hyphen_values = true)] args: Vec<String> },
 }
 
