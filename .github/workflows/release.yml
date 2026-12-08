@@ -27,7 +27,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup target add ${{ matrix.target }}
+      # Inside factory-cli: rust-toolchain.toml pins the toolchain there, and that one needs the target.
+      - name: Add the build target
+        working-directory: factory-cli
+        run: rustup target add ${{ matrix.target }}
       - name: Rust tests (locked)
         working-directory: factory-cli
         run: cargo test --locked --target ${{ matrix.target }}
