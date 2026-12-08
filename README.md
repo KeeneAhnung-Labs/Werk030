@@ -77,7 +77,11 @@ bun run dev
 bun run workers:dev
 ```
 
-Build the CLI with `cd factory-cli && cargo build --release`.
+Build the CLI with `cd factory-cli && cargo build --release`, or download a released binary
+([`docs/09-FACTORY-ADOPTION.md`](docs/09-FACTORY-ADOPTION.md), Prerequisites).
+
+**To release:** set the same version in `VERSION` and `factory-cli/Cargo.toml`, merge, then push the
+tag `vX.Y.Z` on that `main` commit. `.github/workflows/release.yml` builds, tests and publishes.
 
 ## Proof, or it didn't happen
 

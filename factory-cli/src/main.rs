@@ -4,7 +4,7 @@ mod hook;
 mod cmd;
 
 #[derive(Parser)]
-#[command(name = "factory", about = "Werk030 factory CLI")]
+#[command(name = "factory", version, about = "Werk030 factory CLI")]
 struct Cli {
     #[command(subcommand)]
     command: Cmd,

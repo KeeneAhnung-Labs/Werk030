@@ -32,7 +32,28 @@ export PATH="$PATH:$(pwd)/target/release"
 factory --help
 ```
 
-Prebuilt binaries for other platforms (FNFR-74) are not wired yet; build from source.
+### Or download a released binary
+
+No clone and no Rust. This is enough for a repository that already has the factory files; adding
+them to a repository, or updating them, still needs a clone of the factory repo.
+
+Each release carries `factory-aarch64-macos`, `factory-aarch64-linux`, `factory-x86_64-linux` (the
+usual choice in WSL) and `SHA256SUMS`. If the repository has no release yet, build from source.
+Replace `<owner>/<repo>` with the factory repository:
+
+```bash
+base=https://github.com/<owner>/<repo>/releases/latest/download
+f=factory-x86_64-linux
+(cd "$(mktemp -d)" && curl -fsSL -O "$base/$f" -O "$base/SHA256SUMS" \
+  && grep " $f\$" SHA256SUMS | shasum -a 256 -c - \
+  && mkdir -p ~/.local/bin && install -m 755 "$f" ~/.local/bin/factory)
+~/.local/bin/factory --version
+```
+
+`~/.local/bin` must be on `PATH`. A product repository may also hold a copy at `.agents/bin/factory`,
+which skills calling that path use, so replace it too. Run the same commands again to update. The Linux
+binaries are statically linked. The x86_64 one is tested by the release's Rust tests only, not by the
+full safety suite (FNFR-74 names macOS arm64 and Linux arm64).
 
 ### Helper skills come with the install
 
@@ -101,7 +122,7 @@ the absolute links above point at a path on the machine that ran the adopt.
 ### Platforms
 
 macOS and Linux only. Windows is not supported (dropped from the CI matrix, see
-`docs/03-DELIVERY-PLAN.md`), and the `factory` binary is built for macOS arm64 and Linux arm64:
+`docs/03-DELIVERY-PLAN.md`); releases carry binaries for macOS arm64, Linux arm64 and Linux x86_64:
 
 - Git for Windows checks symlinks out as small text files holding the link target unless
   `core.symlinks` is on and the user may create symlinks (Developer Mode), so `.claude/skills/*`
@@ -109,7 +130,7 @@ macOS and Linux only. Windows is not supported (dropped from the CI matrix, see
 - The guard hooks and lane scripts need bash, `python3`, `gh` and the `factory` binary.
 
 On a Windows machine, work inside WSL2 (Ubuntu): clone the repo in the Linux file system (not
-under `/mnt/c`) and build `factory` from source with `cargo build --release`.
+under `/mnt/c`) and install `factory` there, from a release or with `cargo build --release`.
 
 ### Verify
 
