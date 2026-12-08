@@ -429,7 +429,7 @@ Constraints discovered during the port that Phase 1+ should know:
 - `scripts/factory-github-read.py` cannot be replaced with a bash shim — `approval.py` and `collect-state.py` import it as a Python module. Full Rust port deferred; `factory github-read` is the new shell entry point.
 - `install.sh` and `get.sh` are distributable scripts that must work before the factory binary is installed; they delegate to factory when available but cannot be pure shims.
 - Python scripts with dual lives (executable + importable module: `status.py`, `approval.py`, `skills-ready.py`, `collect-state.py`) keep their original module-level code; the factory delegation lives only in `if __name__ == '__main__':`.
-- FNFR-74 (cross-compile macOS arm64 + Linux arm64) is not yet wired; pending CI matrix addition.
+- FNFR-74: CI checks macOS arm64 and Linux arm64; `.github/workflows/release.yml` builds release binaries for both and for Linux x86_64. No release has been published yet.
 - FNFR-07 baseline pending: the owner runs a 2-card wave with `max_workers: 2` and record peak RSS with `ps` sampling every 5 s.
 
 - [x] 1.1 First skills (now `factory-spec`, `-launch`, `-rules`, `-copy-review`) + repo profiles `9cfb3f4`
