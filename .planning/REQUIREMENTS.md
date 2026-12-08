@@ -289,7 +289,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FRN-07 | Phase 4 | Pending | rule; gap 8.1.3 |
 | FRN-08 | Phase 4 | Pending | rule; gap 8.2.4 |
 | FRN-09 | Phase 4 | Pending | rule |
-| FNFR-01 | Phase 2 | Partial | Linux arm64 met, p95 3 ms / 3.1 MB ([run 47842146360](../../../actions/runs/47842146360)). Hosted macOS p95 16 ms, over target; owner decision open |
+| FNFR-01 | Phase 2 | Partial | Linux arm64 met, p95 3 ms / 3.1 MB (CI run of 7 Dec 2026). Hosted macOS p95 16 ms, over target; owner decision open |
 | FNFR-02 | Phase 4 | Pending | partial: Python shims remain |
 | FNFR-03 | Phase 6 | Pending | no baseline |
 | FNFR-04 | Phase 6 | Pending | no baseline |
@@ -316,7 +316,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FNFR-34 | Phase 5 | Pending | box 3.1; gap 8.1.5 |
 | FNFR-35 | Phase 4 | Pending | box 2.6 |
 | FNFR-36 | Phase 4 | Pending | guards exist; gap 8.2.5 |
-| FNFR-37 | Phase 2 | Partial | lockfiles, audits and gitleaks in CI ([run 47842146360](../../../actions/runs/47842146360)). Gap: adapter contract test (Phase 3) |
+| FNFR-37 | Phase 2 | Partial | lockfiles, audits and gitleaks in CI (CI run of 7 Dec 2026). Gap: adapter contract test (Phase 3) |
 | FNFR-38 | Phase 4 | Pending | box 2.1; gap 8.2.1 |
 | FNFR-39 | Phase 3 | Pending | box 2.3 |
 | FNFR-40 | Phase 6 | Pending | no box |
@@ -332,10 +332,10 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FNFR-61 | Phase 3 | Pending | no box |
 | FNFR-62 | Phase 6 | Pending | open (F2, plan 4.1) |
 | FNFR-63 | Phase 7 | Pending | open (F2) |
-| FNFR-70 | Phase 2 | Met | CI runs typecheck, tests and the 500-line test ([run 47842146360](../../../actions/runs/47842146360)). CI is not required before merge |
-| FNFR-71 | Phase 2 | Partial | ratchet: 37 allowlisted writes remain, shrinking in later phases ([run 47842146360](../../../actions/runs/47842146360)) |
+| FNFR-70 | Phase 2 | Met | CI runs typecheck, tests and the 500-line test (CI run of 7 Dec 2026). CI is not required before merge |
+| FNFR-71 | Phase 2 | Partial | ratchet: 37 allowlisted writes remain, shrinking in later phases (CI run of 7 Dec 2026) |
 | FNFR-72 | Phase 5 | Pending | no box |
-| FNFR-74 | Phase 2 | Partial | CI matrix on both ([run 47842146360](../../../actions/runs/47842146360)). Gap: console build and Docker suites run on Linux only; crews image not built in CI |
+| FNFR-74 | Phase 2 | Partial | CI matrix on both (CI run of 7 Dec 2026). Gap: console build and Docker suites run on Linux only; crews image not built in CI |
 | FNFR-75 | Phase 6 | Pending | box 3.2 partial |
 | FNFR-76 | Phase 7 | Pending | no box |
 | FNFR-80 | Phase 5 | Pending | box 2.6 |

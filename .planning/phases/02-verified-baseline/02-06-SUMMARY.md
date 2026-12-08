@@ -9,7 +9,7 @@ requirements: [FNFR-01, FNFR-37, FNFR-70, FNFR-71, FNFR-74]
 
 ## Proof
 
-`main` at `1e00be6`, [run 47842146360](../../../../../actions/runs/47842146360): `verify` on
+`main` at `1062925`, CI run of 7 Dec 2026: `verify` on
 macOS arm64 and Linux arm64 and `security` all green. FNFR-01 on Linux arm64: p95 3 ms, peak
 RSS 3.1 MB.
 

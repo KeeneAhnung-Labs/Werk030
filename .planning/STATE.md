@@ -29,7 +29,7 @@ Progress: [█░░░░░░░░░] 14%
 
 ### Phase 2: Verified Baseline (complete, 7 Dec 2026)
 
-All six plans are done and `main` at `1e00be6` is green on all three jobs ([run 47842146360](../../../actions/runs/47842146360)). The owner closed the phase with one exception: success criterion 5 (the benchmark fails above 10 ms) holds on Linux only.
+All six plans are done and `main` at `1062925` is green on all three jobs (CI run of 7 Dec 2026). The owner closed the phase with one exception: success criterion 5 (the benchmark fails above 10 ms) holds on Linux only.
 
 The 30 Nov baseline, item by item:
 
@@ -107,7 +107,7 @@ Open owner actions:
 - **FNFR-02 scope.** Finishing the Rust port of the Python lane scripts (`approval.py`, `collect-state.py` and similar) is mapped to Phase 4 and may be large; confirm scope when planning Phase 4.
 - **No `.planning/config.json`.** Defaults applied: granularity standard, sequential phase IDs. Seven phases is above the usual 4 to 6.
 - **Targets marked "(proposed)"** in the BRD and NFR still await the owner's confirmation; FNFR-07's baseline is pending.
-- Baseline at 7 Dec 2026, local run with `main` at `1e00be6`: safety suite 64 of 64, `cargo test` 84 of 84, `bun test tests` 106 pass with 0 fails. A step passes only if all stay green.
+- Baseline at 7 Dec 2026, local run with `main` at `1062925`: safety suite 64 of 64, `cargo test` 84 of 84, `bun test tests` 106 pass with 0 fails. A step passes only if all stay green.
 
 ## Deferred Items
 
