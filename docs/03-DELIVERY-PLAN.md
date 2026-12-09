@@ -3,7 +3,7 @@ id: 2026-11-25-werk030-delivery-plan
 type: plan
 title: "Werk030 — Architecture and delivery plan"
 created: 2026-11-25
-updated: 2026-11-30
+updated: 2026-12-09
 version: "0.2 — company-neutral"
 project: "Werk030"
 audience: [Owner, Engineers]

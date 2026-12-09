@@ -3,7 +3,7 @@ id: 2026-11-25-werk030-nfr
 type: nfr
 title: "Werk030 — Non-functional requirements (NFR)"
 created: 2026-11-25
-updated: 2026-11-30
+updated: 2026-12-09
 version: "0.2 — company-neutral"
 project: "Werk030"
 audience: [Owner, Engineers]
@@ -98,6 +98,7 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 | FNFR-51 | Hard stop | At 100% of a budget no new run starts within that scope. Warning at 80%. A run in progress stops at its next safe point (FRN-05) | Fixture budget at 0.01 USD | MVP |
 | FNFR-52 | Model ladder | Routing/classification on Haiku, default work on Sonnet, Opus only by rule (high complexity review). Opus share of spend reported weekly | Spend by model report | MVP |
 | FNFR-53 | Cost per merged card | Reported per org per week; no target until 4 weeks of data | Friday summary | F2 |
+| FNFR-102 | Per-run cap and circuit breaker *(added 9 Dec 2026, proposed)* | A run has its own spend cap, besides the org, agent, day and month budgets. When a run's cost is unknown (the `claude -p` fallback records none), a token or time cap applies and the run says so. A set number of consecutive failed runs of one agent pauses that agent and tells its accountable human. Extends FNFR-51, whose hard stop cannot fire on a cost of zero | Test: a fixture run over its cap stops at the next safe point; three failures in a row pause the agent | F2 |
 
 ## 7 · Observability
 
@@ -143,6 +144,7 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 | FNFR-96 | Handoffs are complete | ≥ 95% of agent handoffs carry all fields: done, evidence, left, next actor (FBR-48) | Schema validation on handoff comments; weekly count | MVP |
 | FNFR-97 | Agent changes are reversible | Any agent config change (skills, model, budget, permissions) can be rolled back in one action, and the previous version is kept | Change, then roll back, an agent in a test org | F2 |
 | FNFR-98 | Agent performance data | The per-agent metrics in FBR-49 are computed weekly from runs, approvals and evals, with no manual entry | Report generated from a seeded month of data | F2 |
+| FNFR-103 | Cited evidence must exist *(added 9 Dec 2026, proposed)* | A verdict, finding or claim that cites a quote, link or id that is not in the run's input is rejected or sent to a person for review, never accepted as written. Today this is a prompt instruction only (the SEO crew: "Quote the evidence"); no code checks it | Fixture: a model answer citing a source absent from the input is demoted to review | F2 |
 
 ## 11 · Traceability to the BRD
 
@@ -154,7 +156,7 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 | FBR-20–FBR-26 (delivery) | FNFR-13, FNFR-21, FNFR-25, FNFR-26, FNFR-36, FNFR-90 |
 | FBR-30, FBR-31 (launch, no publishing) | FNFR-35, FNFR-92, FNFR-94 |
 | FBR-40–FBR-44 (agents, routines) | FNFR-06, FNFR-08, FNFR-11, FNFR-22 |
-| FBR-50–FBR-54 (governance, cost) | FNFR-32–FNFR-35, FNFR-38, FNFR-50–FNFR-52 |
+| FBR-50–FBR-54 (governance, cost) | FNFR-32–FNFR-35, FNFR-38, FNFR-50–FNFR-52, FNFR-99–FNFR-103 |
 | FBR-60 (inbox) | FNFR-10, FNFR-14, FNFR-81–FNFR-83 |
 | G6 (lean footprint) | FNFR-01–FNFR-09, FNFR-37, FNFR-70, FNFR-71, FNFR-74 |
 | G8 (agents accountable) | FNFR-39, FNFR-98 |
