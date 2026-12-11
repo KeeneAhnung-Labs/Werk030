@@ -326,8 +326,8 @@ resolves "$T" opencode; resolves "$T" claude
 [ ! -e "$T/.codex" ] || fail "--hosts=opencode must not create .codex/"
 rm -rf "$T"
 T=$(mktemp -d)
-if OUT=$("$INSTALL" --hosts claude,cursor "$T" 2>&1); then fail "an unknown host should be refused"; fi
-echo "$OUT" | grep -q "unknown host: cursor" || fail "unknown host should be named, got: $OUT"
+if OUT=$("$INSTALL" --hosts claude,notahost "$T" 2>&1); then fail "an unknown host should be refused"; fi
+echo "$OUT" | grep -q "unknown host: notahost" || fail "unknown host should be named, got: $OUT"
 [ ! -e "$T/.agents" ] || fail "a refused --hosts must install nothing"
 rm -rf "$T"
 
@@ -339,6 +339,21 @@ rm -rf "$T"
 T=$(mktemp -d); mkdir -p "$T/.claude/factory-board/configs"
 echo '{"host": "opencode"}' > "$T/.claude/factory-board/configs/app.json"
 "$INSTALL" --no-hooks "$T" >/dev/null 2>&1; resolves "$T" opencode
+rm -rf "$T"
+
+# 15b — hosts that read .agents/skills natively (cursor, gemini, vibe, droid, omp) get no links;
+#       .agents/mcp.json reaches .mcp.json and each asked or detected host's own MCP file.
+T=$(mktemp -d); mkdir -p "$T/.agents" "$T/.gemini"
+echo '{"mcpServers": {"docs": {"command": "npx", "args": ["-y", "docs-mcp"], "env": {"DOCS_TOKEN": "${DOCS_TOKEN}"}}}}' > "$T/.agents/mcp.json"
+OUT=$("$INSTALL" --no-hooks --hosts cursor,omp,codex "$T" 2>&1) || fail "--hosts cursor,omp,codex failed: $OUT"
+for h in cursor gemini omp; do [ ! -e "$T/.$h/skills" ] || fail "$h reads .agents/skills itself; it must get no links"; done
+jq -e '.mcpServers.docs.env.DOCS_TOKEN == "${DOCS_TOKEN}"' "$T/.mcp.json" >/dev/null || fail ".mcp.json should carry the server"
+jq -e '.mcpServers.docs.env.DOCS_TOKEN == "${env:DOCS_TOKEN}"' "$T/.cursor/mcp.json" >/dev/null || fail ".cursor/mcp.json should use Cursor's \${env:} spelling"
+jq -e '.mcpServers.docs.command == "npx"' "$T/.gemini/settings.json" >/dev/null || fail "a detected .gemini/ should get the server"
+grep -q 'env_vars = \["DOCS_TOKEN"\]' "$T/.codex/config.toml" || fail ".codex/config.toml should forward DOCS_TOKEN"
+[ ! -e "$T/.vibe" ] && [ ! -e "$T/.factory" ] || fail "vibe/droid were neither asked for nor detected"
+echo "$OUT" | grep -q "🔌 1 MCP server(s)" || fail "install should report the MCP fan-out: $OUT"
+"$INSTALL" --no-hooks --hosts cursor,codex "$T" 2>&1 | grep -q "🔌" && fail "a re-install with no change must not rewrite MCP files"
 rm -rf "$T"
 
 # 16 — upgrade a real-directory .claude/ install: every path it had still resolves, factory-board's
@@ -429,4 +444,4 @@ doc = re.search(r"```json\n(.*?)```", open(sys.argv[1]).read(), re.S).group(1)
 sys.exit(0 if json.loads(doc) == json.load(open(sys.argv[2])) else 1)
 PY
 
-echo "PASS: test-install.sh (25 scenarios)"
+echo "PASS: test-install.sh (26 scenarios)"

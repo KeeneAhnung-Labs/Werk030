@@ -242,8 +242,13 @@ def fix(root, pack, helpers=True, dry=False, host="claude", home=None, catalog=N
         fixed.append("git repo created (git init)")
 
     if helpers and not before["helper_skills"] and have("npx"):
-        if not dry:
-            r = run(["bash", "-c", HELPERS_CMD], cwd=root, input="")
+        cmd = _common.helpers_cmd(before["helper_readiness"])
+        if cmd is None:
+            notes.append("missing worker skills are not mattpocock/skills helpers; install them by hand: " +
+                         ", ".join(e["name"] for e in before["helper_readiness"].get("entries", [])
+                                   if e.get("status") == "missing"))
+        elif not dry:
+            r = run(["bash", "-c", cmd], cwd=root, input="")
             confirmed = helper_readiness(root, host, home, catalog)
             if confirmed["ready"]:
                 fixed.append("worker skills re-resolved after helper installation")

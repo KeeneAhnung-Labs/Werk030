@@ -5,7 +5,7 @@
 # merges the hook settings into .claude/settings.json (backed up first, never duplicated).
 #
 # Usage:
-#   ./install.sh [--no-hooks] [--no-helpers] [--protect-main] [--hosts claude,codex,opencode] [--dry-run] [target-project-dir]
+#   ./install.sh [--no-hooks] [--no-helpers] [--protect-main] [--hosts claude,codex,opencode,cursor,gemini,vibe,droid,omp] [--dry-run] [target-project-dir]
 # --dry-run lists what a run would add or change in .agents/ and writes nothing.
 # The lanes need Matt Pocock's helper skills (mattpocock/skills). Any that are missing are added
 # to the repo with npx, so every dev gets them with the clone. --no-helpers (or FACTORY_NO_HELPERS=1)
@@ -24,6 +24,11 @@
 # workflows/ and hooks/. Nothing that is not factory-board's is touched. Where a
 # link cannot be made (Windows without symlink rights) the file is copied.
 # Settings and run state (.claude/settings.json, .claude/factory-board/) stay put.
+# Cursor, Gemini CLI, Mistral Vibe, Factory Droid and omp read .agents/skills themselves, so
+# they get no links. Their only per-host file is MCP config: a repo that keeps its servers in
+# .agents/mcp.json gets them written into .mcp.json and each host's own file
+# (scripts/factory-mcp.py), for the hosts above plus any of .cursor/ .gemini/ .vibe/ .factory/
+# that already exists or --hosts names.
 #
 # Output is grouped with emojis, one line per group of files (failures still name
 # the file). Environment: FACTORY_QUIET_NEXT=1 prints only the "🔧 installing"
@@ -74,15 +79,22 @@ if [ ! -d "$TARGET" ]; then
 fi
 
 # Hosts: claude always; codex/opencode when asked, configured or detected.
+# MCP_HOSTS: hosts that read .agents/skills natively and only need their MCP file written.
 HOSTS="claude"
+MCP_HOSTS=""
 add_host() { case " $HOSTS " in *" $1 "*) ;; *) HOSTS="$HOSTS $1" ;; esac; }
+add_mcp_host() { case " $MCP_HOSTS " in *" $1 "*) ;; *) MCP_HOSTS="$MCP_HOSTS $1" ;; esac; }
 for h in $(echo "$ASKED_HOSTS" | tr ',' ' '); do
   case "$h" in
     claude|codex|opencode) add_host "$h" ;;
-    *) echo "unknown host: $h (use claude, codex or opencode)" >&2; exit 64 ;;
+    cursor|gemini|vibe|droid) add_mcp_host "$h" ;;
+    omp) ;;  # reads .agents/skills and .mcp.json, which every install already covers
+    *) echo "unknown host: $h (use claude, codex, opencode, cursor, gemini, vibe, droid or omp)" >&2; exit 64 ;;
   esac
 done
 for h in codex opencode; do [ ! -d "$TARGET/.$h" ] || add_host "$h"; done
+for h in cursor gemini vibe; do [ ! -d "$TARGET/.$h" ] || add_mcp_host "$h"; done
+[ ! -d "$TARGET/.factory" ] || add_mcp_host droid
 for h in $(python3 - "$TARGET/.claude/factory-board/configs" <<'PY'
 import glob, json, os, sys
 for p in sorted(glob.glob(os.path.join(sys.argv[1], "*.json"))):
@@ -108,7 +120,7 @@ for d in "$REPO_ROOT"/skills/*/; do
   if [ -d "$SHARED/skills/$s" ]; then SECONDARY_SKILLS="$SECONDARY_SKILLS $s"; fi
 done
 
-SCRIPTS="factory-project-verifier.py factory-skills-ready.py factory-skills-ready-codex.py factory-calibration.py factory-verification-ready.py factory-github-read.py factory-collect-state.py factory-gh-guard.sh factory-host.sh factory-card.sh factory-status.py factory-status-render.py factory-wave-plan.sh factory-lane.sh factory-deps.sh factory-preflight.sh factory-merge-gate.sh factory-merge-policy.py factory-approval.py factory-env-check.sh factory-agents-md.py factory-settings.py factory-setup.py factory-setup-common.py factory-setup-board.py factory-usage.sh factory-throttle.sh factory-pr-body.sh factory-review-file-refactor.sh factory-qa-file-bug.sh factory-stop.sh factory-notify.sh factory"
+SCRIPTS="factory-project-verifier.py factory-skills-ready.py factory-skills-ready-codex.py factory-calibration.py factory-verification-ready.py factory-github-read.py factory-collect-state.py factory-gh-guard.sh factory-host.sh factory-card.sh factory-status.py factory-status-render.py factory-wave-plan.sh factory-lane.sh factory-deps.sh factory-preflight.sh factory-merge-gate.sh factory-merge-policy.py factory-approval.py factory-env-check.sh factory-agents-md.py factory-settings.py factory-setup.py factory-setup-common.py factory-setup-board.py factory-usage.sh factory-throttle.sh factory-pr-body.sh factory-review-file-refactor.sh factory-qa-file-bug.sh factory-stop.sh factory-notify.sh factory-mcp.py factory"
 WORKFLOWS="factory-wave.js ui-refine-loop.js bug-finder.js test-generator.js impact-analyzer.js"
 HOOK_FILES=""
 if [ "$HOOKS" -eq 1 ]; then
@@ -344,6 +356,10 @@ if [ "$COPIED" -eq 1 ]; then
 else
   echo "   ✓ skills, scripts and workflows → .agents/ (linked from $LINKED)"
 fi
+
+# MCP servers: .agents/mcp.json → each host's own config file. Prints nothing when there is none.
+# shellcheck disable=SC2086
+python3 "$REPO_ROOT/scripts/factory-mcp.py" "$TARGET" $HOSTS $MCP_HOSTS || echo "   ! MCP configs not written"
 
 # Never fails the install: a missing helper is named with the command, and skills-ready says it again.
 if [ -n "$MISSING_HELPERS" ]; then

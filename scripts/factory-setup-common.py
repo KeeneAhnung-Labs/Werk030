@@ -37,7 +37,24 @@ BIN = ["factory-project-verifier.py", "factory-skills-ready.py", "factory-skills
        "factory-usage.sh", "factory-pr-body.sh",
        "factory-review-file-refactor.sh", "factory-qa-file-bug.sh", "factory-stop.sh"]
 WORKFLOWS = ["factory-wave.js", "ui-refine-loop.js", "bug-finder.js", "test-generator.js", "impact-analyzer.js"]
-HELPERS_CMD = "npx -y skills@latest add mattpocock/skills --skill '*' -a claude-code -y"
+# Named, never '*': the whole pack would overwrite a repo's own skill of the same name (code-review).
+HELPER_SKILLS = ["tdd", "diagnosing-bugs", "implement", "codebase-design", "code-review", "domain-modeling", "ask-matt"]
+
+
+def helpers_cmd(readiness=None):
+    """npx command for the helper skills a readiness result reports missing; None when none are.
+    Without a result (Node not installed yet) it names all of them."""
+    names = HELPER_SKILLS
+    if readiness is not None:
+        missing = {e["name"].split(":", 1)[1] for e in readiness.get("entries", [])
+                   if e.get("status") == "missing" and e.get("name", "").startswith("mattpocock-skills:")}
+        names = [s for s in HELPER_SKILLS if s in missing]
+    if not names:
+        return None
+    return "npx -y skills@latest add mattpocock/skills " + " ".join("--skill " + s for s in names) + " -a claude-code -y"
+
+
+HELPERS_CMD = helpers_cmd()
 # Cloudflare's standalone whole-repo audit. Optional: installed by default, never
 # required by a lane, so a missing copy is a note, not a red check.
 SECURITY_AUDIT_CMD = "npx -y skills@latest add cloudflare/security-audit-skill --skill security-audit -a claude-code -y"
