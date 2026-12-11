@@ -75,6 +75,7 @@ export const PATH_MODULE: Array<[string, string]> = [
   // workers
   ['workers/adapter.', 'runs'],
   ['workers/queue.', 'runs'],
+  ['workers/workspace.', 'runs'],
   ['workers/scoring.', 'runs'],
   ['workers/budget.', 'budgets'],
   ['workers/metrics.', 'agents'],

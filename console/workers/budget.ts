@@ -1,6 +1,6 @@
 // Budget enforcement: check and record spend against org/agent budgets (FBR-51, FNFR-51)
 import { eq, and, or, sql } from 'drizzle-orm'
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
+import type { Db } from '../server/db/index'
 import { budgets, budgetSpend } from '../server/db/schema'
 
 type BudgetStatus = 'ok' | 'warning' | 'hard-stop'
@@ -29,7 +29,7 @@ function worst(a: BudgetStatus, b: BudgetStatus): BudgetStatus {
 }
 
 export async function checkBudget(
-  db: NodePgDatabase<Record<string, unknown>>,
+  db: Pick<Db, 'select'>,
   orgId: string,
   agentId: string,
 ): Promise<BudgetStatus> {
@@ -57,7 +57,7 @@ export async function checkBudget(
 }
 
 export async function recordBudgetSpend(
-  db: NodePgDatabase<Record<string, unknown>>,
+  db: Db,
   orgId: string,
   agentId: string,
   costUsd: number,

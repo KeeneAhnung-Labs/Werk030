@@ -9,7 +9,7 @@ import { postActivityToSlack } from './slack'
 let shutdownRequested = false
 
 async function processQueue(): Promise<void> {
-  const db = useDb() as Parameters<typeof claimNextRun>[0]
+  const db = useDb()
   const run = await claimNextRun(db)
   if (!run) return
   // Don't await — allows multiple concurrent runs up to the cap
@@ -20,6 +20,7 @@ async function processQueue(): Promise<void> {
 
 async function main() {
   console.log('[workers] starting')
+  const db = useDb()
 
   // Try NATS for fast wake; fall back to pure polling if unavailable
   let natsConnected = false
@@ -42,16 +43,15 @@ async function main() {
 
   // Routine scheduler: check every 60 s (FBR-41, FBR-42)
   const routineInterval = setInterval(() => {
-    if (!shutdownRequested) fireRoutines(db as Parameters<typeof fireRoutines>[0]).catch(console.error)
+    if (!shutdownRequested) fireRoutines(db).catch(console.error)
   }, 60_000)
 
   // Slack: post new activity to the org channel every 15 s (no-op without SLACK_BOT_TOKEN)
   const slackInterval = setInterval(() => {
-    if (!shutdownRequested) postActivityToSlack(db as Parameters<typeof postActivityToSlack>[0]).catch(console.error)
+    if (!shutdownRequested) postActivityToSlack(db).catch(console.error)
   }, 15_000)
 
   // Weekly metrics: check every 24 h; run on Sundays (FBR-49, FNFR-98)
-  const db = useDb() as Parameters<typeof computeWeeklyMetrics>[0]
   if (new Date().getDay() === 0) computeWeeklyMetrics(db).catch(console.error)
   const metricsInterval = setInterval(() => {
     if (!shutdownRequested && new Date().getDay() === 0)

@@ -266,6 +266,11 @@ risk. They are reported from reading the code; none was confirmed by running it.
 
 ### 8.1 Correctness (the console run path doesn't work end to end)
 
+**Fixed 11 Dec 2026: items 1, 2 and the first half of 4** (`workers/queue.ts`, `workers/workspace.ts`,
+`tests/integration/queue-claim.test.ts`). A run now clones the card's repository with a read-only token and
+`claude -p` reports cost. Still open from item 4: the agent's changes are kept on the worker, not published,
+and no permission mode is set for it. Items 3, 5 and 6 below are as found; 3 was partly fixed for routines.
+
 1. `claimNextRun` reads `rows.rows[0]` (node-postgres shape), but `useDb` is postgres-js
    (`console/workers/queue.ts:13-27`).
 2. Admission runs **after** the claim marks the run `running`, so the run counts itself (effective
