@@ -119,6 +119,23 @@ skills, scripts, workflows and hooks into `.agents/` and points `.claude/` (and 
 folders) at them with relative links. Only that layout works in a fresh clone on another machine;
 the absolute links above point at a path on the machine that ran the adopt.
 
+### Agent hosts and MCP servers
+
+| Host | Skills | MCP file the installer writes |
+|---|---|---|
+| Claude Code | links in `.claude/skills/` (always) | `.mcp.json` (always) |
+| Codex, OpenCode | links in `.codex/`, `.opencode/` | `.codex/config.toml` (marked block), `opencode.json` |
+| Cursor, Gemini CLI, Mistral Vibe, Factory Droid | read `.agents/skills/` themselves: no links | `.cursor/mcp.json`, `.gemini/settings.json`, `.vibe/config.toml`, `.factory/mcp.json` |
+| omp | reads `.agents/` and `.mcp.json` | nothing extra |
+
+A host is covered when `--hosts` names it or its folder already exists (`.factory/` means Droid).
+MCP servers live once in `.agents/mcp.json`, in Claude Code's `.mcp.json` shape. Put secrets in
+`env` and `headers` as `${VAR}` only; each host gets its own spelling of that, or a note that it was
+skipped (Vibe takes literal values only; Codex and Vibe have no SSE mapping). The installer changes
+only the entries it wrote (`.agents/mcp-managed.json`), and a repo's own entry with the same name
+wins. After editing `.agents/mcp.json`, run `factory update` or `.claude/bin/factory-mcp.py . claude`
+plus the other host names.
+
 ### Platforms
 
 macOS and Linux only. Windows is not supported (dropped from the CI matrix, see
