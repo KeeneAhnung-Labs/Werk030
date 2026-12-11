@@ -1,7 +1,7 @@
 // Outbound Slack: post each new activity row to the org's channel, one thread per target.
 // Outbound only — decisions stay in the console (docs/01-BRD.md §6 excludes inbound chat).
 import { and, asc, eq, gt } from 'drizzle-orm'
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
+import type { Db } from '../server/db/index'
 import { activity, orgs, principals, slackThreads } from '../server/db/schema'
 
 export type ActivityRow = {
@@ -74,7 +74,7 @@ const seen = new Map<string, number>()
 let ticking = false // a slow tick must not overlap the next one, or rows post twice
 
 export async function postActivityToSlack(
-  db: NodePgDatabase<Record<string, unknown>>,
+  db: Db,
   post: SlackPost = slackPost,
   now = Date.now(),
 ): Promise<void> {
@@ -84,7 +84,7 @@ export async function postActivityToSlack(
   try { await postNewRows(db, post, now, token) } finally { ticking = false }
 }
 
-async function postNewRows(db: NodePgDatabase<Record<string, unknown>>, post: SlackPost, now: number, token: string): Promise<void> {
+async function postNewRows(db: Db, post: SlackPost, now: number, token: string): Promise<void> {
   const baseUrl = (process.env.CONSOLE_URL ?? 'http://localhost:3000').replace(/\/$/, '')
   const since = new Date(Math.max(bootAt, now - LOOKBACK_MS))
 

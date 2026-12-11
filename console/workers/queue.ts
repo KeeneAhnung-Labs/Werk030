@@ -1,33 +1,47 @@
-// Queue processor: claim → admission → execute → finish (FNFR-21, FNFR-08, FNFR-06)
-import { eq, and, sql, count } from 'drizzle-orm'
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
-import { runs, tasks, agents, dailySpend } from '../server/db/schema'
+// Queue processor: claim (admission included) → execute → finish (FNFR-21, FNFR-08, FNFR-06)
+import { eq, and, sql, count, lt, asc } from 'drizzle-orm'
+import { runs, tasks, agents } from '../server/db/schema'
 import type { Run } from '../server/db/schema'
+import type { Db } from '../server/db/index'
 import { issueRunToken } from './run-token'
 import { runWithAdapter } from './adapter'
+import { repoFor } from './workspace'
 import { checkBudget, recordBudgetSpend } from './budget'
 import { publishRunStatus } from './nats-pub'
 
 const RUN_TTL_SECONDS = 3600 + 15 * 60  // 1 h + 15 min buffer (FNFR-33)
+const SCAN_LIMIT = 50  // shortcut: only the 50 oldest queued runs are considered; page if a queue gets longer
 
-export async function claimNextRun(db: NodePgDatabase<Record<string, unknown>>): Promise<Run | null> {
-  // Atomic checkout: FOR UPDATE SKIP LOCKED prevents double-claim (FNFR-21)
-  const rows = await db.execute(sql`
-    UPDATE runs SET status = 'running', started_at = now()
-    WHERE id = (
-      SELECT id FROM runs WHERE status = 'queued'
-      ORDER BY created_at LIMIT 1
-      FOR UPDATE SKIP LOCKED
-    )
-    RETURNING *
-  `)
-  const run = (rows.rows[0] as Run) ?? null
+export async function claimNextRun(db: Db): Promise<Run | null> {
+  // Admission and checkout share one lock, so two claims cannot both pass a cap (FNFR-08, FNFR-21)
+  const run = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('factory.claim'))`)
+    // A worker that died leaves its run "running"; past the TTL it would hold a slot for ever
+    await tx.update(runs)
+      .set({ status: 'failed', exitState: 'error: the worker lost this run', finishedAt: sql`now()`, runToken: null })
+      .where(and(eq(runs.status, 'running'), lt(runs.startedAt, new Date(Date.now() - RUN_TTL_SECONDS * 1000))))
+    const waiting = await tx.select().from(runs)
+      .where(eq(runs.status, 'queued')).orderBy(asc(runs.createdAt)).limit(SCAN_LIMIT)
+    for (const candidate of waiting) {
+      const admission = await admissionCheck(tx, candidate)
+      const stillQueued = and(eq(runs.id, candidate.id), eq(runs.status, 'queued'))
+      if (!admission.allowed) {
+        await tx.update(runs).set({ exitState: `waiting: ${admission.reason}` }).where(stillQueued)
+        continue
+      }
+      const [claimed] = await tx.update(runs)
+        .set({ status: 'running', startedAt: sql`now()`, exitState: null }).where(stillQueued).returning()
+      if (claimed) return claimed
+    }
+    return null
+  })
   if (run) publishRunStatus(run.orgId, run.id, 'running').catch(() => {})
   return run
 }
 
+/** May this queued run start now? Counts only the runs already running. */
 export async function admissionCheck(
-  db: NodePgDatabase<Record<string, unknown>>,
+  db: Pick<Db, 'select'>,
   run: Run,
 ): Promise<{ allowed: boolean; reason?: string }> {
   // Cap: ≤4 total running, ≤2 opus running (FNFR-08)
@@ -57,27 +71,16 @@ export async function admissionCheck(
   return { allowed: true }
 }
 
-export async function executeRun(db: NodePgDatabase<Record<string, unknown>>, run: Run): Promise<void> {
-  const admission = await admissionCheck(db, run)
-  if (!admission.allowed) {
-    await db.update(runs)
-      .set({ status: 'cancelled', exitState: admission.reason, finishedAt: sql`now()` })
-      .where(eq(runs.id, run.id))
-    return
-  }
-
-  // Issue a short-lived run token (FNFR-33)
-  const token = issueRunToken(run.id, run.agentId, RUN_TTL_SECONDS)
-  await db.update(runs).set({ runToken: token }).where(eq(runs.id, run.id))
-
-  const [task] = await db.select().from(tasks).where(eq(tasks.id, run.taskId))
-  if (!task) {
-    await db.update(runs).set({ status: 'failed', exitState: 'task not found', finishedAt: sql`now()` }).where(eq(runs.id, run.id))
-    return
-  }
-
+export async function executeRun(db: Db, run: Run): Promise<void> {
   try {
-    const result = await runWithAdapter(run, task)
+    // Issue a short-lived run token (FNFR-33)
+    const token = issueRunToken(run.id, run.agentId, RUN_TTL_SECONDS)
+    await db.update(runs).set({ runToken: token }).where(eq(runs.id, run.id))
+
+    const [task] = await db.select().from(tasks).where(and(eq(tasks.id, run.taskId), eq(tasks.orgId, run.orgId)))
+    if (!task) throw new Error('task not found')
+
+    const result = await runWithAdapter(run, task, await repoFor(db, task))
     await finishRun(db, run, result)
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)
@@ -86,21 +89,23 @@ export async function executeRun(db: NodePgDatabase<Record<string, unknown>>, ru
 }
 
 export async function finishRun(
-  db: NodePgDatabase<Record<string, unknown>>,
+  db: Db,
   run: Run,
   result: { tokens: { input: number; output: number }; cost: number; exitState: string | null; transcriptUrl?: string | null },
 ): Promise<void> {
-  const status = result.exitState?.startsWith('error') ? 'failed' : 'done'
-  await db.update(runs).set({
-    status,
+  const outcome = result.exitState?.startsWith('error') ? 'failed' : 'done'
+  // A run stopped by a person stays stopped; its tokens and cost are still recorded
+  const [saved] = await db.update(runs).set({
+    status: sql`case when ${runs.status} = 'cancelled' then ${runs.status} else ${outcome} end`,
     inputTokens: result.tokens.input,
     outputTokens: result.tokens.output,
     costUsd: String(result.cost),
-    exitState: result.exitState,
+    exitState: sql`case when ${runs.status} = 'cancelled' then ${runs.exitState} else ${result.exitState} end`,
     transcriptUrl: result.transcriptUrl ?? null,
     finishedAt: sql`now()`,
     runToken: null,  // expire the token immediately (FNFR-33)
-  }).where(eq(runs.id, run.id))
+  }).where(eq(runs.id, run.id)).returning({ status: runs.status })
+  const status = saved?.status ?? outcome
 
   // Accumulate daily spend (FNFR-50)
   const today = new Date().toISOString().slice(0, 10)

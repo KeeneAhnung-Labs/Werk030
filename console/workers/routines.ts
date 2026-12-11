@@ -1,11 +1,10 @@
 // Routine scheduler: a due routine creates one task for its agent (FBR-41, FBR-42, FNFR-22)
 import { and, eq, isNotNull, isNull, lte, ne, or } from 'drizzle-orm'
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
+import type { Db } from '../server/db/index'
 import { routines, tasks, activity, agents, type Routine } from '../server/db/schema'
 import { ensureAgentPrincipal } from '../server/utils/member'
 import { nextRun } from '../shared/cron'
 
-type Db = NodePgDatabase<Record<string, unknown>>
 
 // Webhook routines have no timer. A routine without an agent has nobody to create a task for.
 const isDue = (now: Date) => and(

@@ -15,11 +15,15 @@ function appJwt(): string {
   return `${data}.${sig}`
 }
 
-export async function getInstallationToken(installationId: number): Promise<string> {
+export async function getInstallationToken(
+  installationId: number,
+  scope?: { repositories: string[]; permissions: Record<string, 'read' | 'write'> },
+): Promise<string> {
   const jwt = appJwt()
   const res = await fetch(`https://api.github.com/app/installations/${installationId}/access_tokens`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${jwt}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    body: scope ? JSON.stringify(scope) : undefined,
   })
   if (!res.ok) throw new Error(`GitHub App token exchange failed: ${res.status}`)
   const { token } = await res.json() as { token: string }

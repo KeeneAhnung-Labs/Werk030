@@ -1,6 +1,6 @@
 // Weekly agent performance metrics computation (FBR-49, FNFR-98)
 import { eq, and, sql, gte } from 'drizzle-orm'
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
+import type { Db } from '../server/db/index'
 import { agents, tasks, runs, approvalRequests, agentMetrics } from '../server/db/schema'
 
 function lastSunday(): string {
@@ -9,7 +9,7 @@ function lastSunday(): string {
   return d.toISOString().slice(0, 10)
 }
 
-export async function computeWeeklyMetrics(db: NodePgDatabase<Record<string, unknown>>): Promise<void> {
+export async function computeWeeklyMetrics(db: Db): Promise<void> {
   const weekStart = lastSunday()
   const allAgents = await db.select({ id: agents.id, orgId: agents.orgId })
     .from(agents)

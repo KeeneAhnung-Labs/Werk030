@@ -110,9 +110,9 @@ Never compare signatures with `==`; use `hmac.compare_digest` (Python) or `timin
 
 ### 8 · Concurrency caps (FNFR-08)
 
-Max 4 agent runs simultaneously. Max 2 `opus` runs simultaneously. The admission check in `workers/queue.ts`
-is meant to enforce this. Never start a run that would exceed the cap — re-queue it instead.
-Known gap: today the check counts the run itself and cancels refused runs (`docs/RENAME-PLAN.md` §8.1).
+Max 4 agent runs simultaneously. Max 2 `opus` runs simultaneously. `claimNextRun` in `workers/queue.ts`
+enforces this: admission and checkout share one database lock, and a run that may not start stays queued
+with the reason in `exit_state`.
 
 ### 9 · Budget is a hard stop (FNFR-51)
 
@@ -257,9 +257,8 @@ Workers run as `bun workers/index.ts` — a separate process from the Nuxt serve
 
 ### Queue flow
 ```
-claimNextRun()          FOR UPDATE SKIP LOCKED — atomic, no double-claim
-admissionCheck()        concurrency cap · agent paused · budget hard-stop
-executeRun()            shells out to adapter; records tokens and cost
+claimNextRun()          one lock: concurrency cap · agent paused · budget hard-stop, then checkout
+executeRun()            clones the card's repo, runs the agent; records tokens and cost
 finish (done/failed)    updates run status; calls recordBudgetSpend; publishes NATS status
 ```
 
