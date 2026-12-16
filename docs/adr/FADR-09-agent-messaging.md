@@ -41,7 +41,7 @@ the GitHub comment against GitHub, and the hooks inside a live session (last don
 | §3.4 Local pull through session hooks | Built, opt-in. Links are not printed, and `install.sh` does not add the hooks |
 | §3.4 Pull step in workflow-backend lanes | Not built |
 | §3.5 Receipts, at-least-once delivery | Built |
-| §4 Messages marked as data; FNFR-35 red-team case | Marking built. One manual sample, no repeatable fixture |
+| §4 Messages marked as data; FNFR-35 red-team case | Marking built. Repeatable fixture since 16 Dec 2026 (`tests/fixtures/injection.json`); the one real-model sample was by hand |
 | §4 A decision goes to a human | Partial: only an `ask` to a person, or a role nobody on the task holds. An `answer` or `blocked` to a person makes no inbox item. The approval page shows no message text, and the decision is not sent back to the agent |
 | §4 Loop cap | Partial: fixed at 6, not a setting. The item carries the thread id, not its history |
 | §4 Rate limit | Built, counted per console process |

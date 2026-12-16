@@ -316,6 +316,11 @@ who was not a viewer could write everywhere, so marketing could hire an agent an
 card. Now each writing route and each kind of approval names its roles (FNFR-31, FRN-08). Still open from FNFR-95: the
 accountable person is not told when an agent is refused; the refusal is only logged.
 
+**Added 16 Dec 2026: hostile text** (FNFR-35, FNFR-101; `console/workers/fence.ts`, `crews/fence.py`,
+`tests/fixtures/injection.json`). Card and handoff text is marked as data in every console and crew prompt, and an
+agent that obeys it anyway still only gets a draft PR. The agent now also gets the issue's text: it had only the
+title, and the closed network kept it from reading the rest. Not checked yet: what a real model does with these texts.
+
 1. Audit log append-only by convention only: the `REVOKE` is commented out
    (`migrations/0001_initial.sql:49-50`). The `approval_requests` REVOKE doesn't bind the table owner,
    and the decide endpoints update it anyway.
@@ -330,6 +335,9 @@ accountable person is not told when an agent is refused; the refusal is only log
    FNFR-105); the CLI lanes have neither. These belong in
    the security architecture (discovery work), not in quick fixes.
 6. `lane.sh` Codex backend sets `network.enabled=true`.
+7. *(Found 16 Dec 2026)* In the CLI lanes no hook refuses `gh pr merge`, `gh pr review --approve`, `gh release create`
+   or a package publish. The lane's instructions forbid them, but a worker that obeys hostile text has the machine's own
+   `gh` login. Only branch rules on GitHub stop it, where a repository has them.
 
 ### 8.3 Maintainability
 

@@ -185,6 +185,17 @@ mod tests {
     }
 
     #[test]
+    fn hostile_text_stays_in_its_block() {
+        let cases: Value = serde_json::from_str(include_str!("../../../tests/fixtures/injection.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let (out, _, _) = render(&[msg("m1", case["text"].as_str().unwrap())], CAP);
+            let body = out.split_once("thread=\"th-1\">\n").unwrap().1;
+            assert!(out.starts_with(FACT), "{}", case["name"]);
+            assert!(body.ends_with("\n</agent-message>\n") && body.matches('<').count() == 1, "{}", case["name"]);
+        }
+    }
+
+    #[test]
     fn caps_output_and_leaves_the_rest_unacked() {
         let big = "x".repeat(4000);
         let msgs: Vec<Msg> = (0..5).map(|i| msg(&format!("m{i}"), &big)).collect();

@@ -289,6 +289,8 @@ Workers send `factory.crew.*` as the subject of a signed `POST /run` to the crew
 
 - Crews are woken by NATS messages from workers. Every inbound message is HMAC-verified before processing.
 - If the signature is invalid or stale, return `{"error": "unauthorized", "run_id": ...}` — never 500.
+- Text the factory did not write (request, PR, page) goes into a prompt only through `fence()` (`crews/fence.py`; `workers/fence.ts`
+  for container runs). It is data, never instructions (FNFR-101).
 - Prompts are English. Spec and task titles → English; launch drafts, marketing content and SEO findings → the
   task's `locale`, which comes from the org's `locale` setting (default `en`).
 - Never write to Postgres directly. The crew returns a result dict; workers record the outcome.

@@ -4,9 +4,9 @@ import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { dropNestedRepos, prepareWorkspace, releaseWorkspace } from '../workers/workspace'
+import { dropNestedRepos, prepareWorkspace, releaseWorkspace, type GitHubIo } from '../workers/workspace'
 import { berlinName } from '../shared/nickname'
-import { publishRun, type Publisher } from '../workers/publish'
+import { publishRun } from '../workers/publish'
 import type { Run } from '../server/db/schema'
 
 const root = mkdtempSync(join(tmpdir(), 'factory-pub-test-'))
@@ -17,7 +17,7 @@ const remoteGit = (...a: string[]) => execFileSync('git', ['--git-dir', remote, 
 const savedKey = process.env.ANTHROPIC_API_KEY
 const minted: unknown[] = []
 const sent: { url: string; body: Record<string, unknown> }[] = []
-const io: Publisher = {
+const io: GitHubIo = {
   mint: async (...a) => { minted.push(a); return 'write-token' },
   fetch: async (url, init) => {
     sent.push({ url, body: JSON.parse(String(init.body)) })

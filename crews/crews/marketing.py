@@ -1,6 +1,8 @@
 """Weekly content-calendar draft crew (FBR-32)."""
 from crewai import Agent, Crew, Task
 
+from fence import fence
+
 _BACKSTORY = """
 You are the Marketing agent for {org_name}. You create a weekly content-calendar draft in the
 language with BCP 47 tag `{locale}`. The draft covers 7 days with one content idea per day:
@@ -20,7 +22,7 @@ def run_content_calendar_crew(org_name: str, context: str = "", locale: str = "e
         verbose=False,
         allow_delegation=False,
     )
-    extra = f"\n\nExtra context: {context}" if context else ""
+    extra = "\n\n" + fence("extra context", context) if context else ""
     task = Task(
         description=(
             f"Draft next week's content calendar for {org_name}."

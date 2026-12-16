@@ -8,7 +8,7 @@ import { startTestEnv, noDocker, type TestEnv } from './helpers'
 import { claimNextRun, executeRun, finishRun, sourceFor } from '../../workers/queue'
 import { ensureAgentPrincipal } from '../../server/utils/member'
 import { berlinName } from '../../shared/nickname'
-import { repoFor } from '../../workers/workspace'
+import { repoFor, type GitHubIo } from '../../workers/workspace'
 import { signCrewTask } from '../../workers/crew'
 import { stubDocker } from '../stub-docker'
 import { orgs, principals, agents, tasks, runs, cards, repoLinks, budgets, budgetSpend, dailySpend } from '../../server/db/schema'
@@ -289,16 +289,21 @@ describe.skipIf(noDocker)('a whole run (real DB, stand-in docker and crews)', ()
     const [card] = await env.db.insert(cards).values({ orgId, repoLinkId: link.id, githubNumber: 3, kind: 'issue', title: 'T', url: 'http://x/3' }).returning()
     const [task] = await env.db.insert(tasks).values({ orgId, cardId: card.id }).returning()
     const asked: unknown[] = []
-    const source = await repoFor(env.db, task, async (...args) => { asked.push(args); return 'tok' })
-    expect(source).toMatchObject({ url: 'https://github.com/acme/web.git', branch: 'trunk', token: 'tok', repo: 'acme/web', card: { number: 3 } })
-    expect(asked).toEqual([[42, { repositories: ['web'], permissions: { contents: 'read' } }]])
+    const io: GitHubIo = {
+      mint: async (...args) => { asked.push(args); return 'tok' },
+      fetch: async (url) => url === 'https://api.github.com/repos/acme/web/issues/3' ? Response.json({ body: 'Add an export' }) : new Response(null, { status: 404 }),
+    }
+    const source = await repoFor(env.db, task, io)
+    expect(source).toMatchObject({ url: 'https://github.com/acme/web.git', branch: 'trunk', token: 'tok', repo: 'acme/web', card: { number: 3, body: 'Add an export' } })
+    expect(asked).toEqual([[42, { repositories: ['web'], permissions: { contents: 'read', issues: 'read' } }]])
+    // An agent that would see only the title does not start
+    await expect(repoFor(env.db, task, { ...io, fetch: async () => new Response(null, { status: 403 }) })).rejects.toThrow('could not read issue #3 from GitHub: 403')
 
     // The pull request names who started the run, else who answers for the agent, and only by nickname
     const [starter] = await env.db.insert(principals).values({ orgId, kind: 'human', name: 'Real Name' }).returning()
-    const mint = async () => 'tok'
     const run = await addRun('running', { startedBy: starter.id })
-    expect((await sourceFor(env.db, run, task, agentId, mint))?.person).toBe(berlinName(starter.id))
-    expect((await sourceFor(env.db, { ...run, startedBy: null }, task, agentId, mint))?.person).toBe(berlinName(agentId))
-    expect((await sourceFor(env.db, { ...run, startedBy: null }, task, null, mint))?.person).toBeUndefined()
+    expect((await sourceFor(env.db, run, task, agentId, io))?.person).toBe(berlinName(starter.id))
+    expect((await sourceFor(env.db, { ...run, startedBy: null }, task, agentId, io))?.person).toBe(berlinName(agentId))
+    expect((await sourceFor(env.db, { ...run, startedBy: null }, task, null, io))?.person).toBeUndefined()
   })
 })

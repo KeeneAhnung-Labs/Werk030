@@ -4,6 +4,7 @@ import type { Run, Task } from '../server/db/schema'
 import { dropNestedRepos, prepareWorkspace, releaseWorkspace, type RunSource, type Workspace } from './workspace'
 import { attemptId, runInSandbox } from './sandbox'
 import { publishRun } from './publish'
+import { fence } from './fence'
 
 export interface RunResult {
   tokens: { input: number; output: number }
@@ -23,12 +24,17 @@ export interface RunControl {
 }
 
 export function buildPrompt(run: Run, task: Task, source: RunSource | null): string {
-  const card = source?.card ? `Card #${source.card.number}: ${source.card.title}\n${source.card.url}\n` : ''
+  const card = source?.card ? `Card #${source.card.number}\n` : ''
   const rules = source
     ? 'You are in a clone of the repository. Make the change here and run its checks. '
       + 'Do not commit or push: the factory commits your changes and opens a draft pull request.\n'
     : ''
-  return `Factory-Run: ${run.id}\n${card}${rules}\n${JSON.stringify(task.handoff ?? { status: task.status })}`
+  return `Factory-Run: ${run.id}\n${card}${rules}\n${fence({
+    'issue title': source?.card?.title,
+    'issue address': source?.card?.url,
+    'issue text': source?.card?.body,
+    'task notes (JSON)': JSON.stringify(task.handoff ?? { status: task.status }),
+  })}`
 }
 
 /** `claude -p --output-format json`: one result object, or a message list that ends in one. */

@@ -192,7 +192,8 @@ Workers run as a separate `bun workers/index.ts` process (same codebase, differe
 |---|---|
 | `queue.ts` | recover runs of dead workers → claim (admission included) → execute → finish; heartbeat and stop watch. `runs.attempt` fences off a worker that lost its run; a run whose task is not assigned to its agent is cancelled |
 | `adapter.ts` | `runWithAdapter()` — `claude -p` over a clone, then publish |
-| `workspace.ts` | the run's clone; the git dir sits outside what the agent can write |
+| `fence.ts` | the only way text from a card or handoff gets into a prompt: marked as data, with a code the text cannot know (FNFR-101). `crews/fence.py` does the same for crews |
+| `workspace.ts` | reads the issue's text from GitHub and makes the run's clone; the git dir sits outside what the agent can write |
 | `sandbox.ts` | one Docker container per run |
 | `egress.ts`, `egress-proxy.mjs` | the run's own network with no way out, and the proxy that passes HTTPS to named hosts (FNFR-105) |
 | `publish.ts` | commit, push `factory/run-<id>`, open a draft PR as the GitHub App |
