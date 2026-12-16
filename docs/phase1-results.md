@@ -1,21 +1,15 @@
 # Phase 1 — Pilot and spike results
 
-## 1.3 · Paperclip pilot (D3) — pending
+Option names follow `03-DELIVERY-PLAN.md` §2: A is Paperclip as is, C is the hybrid import (our own console).
 
-CTO runs 30 Nov → 4 Dec.
+## 1.3 · Paperclip pilot (D3) — not run
 
-| Metric | Result |
-|--------|--------|
-| Idle RAM (Paperclip process) | — |
-| RAM per active run | — |
-| Cost per card (avg) | — |
-| Pain points | — |
-
-**D3 answer:** ☐ Pilot first  ☐ Build console directly
+**D3 answer (owner, 16 Dec 2026):** build the console directly. No pilot was run, so there are no
+measurements of Paperclip's memory, cost per card or fit.
 
 ## 1.4 · Adapter spike — pending
 
-`cd spike/adapter && bun install && bun spike` (7–8 Dec).
+`cd spike/adapter && bun install && bun spike`. Until it passes, runs use `claude -p` (delivery plan §3.5).
 
 | Metric | Result |
 |--------|--------|
@@ -25,12 +19,14 @@ CTO runs 30 Nov → 4 Dec.
 | Wall time | — |
 | Server-free | — |
 
-**Spike verdict:** ☐ PASS (Option A viable)  ☐ FAIL (fall back to `claude -p`)
+**Spike verdict:** ☐ PASS (option C can use the adapter)  ☐ FAIL (option C stays on `claude -p`)
 
-## 1.5 · Gate G1 (16 Dec) — pending
+## 1.5 · Gate G1 — option decided 16 Dec 2026; D2 and D5 open
 
-- **D2:** Commercial lead / marketing — console only or GitHub accounts too?
-- **D3:** Pilot result above.
-- **D5:** Model access: subscription seats or API keys? Terms allow unattended runs?
+**G1 decision (owner, 16 Dec 2026):** option C, build the console directly.
 
-**G1 decision:** ☐ Option A (adapter + self-hosted console)  ☐ Option C (direct `claude -p`)
+- **Why:** the console, workers and crews already exist. Option A would replace that work.
+- **Not evaluated:** the condition in §2 that would flip the choice to A. The decision rests on what is
+  built, not on a comparison.
+- **D2:** open. Do the approver and marketing roles need GitHub accounts, or is the console enough?
+- **D5:** open. Subscription seats or API keys, and do the provider's terms allow unattended runs?

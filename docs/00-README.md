@@ -31,15 +31,15 @@ Keep the upstream engineering lanes (now `factory-*`) and port their glue to one
 (`factory`). Install Paperclip's Claude Code adapter from npm instead of copying it. Rewrite
 Paperclip's core ideas (orgs, wake queue, budgets, routines, approvals) small, inside a Nuxt 4
 console with its own English UI: a Nitro BFF plus a workers process, no Fastify. Run Business and
-Marketing work on crewAI crews. A Paperclip pilot (Gate G1) can still flip this to adopting
-Paperclip as it is.
+Marketing work on crewAI crews. Gate G1 confirmed this on 16 Dec 2026: the console is built directly,
+without a Paperclip pilot.
 
 ## Phase status
 
 | Phase | What | Status |
 |---|---|---|
 | 0 | `factory` Rust binary, script shims, guard hooks | Done |
-| 1 | Skills (spec, launch, rules, copy-review), issue templates | Done (1.3–1.5 open: pilot, adapter spike, Gate G1) |
+| 1 | Skills (spec, launch, rules, copy-review), issue templates | Done (open: adapter spike 1.4; D2 and D5 from 1.5) |
 | 2 W1–W4 | Console skeleton, auth, orgs, GitHub App, webhooks, queue, runs, approvals, inbox | Done, but the run path is not end to end (`RENAME-PLAN.md` §8.1) |
 | 2 W5 | Budgets, routines, pause/stop controls | Done |
 | 2 W6 | RBAC enforcement, injection fixture, a11y/mobile e2e, perf seed | Done |
@@ -57,9 +57,7 @@ Paperclip as it is.
 
 - **D1** Who owns and raises budgets
 - **D2** GitHub accounts for the approver and marketing roles (console only recommended)
-- **D3** Paperclip pilot result
 - **D4** Where production runs
 - **D5** Model access: subscription seats or API keys
-- **Gate G1** Confirms Option A (Paperclip) or stays on Option C (hybrid)
 
 See `01-BRD.md` §9 for the full decision log.

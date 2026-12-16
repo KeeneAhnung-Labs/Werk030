@@ -39,6 +39,6 @@ Then adjust `run.ts` accordingly.
 
 ## What this answers
 
-Decision D3 (Paperclip pilot) and Gate G1 (option A vs C):
-- **Spike passes** → Option A (use the adapter, write our own console context) is viable.
-- **Spike fails** → Option C (call `claude -p` directly, rewrite stream parsing + cost accounting).
+How option C runs agents. Gate G1 chose option C on 16 Dec 2026, so the spike no longer decides between A and C:
+- **Spike passes** → the workers can use the adapter with our own console context.
+- **Spike fails** → the workers stay on `claude -p`.

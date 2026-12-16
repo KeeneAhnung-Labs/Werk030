@@ -77,7 +77,7 @@ Waiting for the owner's decision (merged, but not decided on the record):
 Decisions are logged in PROJECT.md Key Decisions table; the locked ADR-class set is in its `<decisions>` block.
 Recent decisions affecting current work:
 
-- [Ingest]: FADR-01 to FADR-08 are locked by the owner's manifest override, but the source plan's status is "draft, pending the owner's review". FADR-01's flip condition (the D3 pilot) is unevaluated; Phase 1 evaluates it.
+- [Ingest]: FADR-01 to FADR-08 are locked by the owner's manifest override, but the source plan's status is "draft, pending the owner's review". FADR-01 was confirmed at Gate G1 on 16 Dec 2026 without the D3 pilot, so its flip condition was never evaluated.
 - [Ingest]: Spec content stays English; FRN-03's wording in `docs/01-BRD.md` is pending revision. Plan to the English rule.
 - [Ingest]: Register versions are floors and exact pins live in committed lockfiles. `console`, `factory-cli` and `crews` lockfiles are committed.
 - [Ingest]: `docs/RENAME-PLAN.md` §8 gaps are current-state facts. Boxes 2.3, 2.5 and 3.1 in `docs/03-DELIVERY-PLAN.md` §8 are not proof that those paths work.
@@ -89,20 +89,18 @@ Open doc fixes (listed, not done; `docs/` decides, so edit there and run the ID-
 
 - Revise FRN-03 in `docs/01-BRD.md` §8 so the locale rule excludes specs (closes in Phase 5).
 - Replace the stale session-cookie text in `docs/06-ARCHITECTURE.md` §3 (Phase 4).
-- Correct the Option A and Option C labels in `docs/phase1-results.md` (Phase 1).
 
 Open owner actions:
 
-- Run the Paperclip pilot outside this repo and write the results down (box 1.3); run the adapter spike (box 1.4); decide Gate G1 (box 1.5).
+- Run the adapter spike (box 1.4) and answer D2 and D5 (rest of box 1.5).
 - Decide the four Phase 2 items under Current Position.
 
 ### Blockers/Concerns
 
-- **D2, D3, D5 open** (Gate G1, Phase 1). D2 blocks FBR-10, FBR-13, FBR-22; D5 blocks FBR-40, FBR-50 and FNFR-44.
+- **D2 and D5 open** (Phase 1). D3 and the Gate G1 option were decided on 16 Dec 2026: option C. D2 blocks FBR-10, FBR-13, FBR-22; D5 blocks FBR-40, FBR-50 and FNFR-44.
 - **FBR-64 placed** (D7 decided 6 Dec 2026, option A). Its slices sit in Phases 3, 4, 5 and 7 (`ROADMAP.md`). Before Phase 4 starts, check that ZITADEL supports the device authorization grant (for `factory login`); ZITADEL's agent-identity help article does not mention it. The merged FBR-64 spike code (PR #9, red-lane) is owed a second-person review in Phase 4. A long-lived agent key (option B) has no requirement ID and needs a decision in `docs/` before any work.
 - **D1 open** (sponsor): blocks FBR-51; needed before Phase 3 budget work.
 - **D4 open** (owner): production host; needed before Phase 6.
-- **FADR-01 flip unevaluated.** If Gate G1 records option A, Phases 3 to 7 must be re-planned before Phase 3 starts.
 - **Run path unverified.** Everything in `docs/RENAME-PLAN.md` §8.1 and §8.2 is reported from reading the code, not from running it. Phase 3 and Phase 4 start by reproducing each gap.
 - **FNFR-02 scope.** Finishing the Rust port of the Python lane scripts (`approval.py`, `collect-state.py` and similar) is mapped to Phase 4 and may be large; confirm scope when planning Phase 4.
 - **No `.planning/config.json`.** Defaults applied: granularity standard, sequential phase IDs. Seven phases is above the usual 4 to 6.
@@ -120,5 +118,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-07
-Stopped at: Phase 2 closed. Next: Gate G1 (Phase 1), and the four Phase 2 decisions under Current Position
+Stopped at: Phase 2 closed. Next: D2, D5 and the adapter spike (rest of Phase 1), and the four Phase 2 decisions under Current Position
 Resume file: None
