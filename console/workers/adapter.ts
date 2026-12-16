@@ -2,7 +2,7 @@
 // Spec, launch and marketing agents do not run here: see crew.ts.
 import type { Run, Task } from '../server/db/schema'
 import { dropNestedRepos, prepareWorkspace, releaseWorkspace, type RunSource, type Workspace } from './workspace'
-import { runInSandbox } from './sandbox'
+import { attemptId, runInSandbox } from './sandbox'
 import { publishRun } from './publish'
 
 export interface RunResult {
@@ -15,7 +15,7 @@ export interface RunResult {
 }
 
 export interface RunControl {
-  /** Aborted when a person stops the run. */
+  /** Aborted when a person stops the run, or another worker has taken it over. */
   signal: AbortSignal
   /** Asked again right before anything is published. */
   stopped: () => Promise<boolean>
@@ -52,7 +52,7 @@ async function runClaude(run: Run, prompt: string, ws: Workspace, stop: AbortSig
   // bypassPermissions: nobody is there to answer a prompt, and the container is the boundary
   const argv = ['claude', '-p', prompt, '--model', run.model, '--output-format', 'json', '--permission-mode', 'bypassPermissions']
   try {
-    return readClaudeResult(await runInSandbox(run.id, ws, argv, stop))
+    return readClaudeResult(await runInSandbox(attemptId(run), ws, argv, stop))
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)
     return { tokens: { input: 0, output: 0 }, cost: 0, exitState: `error: ${msg}`, transcriptUrl: null, report: '' }

@@ -3,6 +3,7 @@
 // shortcut: the network is open (the agent can send what it can read); add an egress proxy next.
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import type { Run } from '../server/db/schema'
 import type { Workspace } from './workspace'
 
 const exec = promisify(execFile)
@@ -12,6 +13,14 @@ export const SECRET_ENV = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_
 const PASSED_ENV = [...SECRET_ENV, 'ANTHROPIC_BASE_URL', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY']
 
 export const containerName = (runId: string) => `factory-run-${runId}`
+/** Every attempt has its own container, so clearing up after a lost one cannot hit the next. */
+export const attemptId = (run: Pick<Run, 'id' | 'attempt'>) => `${run.id}-${run.attempt}`
+
+/** Kill a container whose worker is gone: it would go on working and spending. */
+// shortcut: only on this machine; with workers on several, each must clear up its own at start
+export async function killLost(run: Pick<Run, 'id' | 'attempt'>): Promise<void> {
+  await exec('docker', ['kill', containerName(attemptId(run))], { timeout: 10_000 }).catch(() => {})
+}
 
 export function dockerArgs(runId: string, ws: Workspace, argv: string[]): string[] {
   return [
