@@ -9,7 +9,7 @@ import unittest
 
 KIT = Path(__file__).resolve().parents[1]
 CLI = KIT / 'scripts/factory-skills-ready.py'
-CORE = ['factory-board','factory-build','factory-qa','factory-review','factory-collect','visual','git-sync','ui-refine-loop','pr-security-review']
+CORE = ['factory-board','factory-build','factory-qa','factory-review','factory-collect','visual','git-sync','ui-refine-loop','pr-security-review','factory-rules','factory-copy-review']
 
 class Readiness(unittest.TestCase):
     def setUp(self):
@@ -67,6 +67,26 @@ class Readiness(unittest.TestCase):
         (self.root / '.claude/skills/pr-security-review/SKILL.md').unlink()
         missing = [e for e in self.run_cli(expected=10)['entries'] if e['status'] == 'missing']
         self.assertEqual([('qa', 'pr-security-review')], [(e['lane'], e['name']) for e in missing if e['name'] == 'pr-security-review'])
+
+    def test_every_lane_that_writes_or_grades_code_needs_the_adopter_rules(self):
+        self.full()
+        entries = self.run_cli()['entries']
+        lanes = lambda name: [e['lane'] for e in entries if e['name'] == name and e['requirement'] == 'required' and e['status'] == 'resolved']
+        self.assertEqual(lanes('factory-rules'), ['build', 'qa', 'review'])
+        self.assertEqual(lanes('factory-copy-review'), ['qa'])
+        for name, stopped in [('factory-rules', ['build', 'qa', 'review']), ('factory-copy-review', ['qa'])]:
+            path = self.root / '.claude/skills' / name / 'SKILL.md'
+            text = path.read_text(); path.unlink()
+            self.assertEqual([e['lane'] for e in self.run_cli(expected=10)['entries'] if e['status'] == 'missing' and e['name'] == name], stopped)
+            path.write_text(text)
+
+    def test_the_lane_steps_use_both_checks(self):
+        lanes = (KIT / 'skills/factory-board/references/run-lanes.md').read_text()
+        def steps(heading):
+            return lanes.split('### ' + heading + '\n', 1)[1].split('\n### ', 1)[0]
+        for heading in ['Builder (first pass)', 'Builder (rebuild)', 'Tester (first pass — repo-backed)', 'Reviewer']:
+            self.assertIn('`factory-rules`', steps(heading), heading)
+        self.assertIn('`factory-copy-review`', steps('Tester (first pass — repo-backed)'))
 
     def test_wrong_host_core_direct_read_and_links(self):
         self.full()
@@ -232,7 +252,7 @@ class Readiness(unittest.TestCase):
             self.card['labels'] = labels
             result = self.run_cli(extra=['--lane','build'])
             names = [e['name'] for e in result['entries'] if e['requirement']=='required']
-            self.assertEqual(names, ['factory-board','factory-build', *expected, 'ponytail:ponytail','verification-before-completion','mattpocock-skills:code-review'])
+            self.assertEqual(names, ['factory-board','factory-build', *expected, 'factory-rules','ponytail:ponytail','verification-before-completion','mattpocock-skills:code-review'])
         # A docs chain can be ready while a proposed feature chain is incomplete.
         (self.root / '.claude/skills/implement/SKILL.md').unlink()
         self.card['labels'] = ['docs']; self.run_cli()

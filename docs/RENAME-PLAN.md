@@ -372,7 +372,9 @@ accountable person is not told when an agent is refused; the refusal is only log
      - Old headings keep pointer stubs.
    - **Skill review:** all 15 skills reviewed. Findings, fixes and the skills worth a real
      with-vs-without eval run are in `skills/REVIEW.md`. Open decisions from it:
-     - `factory-rules` and `factory-copy-review` are not loaded by any lane.
+     - `factory-rules` and `factory-copy-review` are not loaded by any lane. **Done 16 Dec 2026:** build, QA and review
+       require `factory-rules`, QA requires `factory-copy-review`, and a ❌ from either fails QA (FBR-23, FNFR-94).
+       Not checked yet: a real lane run against an adopter's rules.
      - Two contradictions in the QA iteration preamble.
 8. Not verified: a fresh ZITADEL init with the renamed dev instance, and
    `factory-run-trigger.sh` reaching the crews end to end.

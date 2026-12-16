@@ -238,8 +238,9 @@ Factory Review is done when one of these is true:
 
 ## Skill dependencies
 
-The reviewer loads three skills, all scoped to the diff:
+The reviewer loads four skills, all scoped to the diff:
 
+- `factory-rules` — the adopter's rules (`docs/ADOPTER-CONTEXT.md`) and the factory's own. A ❌ is a blocking finding.
 - `mattpocock-skills:code-review` — the two-axis review. **Standards** (does the diff
   follow this repo's documented standards, plus the Fowler smell baseline) and **Spec**
   (does it implement the originating issue's acceptance criteria). Always pass the fixed
@@ -317,7 +318,7 @@ See `.claude/skills/factory-board/references/run-lanes.md` → Reviewer. Summary
 3. Read PR + spot-check Tester evidence + read CLAUDE.md / AGENTS.md.
    Check the Risk block against the diff: is the Door right (one-way: DROP, rename, data rewrite, public API, sent email) and the Blast radius honest? Fix it with `factory-pr-body.sh --block risk`; a one-way door is never 🟢.
    **3b. Prior-report check** — load `prior_report` (see "Review remembers"); if present, round 1 checks each prior finding; any `not fixed` → re-open its thread, bounce by prefix, post the report, exit.
-4. Review code + tests.
+4. Review code + tests, and grade the diff against `factory-rules`.
 5. **Reviewer-side test rerun (always — closes Tester self-verification gap):**
    - Pull `issue-<N>-<slug>` into review worktree.
    - Re-run the EXACT command from Tester's PR `Local tests:` line.

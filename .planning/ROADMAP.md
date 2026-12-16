@@ -200,7 +200,7 @@ Source: `docs/03-DELIVERY-PLAN.md` §8. A box is ticked in docs only when its ch
 | 8.3.3 adapter package not in `package.json`; `spike/adapter` pending | 1 (decide), 3 (implement or remove) |
 | 8.3.4 no CI | 2 |
 | 8.3.8 fresh ZITADEL init, run-trigger to crews unverified | 6, 5 |
-| 8.3.9 `factory-rules` and `factory-copy-review` loaded by no lane; QA preamble contradictions | 4 |
+| 8.3.9 `factory-rules` and `factory-copy-review` loaded by no lane (done 16 Dec 2026); QA preamble contradictions | 4 |
 
 ## Open doc fixes (listed, not done)
 

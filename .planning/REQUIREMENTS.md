@@ -254,7 +254,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FBR-20 | Phase 4 | Pending | lanes exist; gap 8.1 |
 | FBR-21 | Phase 4 | Pending | lanes exist; gap 8.2.4 |
 | FBR-22 | Phase 5 | Pending | box 2.4; D2 open |
-| FBR-23 | Phase 4 | Pending | box 1.1; no lane loads it (8.3.9) |
+| FBR-23 | Phase 4 | Partial | build, QA and review load it, a violation fails QA (16 Dec 2026). Gap: a real lane run |
 | FBR-24 | Phase 5 | Pending | box 2.2; gaps 8.1.6, 8.2.3 |
 | FBR-25 | Phase 3 | Pending | lanes exist |
 | FBR-26 | Phase 3 | Pending | lanes exist |
@@ -349,7 +349,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FNFR-91 | Phase 5 | Pending | lane schemas exist |
 | FNFR-92 | Phase 5 | Pending | box 3.1 |
 | FNFR-93 | Phase 7 | Pending | open (F2) |
-| FNFR-94 | Phase 4 | Pending | box 1.1; no lane loads it (8.3.9) |
+| FNFR-94 | Phase 4 | Partial | QA loads it, a failure fails QA (16 Dec 2026). Gap: a real lane run |
 | FNFR-95 | Phase 4 | Pending | box 2.3 |
 | FNFR-96 | Phase 4 | Pending | box 2.3 |
 | FNFR-97 | Phase 7 | Pending | open (F2) |

@@ -396,6 +396,7 @@ The worker (per `references/iteration-preamble.md`) must load and follow:
 - `mattpocock-skills:diagnosing-bugs`
 - `verification-before-completion` (no Matt Pocock equivalent — kept as-is)
 - `pr-security-review` — the security pass on every PR (bundled with the pack)
+- `factory-rules` on every PR, and `factory-copy-review` when the diff changes text a user sees (Tester lane)
 - `testing-strategy` — coverage judgment per component type, and what to skip.
   Consult it for *what is worth testing*; it does not pick the layer. The
   localisation ladder in `references/iteration-preamble.md` picks the layer.
@@ -479,5 +480,5 @@ interrupt. Three zero-bug iters only trigger a "diminishing returns" report.
 
 When invoked by factory-board (env `FACTORY_RUN=1` or invocation contains "factory-board run"),
 read [board-tester.md](references/board-tester.md) and follow it. It holds the Tester
-lifecycles, the Test-gap check (after build), the Security pass (every PR) and the
+lifecycles, the Test-gap check (after build), the Security pass (every PR), the Rules and copy pass and the
 issue-comment evidence format.

@@ -106,6 +106,8 @@ implement against the spec before you reach for design vocabulary.
 
 **On top of the row, always:**
 
+- `factory-rules` — before you plan the change: the adopter's rules and the factory's own. A plan
+  that breaks one goes to a person, not into code.
 - `ponytail:ponytail` (full) — after you understand the problem, before you
   write any code, whatever the label. See "Simplest solution first" below.
 - `verification-before-completion` — before the final commit, no exceptions.
