@@ -266,10 +266,13 @@ risk. They are reported from reading the code; none was confirmed by running it.
 
 ### 8.1 Correctness (the console run path doesn't work end to end)
 
-**Fixed 11 Dec 2026: items 1, 2 and the first half of 4** (`workers/queue.ts`, `workers/workspace.ts`,
-`tests/integration/queue-claim.test.ts`). A run now clones the card's repository with a read-only token and
-`claude -p` reports cost. Still open from item 4: the agent's changes are kept on the worker, not published,
-and no permission mode is set for it. Items 3, 5 and 6 below are as found; 3 was partly fixed for routines.
+**Fixed 11 Dec 2026: items 1, 2, 4, the canonical-JSON half of 5, and crew dispatch from 6.** A run works
+in a clone of the card's repository inside one Docker container, may edit it, and its changes become a
+draft PR; Stop kills the container; spec, launch and marketing runs call the crews service. Not yet run
+against real GitHub or a real model. Still open: the container's network is open; crew runs record no
+cost, and a stopped run usually records none; no console screen shows a crew's draft; no replay store and
+the subject is unsigned (5); GitHub poll sync and scoring are never called (6). The items below are as
+found; 3 was partly fixed for routines.
 
 1. `claimNextRun` reads `rows.rows[0]` (node-postgres shape), but `useDb` is postgres-js
    (`console/workers/queue.ts:13-27`).
@@ -297,7 +300,8 @@ and no permission mode is set for it. Items 3, 5 and 6 below are as found; 3 was
 4. Merge-gate approval accepts a `done` comment from **any** writer, including the PR author or the
    bot account agents run as (`impl/approval.py:77-135`). This conflicts with FRN-08.
 5. Guard hooks exit 0 on their own errors (fail open). They run inside the agent's own process.
-   OPA is never evaluated. There's no container or network isolation for runs. These belong in
+   OPA is never evaluated. Console runs have a container (11 Dec 2026) but no network isolation, and the
+   CLI lanes have neither. These belong in
    the security architecture (discovery work), not in quick fixes.
 6. `lane.sh` Codex backend sets `network.enabled=true`.
 

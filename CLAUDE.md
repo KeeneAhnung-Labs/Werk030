@@ -59,8 +59,9 @@ A modular monolith in this one repo:
   NATS. There is no Fastify.
 - **`crews/`** is FastAPI + crewAI for non-code agents (spec, launch, summary, marketing). Calls to
   it are HMAC-signed. Prompts are English; output follows the task's `locale`.
-- **Agent runs** are planned through `@paperclipai/adapter-claude-local` from npm; today the
-  workers fall back to `claude -p`. Paperclip's other code isn't copied.
+- **Agent runs** are `claude -p` in a throwaway Docker container (`workers/sandbox.ts`), published as a
+  draft PR. `@paperclipai/adapter-claude-local` is still an open decision; it would have to run in that
+  container. Paperclip's other code isn't copied.
 
 Cross-cutting ideas the code must keep:
 

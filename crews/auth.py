@@ -6,7 +6,8 @@ import time
 
 
 def _canonical(task: dict) -> str:
-    return json.dumps(task, sort_keys=True, separators=(',', ':'))
+    # ensure_ascii=False: the same bytes as JSON.stringify in console/workers/crew.ts
+    return json.dumps(task, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
 
 
 def sign_message(run_id: str, task: dict, secret: str) -> tuple[str, int]:
