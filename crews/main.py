@@ -50,8 +50,8 @@ async def _handle(subject: str, raw: bytes) -> dict:
         return {"error": "invalid json", "run_id": None}
 
     run_id = payload.get("run_id")
-    if not _SECRET or not verify_message(payload, _SECRET):
-        log.warning("rejected message run_id=%s (bad signature or stale)", run_id)
+    if not _SECRET or not verify_message(subject, payload, _SECRET):
+        log.warning("rejected message run_id=%s (bad signature, stale or sent before)", run_id)
         return {"error": "unauthorized", "run_id": run_id}
 
     task = payload.get("task", {})
@@ -72,7 +72,7 @@ async def _handle(subject: str, raw: bytes) -> dict:
                 run_seo_check_crew, task.get("site_url", ""), task.get("org_name", ""), locale
             )
         else:
-            output = await asyncio.to_thread(run_spec_crew, text)
+            return {"run_id": run_id, "output": None, "error": f"unknown subject {subject}"}
         # crewAI returns a CrewOutput object, which json.dumps can't serialize.
         return {"run_id": run_id, "output": str(output), "error": None}
     except Exception as exc:

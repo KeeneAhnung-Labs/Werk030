@@ -298,7 +298,8 @@ was stored but never enforced, so the API no longer takes it; limits live in `bu
    always 0 on the `claude -p` fallback. Budgets never accrue (`workers/adapter.ts:64-110`).
 5. HMAC canonical JSON differs: Python escapes non-ASCII, TS doesn't (`crews/auth.py` vs
    `workers/adapter.ts:39`). Any accented text fails verification. No nonce/replay store, and the
-   subject isn't signed.
+   subject isn't signed. *Fixed 11 Dec 2026 (encoding) and 16 Dec 2026 (each message works once, for the crew it was
+   signed for; `crews/tests/test_auth.py`).*
 6. Crew dispatch is a stub and never called; GitHub poll sync and scoring are never called.
 
 ### 8.2 Security (convention, not enforcement)
