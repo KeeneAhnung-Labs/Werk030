@@ -22,6 +22,7 @@ export const APPROVAL_KINDS: Record<string, string> = {
   'business-acceptance': 'Business acceptance',
   'launch-review': 'Launch review',
   'merge-human-gate': 'Merge gate',
+  'agent-ask': 'Agent question',
 }
 
 /** Business acceptance has its own screen: only it records "accepted", which closes the task. */
@@ -36,3 +37,23 @@ export type BadgeColor = 'primary' | 'success' | 'warning' | 'error' | 'gray'
 export const RUN_COLOR: Record<string, BadgeColor> = {
   queued: 'gray', running: 'primary', done: 'success', failed: 'error', cancelled: 'gray',
 }
+
+export interface ProposedCard { title?: string; problem?: string; fix?: string; ac?: string; risk?: string }
+export interface ApprovalPayload { cards?: ProposedCard[]; pr_url?: string; issue_title?: string; reason?: string; text?: string; from?: string }
+
+const ASK_REASONS: Record<string, string> = {
+  'thread-cap': 'The agents reached the message limit on this task without settling it.',
+}
+
+/** What a person can look at before deciding. `reviewable` is false when there is nothing, so Approve stays off. */
+export function approvalDetails(payload: ApprovalPayload | null | undefined) {
+  const cards = payload?.cards ?? []
+  // written by webhooks and agents: only https links become clickable
+  const prUrl = payload?.pr_url?.startsWith('https://') ? payload.pr_url : undefined
+  const note = payload?.text ?? (payload?.reason ? ASK_REASONS[payload.reason] ?? payload.reason : undefined)
+  return { cards, prUrl, title: payload?.issue_title, from: payload?.from, note, reviewable: cards.length > 0 || !!prUrl || !!note }
+}
+
+/** The last GitHub pull request address in a run's report; the worker appends its own at the end. */
+export const pullRequestLink = (text: string | null | undefined) =>
+  text?.match(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g)?.at(-1)

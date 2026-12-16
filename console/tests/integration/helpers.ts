@@ -4,6 +4,34 @@ import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
 import { join } from 'node:path'
+import { createApp, createRouter, defineEventHandler, toWebHandler } from 'h3'
+import { writeSession } from '../../server/utils/session'
+
+/** The production build, where the dev mock login is compiled out. HTTP suites skip without it. */
+export const ENTRY = process.env.CONSOLE_ENTRY ?? join(import.meta.dir, '../../.output/server/index.mjs')
+export const SECRET = 's'.repeat(40)
+
+export async function cookieFor(zitadelId: string, secret = SECRET): Promise<string> {
+  const app = createApp().use(createRouter().get('/', defineEventHandler(async (e) => {
+    await writeSession(e, secret, { zitadelId, email: `${zitadelId}@test.local`, name: zitadelId, expiresAt: Date.now() / 1000 + 600 })
+    return 'ok'
+  })))
+  const res = await toWebHandler(app)(new Request('http://localhost/'))
+  return res.headers.getSetCookie().at(-1)!.split(';')[0]!
+}
+
+export async function startConsole(env: TestEnv, port: number): Promise<{ kill: () => void }> {
+  const server = Bun.spawn(['node', ENTRY], {
+    env: { ...process.env, PORT: String(port), NODE_ENV: 'production', DATABASE_URL: env.pgUrl, NATS_URL: env.natsUrl, SESSION_SECRET: SECRET },
+    stdout: 'ignore', stderr: 'inherit',
+  })
+  for (let i = 0; i < 100; i++) {
+    if (await fetch(`http://localhost:${port}/api/health`).then(r => r.ok, () => false)) return server
+    await Bun.sleep(200)
+  }
+  server.kill()
+  throw new Error('server did not start')
+}
 
 export interface TestEnv {
   db: ReturnType<typeof drizzle>

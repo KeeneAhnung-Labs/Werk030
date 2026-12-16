@@ -61,6 +61,9 @@ export const PATH_MODULE: Array<[string, string]> = [
   ['server/db/', 'shared'],
   // server utilities
   ['server/utils/access.', 'identity'],
+  ['server/utils/activity.', 'activity'],
+  ['server/utils/run-queue.', 'runs'],
+  ['server/utils/start-card.', 'work'],
   ['server/utils/agent-token.', 'identity'],
   ['server/utils/member.', 'identity'],
   ['server/utils/rbac.', 'identity'],

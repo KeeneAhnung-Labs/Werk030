@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Kanban, ExternalLink, RefreshCw } from 'lucide-vue-next'
+import { Bot, Kanban, ExternalLink, RefreshCw } from 'lucide-vue-next'
 
 const slug = useRoute().params.slug as string
 useHead({ title: 'Cards' })
@@ -13,6 +13,21 @@ const filter = ref<'all' | 'issue' | 'pr'>('all')
 const inTab = (key: 'all' | 'issue' | 'pr') => cards.value.filter(c => key === 'all' || c.kind === key)
 const visible = computed(() => inTab(filter.value))
 const STATUS_TEXT: Record<string, string> = { open: 'text-success', closed: 'text-muted-foreground', merged: 'text-primary' }
+
+interface Agent { id: string; name: string; pausedAt: string | null }
+const roster = await useApi<Agent[]>(`/api/orgs/${slug}/agents`)
+const agentOptions = computed(() => (roster.data.value ?? []).filter(a => !a.pausedAt).map(a => ({ value: a.id, label: a.name })))
+const { busy, run } = useAction()
+const starting = ref<CardRow | null>(null)
+const startOpen = computed({ get: () => !!starting.value, set: (open) => { if (!open) starting.value = null } })
+const agentId = ref('')
+async function start() {
+  const card = starting.value
+  if (!card || !agentId.value) return
+  const ok = await run(() => $fetch(`/api/orgs/${slug}/cards/${card.id}/start`, { method: 'POST', body: { agentId: agentId.value } }),
+    `Could not start #${card.githubNumber}`, `#${card.githubNumber} is queued. Follow it under Runs.`)
+  if (ok) starting.value = null
+}
 </script>
 
 <template>
@@ -41,15 +56,38 @@ const STATUS_TEXT: Record<string, string> = { open: 'text-success', closed: 'tex
     </FactoryState>
 
     <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-      <li v-for="c in visible" :key="c.id">
-        <a :href="c.url" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 px-4 py-3 text-sm no-underline text-inherit hover:bg-accent/40">
+      <li v-for="c in visible" :key="c.id" class="flex items-center hover:bg-accent/40">
+        <a :href="c.url" target="_blank" rel="noopener noreferrer" class="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-sm no-underline text-inherit">
           <span class="w-14 shrink-0 font-mono text-xs text-muted-foreground">{{ c.kind === 'pr' ? 'PR ' : '#' }}{{ c.githubNumber }}</span>
-          <span class="min-w-0 flex-1 truncate font-medium">{{ c.title }}</span>
+          <span class="line-clamp-2 min-w-0 flex-1 break-words font-medium sm:line-clamp-1">{{ c.title }}</span>
           <span class="shrink-0 text-xs capitalize" :class="STATUS_TEXT[c.status ?? ''] ?? 'text-muted-foreground'">{{ c.status ?? NONE }}</span>
           <span class="hidden shrink-0 text-xs text-muted-foreground sm:inline">{{ timeAgo(c.githubUpdatedAt) }}</span>
-          <ExternalLink class="size-3.5 shrink-0 text-muted-foreground" aria-label="Opens on GitHub" />
+          <ExternalLink class="hidden size-3.5 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
+          <span class="sr-only">Opens on GitHub</span>
         </a>
+        <UButton v-if="c.kind === 'issue' && c.status === 'open'" size="sm" variant="outline" class="mr-3 shrink-0" @click="starting = c">
+          Start<span class="sr-only"> #{{ c.githubNumber }}</span>
+        </UButton>
       </li>
     </ul>
+
+    <UModal v-model="startOpen">
+      <UCard>
+        <template #header><h2 class="break-words font-semibold">Start #{{ starting?.githubNumber }} {{ starting?.title }}</h2></template>
+        <FactoryLoadError v-if="roster.failed.value" what="agents" @retry="roster.refresh" />
+        <FactoryState v-else-if="!agentOptions.length" :icon="Bot" title="No active agent" hint="Hire or resume an agent first.">
+          <UButton size="sm" :to="`/orgs/${slug}/agents`">Go to agents</UButton>
+        </FactoryState>
+        <form v-else class="space-y-4" @submit.prevent="start">
+          <UFormGroup label="Agent" required help="The run is queued now and can be stopped under Runs.">
+            <USelect v-model="agentId" :options="agentOptions" placeholder="Choose an agent" required />
+          </UFormGroup>
+          <div class="flex justify-end gap-2">
+            <UButton color="gray" variant="ghost" @click="startOpen = false">Cancel</UButton>
+            <UButton type="submit" :loading="busy" :disabled="!agentId">Start run</UButton>
+          </div>
+        </form>
+      </UCard>
+    </UModal>
   </div>
 </template>

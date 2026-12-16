@@ -125,11 +125,6 @@
     "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
   },
   {
-    "file": "server/api/orgs/[slug]/tasks/[id]/assign.post.ts",
-    "table": "runs",
-    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
-  },
-  {
     "file": "server/api/orgs/[slug]/tasks/[id]/handoff.post.ts",
     "table": "activity",
     "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"

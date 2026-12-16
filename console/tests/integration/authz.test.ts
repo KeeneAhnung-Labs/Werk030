@@ -3,25 +3,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { createApp, createRouter, defineEventHandler, toWebHandler } from 'h3'
-import { startTestEnv, type TestEnv } from './helpers'
+import { cookieFor, ENTRY, SECRET, startConsole, startTestEnv, type TestEnv } from './helpers'
 import { agents, approvalRequests, memberships, orgs, principals, tasks } from '../../server/db/schema'
-import { writeSession } from '../../server/utils/session'
 
-const ENTRY = process.env.CONSOLE_ENTRY ?? join(import.meta.dir, '../../.output/server/index.mjs')
 const ROUTES = join(import.meta.dir, '../../server/api/orgs/[slug]')
-const SECRET = 's'.repeat(40)
 const PORT = 3997
 const BASE = `http://localhost:${PORT}`
-
-async function cookieFor(zitadelId: string, secret = SECRET) {
-  const app = createApp().use(createRouter().get('/', defineEventHandler(async (e) => {
-    await writeSession(e, secret, { zitadelId, email: `${zitadelId}@test.local`, name: zitadelId, expiresAt: Date.now() / 1000 + 600 })
-    return 'ok'
-  })))
-  const res = await toWebHandler(app)(new Request('http://localhost/'))
-  return res.headers.getSetCookie().at(-1)!.split(';')[0]!
-}
 
 function routes() {
   return (readdirSync(ROUTES, { recursive: true }) as string[]).filter(f => f.endsWith('.ts')).map((f) => {
@@ -33,7 +20,7 @@ function routes() {
 
 describe.skipIf(!existsSync(ENTRY))('authorization over HTTP', () => {
   let env: TestEnv
-  let server: ReturnType<typeof Bun.spawn>
+  let server: { kill: () => void }
   const c: Record<string, string> = {}
   const ids: Record<string, string> = {}
 
@@ -59,15 +46,7 @@ describe.skipIf(!existsSync(ENTRY))('authorization over HTTP', () => {
       orgId: b!.id, kind: 'spec-approval', requestedBy: ids.mallory!, assigneeId: ids.mallory!,
     }).returning()
     Object.assign(ids, { agentB: agentB!.id, taskB: taskB!.id, approvalB: apB!.id })
-    server = Bun.spawn(['node', ENTRY], {
-      env: { ...process.env, PORT: String(PORT), NODE_ENV: 'production', DATABASE_URL: env.pgUrl, SESSION_SECRET: SECRET },
-      stdout: 'ignore', stderr: 'inherit',
-    })
-    for (let i = 0; i < 100; i++) {
-      if (await fetch(`${BASE}/api/health`).then(r => r.ok, () => false)) return
-      await Bun.sleep(200)
-    }
-    throw new Error('server did not start')
+    server = await startConsole(env, PORT)
   }, 120_000)
 
   afterAll(async () => { server?.kill(); await env?.stop() })
