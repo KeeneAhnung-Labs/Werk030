@@ -195,7 +195,7 @@ Source: `docs/03-DELIVERY-PLAN.md` §8. A box is ticked in docs only when its ch
 | 8.2.4 merge-gate approval accepts `done` from any writer | 4 |
 | 8.2.5 guard hooks fail open; no isolation (record decision); OPA never evaluated | 4 (decision), 7 (OPA) |
 | 8.2.6 `lane.sh` Codex backend sets `network.enabled=true` | 4 |
-| 8.3.1 two drifting copies of lane glue | 4 |
+| 8.3.1 two drifting copies of lane glue. Fixed 16 Dec 2026: one source, or a test that the pair is equal | 4 |
 | 8.3.2 default model IDs hardcoded | 3 |
 | 8.3.3 adapter package not in `package.json`; `spike/adapter` pending | 1 (decide), 3 (implement or remove) |
 | 8.3.4 no CI | 2 |

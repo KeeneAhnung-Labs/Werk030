@@ -10,10 +10,10 @@ fn tmp_path(suffix: &str) -> PathBuf {
     env::temp_dir().join(format!("factory-delegate-{}-{}", std::process::id(), suffix))
 }
 
-fn exec_python_script(script: &str, args: &[String], extra: Option<(&str, &str)>) -> i32 {
+fn exec_python_script(script: &str, args: &[String], extra: &[(&str, &str)]) -> i32 {
     let path = tmp_path("script.py");
     let _ = fs::write(&path, script);
-    if let Some((name, content)) = extra {
+    for (name, content) in extra {
         let p = path.parent().unwrap().join(name);
         let _ = fs::write(&p, content);
     }
@@ -42,36 +42,42 @@ fn exec_bash_script(script: &str, args: &[String]) -> i32 {
     }
 }
 
-// Embedded original content for each untested script
+// Embedded original content for each untested script. Files under scripts/ are the one source; the ones under
+// impl/ hold what their script shim hands over to (tests/test_lane_script_copies.py keeps the pairs equal).
 static LANE: &str = include_str!("impl/lane.sh");
 static STOP: &str = include_str!("impl/stop.sh");
 static USAGE: &str = include_str!("impl/usage.sh");
-static SKILLS_READY: &str = include_str!("impl/skills_ready.py");
+static SKILLS_READY: &str = include_str!("../../../scripts/factory-skills-ready.py");
+static SKILLS_READY_CODEX: &str = include_str!("../../../scripts/factory-skills-ready-codex.py");
 static APPROVAL: &str = include_str!("impl/approval.py");
 static STATUS: &str = include_str!("impl/status.py");
-static STATUS_RENDER: &str = include_str!("impl/status_render.py");
+static STATUS_RENDER: &str = include_str!("../../../scripts/factory-status-render.py");
 static CALIBRATION: &str = include_str!("impl/calibration.py");
 static COLLECT_STATE: &str = include_str!("impl/collect_state.py");
 static PROJECT_VERIFIER: &str = include_str!("impl/project_verifier.py");
-static GITHUB_READ: &str = include_str!("impl/github_read.py");
+static GITHUB_READ: &str = include_str!("../../../scripts/factory-github-read.py");
 static VERIFICATION_READY: &str = include_str!("impl/verification_ready.py");
 
 pub fn lane(args: Vec<String>) -> i32 { exec_bash_script(LANE, &args) }
 pub fn stop(args: Vec<String>) -> i32 { exec_bash_script(STOP, &args) }
 pub fn usage(args: Vec<String>) -> i32 { exec_bash_script(USAGE, &args) }
-pub fn skills_ready(args: Vec<String>) -> i32 { exec_python_script(SKILLS_READY, &args, None) }
+pub fn skills_ready(args: Vec<String>) -> i32 {
+    exec_python_script(SKILLS_READY, &args, &[
+        ("factory-skills-ready-codex.py", SKILLS_READY_CODEX), ("factory-github-read.py", GITHUB_READ),
+    ])
+}
 pub fn approval(args: Vec<String>) -> i32 {
-    exec_python_script(APPROVAL, &args, Some(("factory-github-read.py", GITHUB_READ)))
+    exec_python_script(APPROVAL, &args, &[("factory-github-read.py", GITHUB_READ)])
 }
 pub fn status(args: Vec<String>) -> i32 {
-    exec_python_script(STATUS, &args, Some(("factory-status-render.py", STATUS_RENDER)))
+    exec_python_script(STATUS, &args, &[("factory-status-render.py", STATUS_RENDER)])
 }
-pub fn calibration(args: Vec<String>) -> i32 { exec_python_script(CALIBRATION, &args, None) }
+pub fn calibration(args: Vec<String>) -> i32 { exec_python_script(CALIBRATION, &args, &[]) }
 pub fn collect_state(args: Vec<String>) -> i32 {
-    exec_python_script(COLLECT_STATE, &args, Some(("factory-github-read.py", GITHUB_READ)))
+    exec_python_script(COLLECT_STATE, &args, &[("factory-github-read.py", GITHUB_READ)])
 }
-pub fn project_verifier(args: Vec<String>) -> i32 { exec_python_script(PROJECT_VERIFIER, &args, None) }
-pub fn verification_ready(args: Vec<String>) -> i32 { exec_python_script(VERIFICATION_READY, &args, None) }
+pub fn project_verifier(args: Vec<String>) -> i32 { exec_python_script(PROJECT_VERIFIER, &args, &[]) }
+pub fn verification_ready(args: Vec<String>) -> i32 { exec_python_script(VERIFICATION_READY, &args, &[]) }
 
 // Find a file in the repo root (ancestors of the factory binary).
 fn find_repo_file(rel: &str) -> Option<PathBuf> {
