@@ -128,6 +128,9 @@ export const runs = pgTable('runs', {
   transcriptUrl: text('transcript_url'),
   exitState: text('exit_state'),
   runToken: text('run_token'),
+  // Set every few seconds by the worker that holds the run; silence means that worker is gone (FNFR-21)
+  heartbeatAt: timestamp('heartbeat_at', { withTimezone: true }),
+  attempt: integer('attempt').notNull().default(1),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 

@@ -274,6 +274,12 @@ cost, and a stopped run usually records none; no console screen shows a crew's d
 the subject is unsigned (5); GitHub poll sync and scoring are never called (6). The items below are as
 found; 3 was partly fixed for routines.
 
+**Added 16 Dec 2026: runs survive a dead worker (FNFR-21)** (migration `0013`, `workers/queue.ts`). After 60 s
+without a heartbeat the run is queued again from the start, three attempts at most, and the old container is
+killed if it is on the same machine. What a lost attempt spent is not recorded. If the worker dies after
+pushing the branch but before saving the result, the next attempt ends in "publish failed" and the first draft
+PR stands.
+
 1. `claimNextRun` reads `rows.rows[0]` (node-postgres shape), but `useDb` is postgres-js
    (`console/workers/queue.ts:13-27`).
 2. Admission runs **after** the claim marks the run `running`, so the run counts itself (effective

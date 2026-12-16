@@ -258,9 +258,10 @@ Workers run as `bun workers/index.ts` — a separate process from the Nuxt serve
 
 ### Queue flow
 ```
-claimNextRun()          one lock: concurrency cap · agent paused · budget hard-stop, then checkout
+claimNextRun()          one lock: requeue runs whose worker went silent (60 s, 3 attempts at most), then
+                        concurrency cap · agent paused · budget hard-stop, then checkout
 executeRun()            build/QA/review: clone, container, draft PR · spec/launch/marketing: crews service
-                        Stop kills the container; records tokens and cost
+                        heartbeat every 3 s; Stop kills the container; records tokens and cost
 finish (done/failed)    updates run status; calls recordBudgetSpend; publishes NATS status
 ```
 

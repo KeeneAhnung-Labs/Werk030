@@ -1,11 +1,11 @@
 // Run claiming against real Postgres: the driver's result shape, the caps (FNFR-08) and waiting runs
 import { test, expect, beforeAll, afterAll, beforeEach, describe } from 'bun:test'
 import { eq } from 'drizzle-orm'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { startTestEnv, noDocker, type TestEnv } from './helpers'
-import { claimNextRun, executeRun } from '../../workers/queue'
+import { claimNextRun, executeRun, finishRun } from '../../workers/queue'
 import { repoFor } from '../../workers/workspace'
 import { signCrewTask } from '../../workers/crew'
 import { stubDocker } from '../stub-docker'
@@ -78,12 +78,68 @@ describe.skipIf(noDocker)('run claiming (real DB)', () => {
     expect(claimed.filter(Boolean)).toHaveLength(1)
   })
 
-  test('a run left running by a dead worker is failed and frees its slot', async () => {
-    const stale = await addRun('running', { startedAt: new Date(Date.now() - 3 * 3600_000) })
-    for (let i = 0; i < 3; i++) await addRun('running')
-    const queued = await addRun('queued')
-    expect((await claimNextRun(env.db))?.id).toBe(queued.id)
-    expect((await statusOf(stale.id)).status).toBe('failed')
+  test('100 claims at once: one winner', async () => {
+    await addRun('queued')
+    const claimed = await Promise.all(Array.from({ length: 100 }, () => claimNextRun(env.db)))
+    expect(claimed.filter(Boolean)).toHaveLength(1)
+  })
+})
+
+const ago = (seconds: number) => new Date(Date.now() - seconds * 1000)
+
+describe.skipIf(noDocker)('runs whose worker is gone (real DB)', () => {
+  beforeEach(async () => { await env.db.delete(runs) })
+
+  test('a silent run is claimed again as the next attempt, even long after', async () => {
+    for (const silence of [61, 3 * 3600]) {
+      await env.db.delete(runs)
+      const lost = await addRun('running', { startedAt: ago(silence + 60), heartbeatAt: ago(silence) })
+      expect(await claimNextRun(env.db)).toMatchObject({ id: lost.id, status: 'running', attempt: 2, exitState: null })
+      expect(await claimNextRun(env.db)).toBeNull()
+    }
+  })
+
+  test('a run with a fresh heartbeat is left alone', async () => {
+    const alive = await addRun('running', { startedAt: ago(1800), heartbeatAt: ago(5) })
+    expect(await claimNextRun(env.db)).toBeNull()
+    expect(await statusOf(alive.id)).toMatchObject({ status: 'running', attempt: 1 })
+  })
+
+  test('the third lost attempt is the last', async () => {
+    const lost = await addRun('running', { heartbeatAt: ago(61), attempt: 3 })
+    expect(await claimNextRun(env.db)).toBeNull()
+    expect(await statusOf(lost.id)).toMatchObject({ status: 'failed', exitState: 'error: the worker stopped during all 3 attempts' })
+  })
+
+  test('a live run past its time limit fails and is not repeated', async () => {
+    const slow = await addRun('running', { startedAt: ago(2 * 3600), heartbeatAt: ago(1) })
+    expect(await claimNextRun(env.db)).toBeNull()
+    expect(await statusOf(slow.id)).toMatchObject({ status: 'failed', exitState: 'error: over the time limit' })
+  })
+
+  test('a paused agent\'s lost run waits instead of starting again', async () => {
+    const lost = await addRun('running', { heartbeatAt: ago(61) })
+    await env.db.update(agents).set({ pausedAt: new Date() }).where(eq(agents.id, agentId))
+    try {
+      expect(await claimNextRun(env.db)).toBeNull()
+      expect(await statusOf(lost.id)).toMatchObject({ status: 'queued', attempt: 2, exitState: 'waiting: agent is paused' })
+    } finally {
+      await env.db.update(agents).set({ pausedAt: null }).where(eq(agents.id, agentId))
+    }
+  })
+
+  test('a worker that was only cut off cannot report on the new attempt, but its spend counts', async () => {
+    await addRun('queued')
+    const first = await claimNextRun(env.db)
+    await env.db.update(runs).set({ heartbeatAt: ago(61) })
+    const second = await claimNextRun(env.db)
+    expect(second).toMatchObject({ id: first!.id, attempt: 2 })
+    const spent = async () => Number((await env.db.select().from(dailySpend).where(eq(dailySpend.orgId, orgId)))[0]?.spendUsd ?? 0)
+    const before = await spent()
+    await finishRun(env.db, first!, { tokens: { input: 1, output: 1 }, cost: 0.5, exitState: 'done: late' })
+    expect(await statusOf(first!.id)).toMatchObject({ status: 'running', attempt: 2, exitState: null, costUsd: '0.000000' })
+    expect(await spent() - before).toBeCloseTo(0.5)
+    await env.db.delete(dailySpend)
   })
 })
 
@@ -145,6 +201,53 @@ describe.skipIf(noDocker)('a whole run (real DB, stand-in docker and crews)', ()
     expect(existsSync(join(dir, 'killed'))).toBe(true)
     expect(await statusOf(claimed!.id)).toMatchObject({ status: 'cancelled', exitState: 'stopped-by-user', costUsd: '0.250000' })
   }, 30_000)
+
+  test('losing the run to another worker kills this one\'s container and publishes nothing', async () => {
+    rmSync(join(dir, 'killed'), { force: true })
+    stubDocker(dir, { extra: `while [ ! -f '${dir}/killed' ]; do sleep 0.2; done` })
+    await env.db.delete(runs)
+    await addRun('queued')
+    const claimed = await claimNextRun(env.db)
+    const working = executeRun(env.db, claimed!)
+    await Bun.sleep(500)
+    await env.db.update(runs).set({ attempt: 2 }).where(eq(runs.id, claimed!.id))
+    await working
+    expect(readFileSync(join(dir, 'killed'), 'utf8')).toContain(`factory-run-${claimed!.id}-1`)
+    expect(await statusOf(claimed!.id)).toMatchObject({ status: 'running', attempt: 2, exitState: null })
+  }, 30_000)
+
+  test('kill -9 of the worker mid-run loses nothing: the next worker finishes the run (FNFR-21)', async () => {
+    rmSync(join(dir, 'killed'), { force: true })
+    rmSync(join(dir, 'args'), { force: true })
+    stubDocker(dir, { extra: `while [ ! -f '${dir}/killed' ]; do sleep 0.2; done` })
+    await env.db.delete(runs)
+    const { id } = await addRun('queued')
+    const startWorker = () => Bun.spawn([process.execPath, 'workers/index.ts'], {
+      cwd: join(import.meta.dir, '../..'), stdout: 'ignore', stderr: 'ignore',
+      env: { ...process.env, DATABASE_URL: env.pgUrl, NATS_URL: env.natsUrl },
+    })
+    const until = async (done: () => Promise<boolean> | boolean) => {
+      for (let i = 0; i < 100 && !(await done()); i++) await Bun.sleep(200)
+      expect(await done()).toBe(true)
+    }
+    const first = startWorker()
+    let second: ReturnType<typeof startWorker> | undefined
+    try {
+      await until(() => existsSync(join(dir, 'args')))
+      first.kill(9)
+      await first.exited
+      expect(await statusOf(id)).toMatchObject({ status: 'running', attempt: 1 })
+      // Stands in for the minute of silence
+      await env.db.update(runs).set({ heartbeatAt: ago(61) }).where(eq(runs.id, id))
+      second = startWorker()
+      await until(async () => (await statusOf(id)).status === 'done')
+      expect(await statusOf(id)).toMatchObject({ attempt: 2, costUsd: '0.250000', runToken: null })
+      expect(readFileSync(join(dir, 'killed'), 'utf8')).toBe(`factory-run-${id}-1\n`)
+    } finally {
+      first.kill(9)
+      second?.kill(9)
+    }
+  }, 60_000)
 
   test('a spec agent goes to the crews service and its draft waits for a person', async () => {
     await env.db.delete(runs)

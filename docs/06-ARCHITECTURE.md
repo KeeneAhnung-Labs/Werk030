@@ -187,7 +187,7 @@ Workers run as a separate `bun workers/index.ts` process (same codebase, differe
 
 | File | Responsibility |
 |---|---|
-| `queue.ts` | claim (admission included) → execute → finish; stop watch |
+| `queue.ts` | recover runs of dead workers → claim (admission included) → execute → finish; heartbeat and stop watch. `runs.attempt` fences off a worker that lost its run |
 | `adapter.ts` | `runWithAdapter()` — `claude -p` over a clone, then publish |
 | `workspace.ts` | the run's clone; the git dir sits outside what the agent can write |
 | `sandbox.ts` | one Docker container per run |

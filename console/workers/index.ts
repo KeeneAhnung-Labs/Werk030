@@ -9,6 +9,7 @@ import { postActivityToSlack } from './slack'
 let shutdownRequested = false
 
 async function processQueue(): Promise<void> {
+  if (shutdownRequested) return  // a wake during shutdown would start a run only to lose it
   const db = useDb()
   const run = await claimNextRun(db)
   if (!run) return
@@ -38,7 +39,7 @@ async function main() {
 
   // 30 s poll — covers lost NATS messages (FNFR-11)
   const pollInterval = setInterval(() => {
-    if (!shutdownRequested) processQueue().catch(console.error)
+    processQueue().catch(console.error)
   }, 30_000)
 
   // Routine scheduler: check every 60 s (FBR-41, FBR-42)

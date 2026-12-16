@@ -5,7 +5,7 @@ import { existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { noDocker } from './helpers'
-import { runInSandbox } from '../../workers/sandbox'
+import { attemptId, killLost, runInSandbox } from '../../workers/sandbox'
 import { prepareWorkspace, type Workspace } from '../../workers/workspace'
 
 const IMAGE = 'postgres:16-alpine'
@@ -53,6 +53,21 @@ describe.skipIf(noDocker)('agent sandbox (real Docker)', () => {
     await expect(runInSandbox('stopme', ws, ['sleep', '120'], stop.signal)).rejects.toThrow('sandbox failed')
     expect(Date.now() - started).toBeLessThan(20_000)
     expect(execFileSync('docker', ['ps', '-q', '--filter', 'name=factory-run-stopme']).toString()).toBe('')
+  }, 60_000)
+
+  test('clearing up after a lost attempt kills that container and not the next one', async () => {
+    const run = { id: 'lost', attempt: 1 }
+    const next = { id: 'lost', attempt: 2 }
+    const stop = new AbortController()
+    const lost = runInSandbox(attemptId(run), ws, ['sleep', '120'], never).catch((e: Error) => e.message)
+    const alive = runInSandbox(attemptId(next), ws, ['sleep', '120'], stop.signal).catch(() => 'stopped')
+    const names = () => execFileSync('docker', ['ps', '--format', '{{.Names}}', '--filter', 'name=factory-run-lost']).toString().trim().split('\n').sort()
+    for (let i = 0; i < 50 && names().length < 2; i++) await Bun.sleep(200)
+    await killLost(run)
+    expect(await lost).toContain('sandbox failed')
+    expect(names()).toEqual(['factory-run-lost-2'])
+    stop.abort()
+    expect(await alive).toBe('stopped')
   }, 60_000)
 
   test('a missing image is an error, not a download', async () => {
