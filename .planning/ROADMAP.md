@@ -189,9 +189,9 @@ Source: `docs/03-DELIVERY-PLAN.md` §8. A box is ticked in docs only when its ch
 | 8.1.5 HMAC canonical JSON differs (non-ASCII), no nonce store, subject unsigned | 5 |
 | 8.1.6 crew dispatch stub, poll sync never called | 5 |
 | 8.1.6 scoring never called | 7 |
-| 8.2.1 audit log append-only by convention; REVOKE commented out | 4 |
-| 8.2.2 org middleware returns 200 `_degraded` when membership lookup fails | 4 |
-| 8.2.3 webhook returns 200 on internal errors after verification | 5 |
+| 8.2.1 audit log append-only by convention; REVOKE commented out. `activity` locked by a trigger 16 Dec 2026; `approval_requests` and a separate application role are open | 4 |
+| 8.2.2 org middleware returns 200 `_degraded` when membership lookup fails. Fixed 16 Dec 2026 (503) | 4 |
+| 8.2.3 webhook returns 200 on internal errors after verification. Fixed 16 Dec 2026 (500, safe to send again); GitHub does not resend by itself | 5 |
 | 8.2.4 merge-gate approval accepts `done` from any writer | 4 |
 | 8.2.5 guard hooks fail open; no isolation (record decision); OPA never evaluated | 4 (decision), 7 (OPA) |
 | 8.2.6 `lane.sh` Codex backend sets `network.enabled=true` | 4 |
