@@ -100,7 +100,8 @@ return data for org B, even if the principal is a member of both. `requireOrgMem
 
 Every `defineEventHandler` wraps its logic in `try/catch`. Unknown errors return `{ _degraded: true }`.
 HTTP errors (401, 403, 404) are re-thrown. This is FNFR-04 — the console must keep working in read mode
-even when a downstream call fails.
+even when a downstream call fails. Two exceptions: an access check that cannot answer is a 503, and the
+GitHub webhook answers 500 when a delivery was not saved.
 
 ### 7 · HMAC-sign all BFF → crews calls (FNFR-34)
 
@@ -122,7 +123,7 @@ log the warning and proceed. Record spend with `recordBudgetSpend()` after every
 ### 10 · The audit log is append-only (FNFR-38)
 
 Never UPDATE or DELETE rows in the `activity` table. Corrections go in new rows.
-Known gap: this holds by convention only; the database does not enforce it yet (`docs/RENAME-PLAN.md` §8.2).
+A database trigger refuses both, and `TRUNCATE` (migration `0012`). A purge after the retention time (FNFR-42) will need its own migration.
 
 ### 11 · Secrets never in git
 
