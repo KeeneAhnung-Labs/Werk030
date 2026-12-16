@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 KIT = Path(os.environ.get('FACTORY_TEST_PACK', Path(__file__).resolve().parents[1]))
-NAMES = ['factory-board','factory-build','factory-qa','factory-review','factory-collect','visual','git-sync','ui-refine-loop','pr-security-review',
+NAMES = ['factory-board','factory-build','factory-qa','factory-review','factory-collect','visual','git-sync','ui-refine-loop','pr-security-review','factory-rules','factory-copy-review',
          'tdd','implement','codebase-design','code-review','diagnosing-bugs','verification-before-completion','testing-strategy']
 
 class Dispatch(unittest.TestCase):

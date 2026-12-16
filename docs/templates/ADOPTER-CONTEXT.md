@@ -1,7 +1,7 @@
 <!--
 Template. Copy this file into your own product repo as `docs/ADOPTER-CONTEXT.md` and fill it in.
 The `factory-rules` skill loads `docs/ADOPTER-CONTEXT.md` from the adopted repo: the build lane
-reads it before writing code, and the review lane grades every PR against "Non-negotiable rules".
+reads it before writing code, and the QA and review lanes grade every PR against "Non-negotiable rules".
 Replace every <placeholder>. Delete example rows and rules that do not apply to you.
 If this file disagrees with the repo's own AGENTS.md or CLAUDE.md, the repo wins: fix this file.
 -->

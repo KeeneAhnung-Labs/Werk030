@@ -240,7 +240,7 @@ When invoked by factory-board (env `FACTORY_RUN=1` set by the runner, or invocat
 Follow spec `.claude/skills/factory-board/references/run-lanes.md` → Builder (first pass). Summary:
 1. Worktree off `config.base_branch`.
 2. Branch `issue-<N>-<slug>` from `config.base_branch`.
-3. Docs check (section below) — if the ticket touches a third-party surface, an upgrade, or auth/billing, read the current official docs first.
+3. Docs check (section below) — if the ticket touches a third-party surface, an upgrade, or auth/billing, read the current official docs first. Load `factory-rules`: a plan that breaks a rule goes to Blocked `❓`, not into code.
 4. Implement smallest safe change covering ACs — under the PR size cap (section below).
 5. Commit + push (always).
 6. Open **draft PR** with the PR description template from `run.md` — title in commit-subject format, every marker block filled, `Docs:` bullets in Solution, Door + Blast radius in Risk.

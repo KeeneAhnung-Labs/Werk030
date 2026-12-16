@@ -20,11 +20,11 @@ person names. Date: 30 Nov 2026.
 | factory-board | 51 | Good | `onboard.md` 512 lines; `run.md` 451, `status.md` 445, `run-workflow.md` 420, `writing-standard.md` 418 had no TOC; a real GitHub handle and a client project name in `onboard.md` / `second-account.md` | Fixed: onboard split (AGENTS.md merge → `agents-md-merge.md`, failures → `onboard-errors.md`), TOCs added, names replaced with `your-login` / "One project". The routing table already says when to read each reference |
 | factory-build | 303 | Good, but heavy on mechanics (legacy dispatch detail) | None blocking | Left: a shorter description is possible but the triggers are clear |
 | factory-collect | 254 | Good; named a person | Person name in description and body | Fixed: "the /to-spec then /to-tickets planning chain"; body names the `mattpocock/skills` pack (install identifier) |
-| factory-copy-review | 58 | Weak: claimed "factory-qa loads it on PRs", which nothing wires (no lane, workflow or script references it) | Trigger relied on a non-existent integration | Fixed: rewritten to self-trigger on `.vue` / i18n / copy diffs. Left: wiring it into the QA lane is a behaviour change for the owners (`docs/03-DELIVERY-PLAN.md` says factory-qa runs it) |
+| factory-copy-review | 58 | Weak: claimed "factory-qa loads it on PRs", which nothing wires (no lane, workflow or script references it) | Trigger relied on a non-existent integration | Fixed: rewritten to self-trigger on `.vue` / i18n / copy diffs. Wired into the QA lane 16 Dec 2026 |
 | factory-launch | 67 | Good | None | — |
 | factory-qa | 483 (was 722) | Weak: described only the standalone crawl, though the README calls the Tester lane the normal path | Over 500 lines; preamble 824 lines; a stale issue-body template (Summary / Repro steps …) contradicting the filer's required sections (Problem · Context · Evidence · Fix · AC · Risk); stale title format; a real domain as the test-user fallback; duplicated "green" / forensics, stop conditions and companion sections | Fixed: split (see below), description rewritten, stale template dropped, title format matched to `factory-qa-file-bug.sh`, fallback `example.com`, duplicates collapsed to pointers. Left: see "Left on purpose" |
 | factory-review | 452 | Good | Near the 500 limit; "When to use" in the body overlaps the description (the description carries the triggers, the body adds routing) | Left: next growth should move "Adversarial mode" and "factory-board integration" into `references/` |
-| factory-rules | 43 | Weak: claimed "factory-build loads it first, factory-review grades against it, skills-ready requires it"; none of these is wired | Inaccurate trigger, too few trigger phrases | Fixed: rewritten to say when to load it (adopted repo, before writing and when reviewing). Left: wiring it into the Build/Review lanes is the owners' call |
+| factory-rules | 43 | Weak: claimed "factory-build loads it first, factory-review grades against it, skills-ready requires it"; none of these is wired | Inaccurate trigger, too few trigger phrases | Fixed: rewritten to say when to load it (adopted repo, before writing and when reviewing). Wired into the build, QA and review lanes 16 Dec 2026 |
 | factory-spec | 57 | Good | None | — |
 | git-sync | 96 | Good, pushy | None | — |
 | gsd-bridge | 217 | Adequate | Short trigger list | Left: works; candidate for a trigger eval |
@@ -60,8 +60,8 @@ for a skill.
 1. **factory-qa** — rewritten description. Prompts: "QA PR #12 against its ACs", "bug-bash
    staging", "review this PR". Checks it triggers on the first two, not the third, and that a
    Tester run actually opens `board-tester.md`.
-2. **factory-rules** and **factory-copy-review** — they now rely on their own descriptions
-   instead of a lane loading them. Prompts: a change in a repo with `docs/ADOPTER-CONTEXT.md`, a
+2. **factory-rules** and **factory-copy-review** — outside the lanes they rely on their own
+   descriptions. Prompts: a change in a repo with `docs/ADOPTER-CONTEXT.md`, a
    diff touching `locales/es.json`, and a plain backend refactor (should not trigger).
 3. **factory-review vs factory-qa vs pr-security-review** — overlapping words ("PR review",
    "security", "merge-ready"). A trigger matrix shows which one fires.

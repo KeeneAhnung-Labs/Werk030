@@ -27,10 +27,10 @@ REGISTRY = {
                    (['tests'], ['mattpocock-skills:tdd']), (['docs'], [])],
     'default': ['mattpocock-skills:tdd'],
     'boundaries': {
-        'build': ['ponytail:ponytail', 'verification-before-completion', 'mattpocock-skills:code-review'],
+        'build': ['factory-rules', 'ponytail:ponytail', 'verification-before-completion', 'mattpocock-skills:code-review'],
         'qa': ['mattpocock-skills:tdd', 'mattpocock-skills:diagnosing-bugs', 'verification-before-completion',
-               'testing-strategy', 'mattpocock-skills:code-review', 'pr-security-review'],
-        'review': ['mattpocock-skills:code-review', 'mattpocock-skills:codebase-design']},
+               'testing-strategy', 'mattpocock-skills:code-review', 'pr-security-review', 'factory-rules', 'factory-copy-review'],
+        'review': ['factory-rules', 'mattpocock-skills:code-review', 'mattpocock-skills:codebase-design']},
     'conditional': {
         'build': ['vitest', 'playwright-best-practices', 'testing-strategy',
                   'mattpocock-skills:domain-modeling'],
@@ -42,7 +42,7 @@ REGISTRY = {
     'fallbacks': {'ponytail:ponytail': {'id': 'simplest-solution-first', 'source': POLICY + '#simplest-solution-first'},
                   'ponytail:ponytail-review': {'id': 'over-engineering-ladder', 'source': 'skills/factory-review/SKILL.md#over-engineering'}},
 }
-CORE = ['factory-board', 'factory-build', 'factory-qa', 'factory-review', 'factory-collect', 'visual', 'git-sync', 'ui-refine-loop', 'pr-security-review']
+CORE = ['factory-board', 'factory-build', 'factory-qa', 'factory-review', 'factory-collect', 'visual', 'git-sync', 'ui-refine-loop', 'pr-security-review', 'factory-rules', 'factory-copy-review']
 LANES = ['build', 'qa', 'review']
 NAME = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9._-]*(?::[a-zA-Z0-9][a-zA-Z0-9._-]*)?\Z')
 INTERACTIVE = {'grilling', 'shape', 'clarify', 'mattpocock-skills:grilling', 'mattpocock-skills:shape', 'mattpocock-skills:clarify'}
@@ -352,7 +352,7 @@ def report(root, host, cards=None, profile=None, lane=None, require=(), home=Non
             raise ValueError('each card needs number, status and literal body')
         chain = list(requirements(card, lane, require))
         if profile:
-            chain += [('setup', name, 'required', 'boundary: setup nine-skill installation') for name in CORE]
+            chain += [('setup', name, 'required', 'boundary: setup core skill installation') for name in CORE]
             for _, names in REGISTRY['build_rows']:
                 chain += [('build', name, 'required', 'label: ' + POLICY) for name in names]
         seen = set()

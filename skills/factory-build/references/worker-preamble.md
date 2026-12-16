@@ -52,7 +52,7 @@ on missing requirements and recheck each conditional helper before use.
 
    Multiple type labels → first matching row, top to bottom.
 
-   **On top of the row, always:** `ponytail:ponytail` (full) before the first line of
+   **On top of the row, always:** `factory-rules` before you plan; `ponytail:ponytail` (full) before the first line of
    code — if the plugin is not installed, apply the five-line fallback in
    `references/decision-policy.md` → "Simplest solution first"; `verification-before-completion` before the
    final commit, and `mattpocock-skills:code-review` once against your own diff

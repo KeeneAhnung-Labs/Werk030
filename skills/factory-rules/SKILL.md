@@ -36,8 +36,8 @@ into the repo.
 Before writing code: confirm the planned change is compatible with every `A*` and `F*` rule. If it
 would break one, stop and flag it to the human.
 
-## Usage for factory-review
+## Usage for factory-qa and factory-review
 
 After reading the diff: grade each rule as ✅ Pass, ⚠ Warning (possible violation), or ❌ Fail
 (confirmed violation). Include a one-line evidence cite for each non-pass. A ❌ on any rule is a
-blocking finding.
+blocking finding: it fails QA, and in Review it bounces the card.

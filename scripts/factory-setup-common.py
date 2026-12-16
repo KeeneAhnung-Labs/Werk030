@@ -28,7 +28,7 @@ OLD_LABELS = {
     "bug-fix": "bug", "bugfix": "bug", "type:bug": "bug", "kind:bug": "bug",
     "qa-only": "qa", "type:qa": "qa", "kind:qa": "qa",
 }
-SKILLS = ["factory-board", "factory-build", "factory-qa", "factory-review", "factory-collect", "visual", "git-sync", "ui-refine-loop", "pr-security-review"]
+SKILLS = ["factory-board", "factory-build", "factory-qa", "factory-review", "factory-collect", "visual", "git-sync", "ui-refine-loop", "pr-security-review", "factory-rules", "factory-copy-review"]
 OLD_SKILL_DIRS = ["super-refine", "cleanup-wt", "arch-loop"]
 BIN = ["factory-project-verifier.py", "factory-skills-ready.py", "factory-skills-ready-codex.py", "factory-lane.sh", "factory-calibration.py", "factory-verification-ready.py", "factory-github-read.py", "factory-collect-state.py", "factory-gh-guard.sh", "factory-host.sh", "factory-card.sh", "factory-status.py", "factory-status-render.py", "factory-wave-plan.sh",
        "factory-deps.sh", "factory-preflight.sh", "factory-merge-gate.sh",

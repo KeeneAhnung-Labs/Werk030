@@ -2,7 +2,7 @@
 """Install readable fixture-only worker instructions, never user's home skills."""
 from pathlib import Path
 import sys
-NAMES = ['factory-board','factory-build','factory-qa','factory-review','factory-collect','visual','git-sync','ui-refine-loop','pr-security-review',
+NAMES = ['factory-board','factory-build','factory-qa','factory-review','factory-collect','visual','git-sync','ui-refine-loop','pr-security-review','factory-rules','factory-copy-review',
          'tdd','implement','codebase-design','code-review','diagnosing-bugs','verification-before-completion','testing-strategy']
 for root in sys.argv[1:]:
     for surface in ['.agents/skills', '.claude/skills']:

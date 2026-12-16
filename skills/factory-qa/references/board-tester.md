@@ -141,3 +141,20 @@ QA's one security check. Run it on every PR, not only on security labels; with n
 This replaces Claude Code's built-in `/security-review`, which factory-qa no longer calls.
 For a deep audit of the whole repo, mention `security-audit` (standalone, if installed);
 never run it from the lane.
+
+## Rules and copy pass (every PR)
+
+The adopter's rules are checked on every PR and a violation fails QA (FBR-23). User-visible text
+has no open copy failure when it merges (FNFR-94). With no PR yet, say `rules: no diff`.
+
+1. Load `factory-rules` and grade the PR's diff, body and commits against every `A*` rule
+   (`docs/ADOPTER-CONTEXT.md`) and `F*` rule. Cite `file:line` for each ⚠ and ❌.
+2. The diff changes text a user sees (components, locale files, emails, marketing copy)? Load
+   `factory-copy-review` too. It does not? Say `copy: no user-visible text`.
+3. Each ❌ is a QA failure, filed like a security finding: one `❌ Not done` line
+   (`rule A3 — <one line> · <file:line>` or `copy: <rule> — …`), one `[builder]` PR thread on that
+   line, then the **Fail** exit.
+4. A ⚠ does not fail the card: list it in the handoff for the Reviewer.
+5. No `docs/ADOPTER-CONTEXT.md` → grade the `F*` rules and write `rules: no adopter context` on the
+   `Did:` line. It is a note, not a failure.
+6. All clear → `rules: 0 ❌ · copy: 0 ❌` on the `Did:` line.
