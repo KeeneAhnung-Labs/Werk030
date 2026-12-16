@@ -47,7 +47,7 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
   4. D2 and D5 are answered in `docs/01-BRD.md` §9, and the chosen model access passes the vendor check: the provider signs a DPA, its data terms fit the adopter's law, and its terms allow unattended runs (FNFR-44).
 **Plans**: TBD
 
-> Notes: D1 (sponsor, budgets) must be answered before Phase 3 budget work and D4 (production host) before Phase 6; put both to their decision owners during this phase.
+> Notes: D1 (budgets) was decided 16 Dec 2026. D4 (production host) must be answered before Phase 6; put it to its decision owner during this phase.
 
 ### Phase 2: Verified Baseline: CI, Pins and Green Suites
 **Goal**: Every later phase can be verified by a machine on both target platforms, and dependency pins are real. This is the CI part of delivery-plan box 4.3, pulled forward because no `.github/` exists and every NFR check below depends on it. It does not depend on Gate G1 and can run alongside Phase 1.
@@ -82,7 +82,7 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
 **Plans**: TBD
 **UI hint**: yes
 
-> Notes: D1 (budget owner) and D5 (model access, from Phase 1) gate FBR-51, FBR-40 and FBR-50. The adapter outcome of Gate G1 picks the execution path: `@paperclipai/adapter-claude-local` (not in `package.json` today) or the `claude -p` fallback, whose cost accounting must then be written (docs/03 §3.5). Default model IDs move from code to config (`docs/RENAME-PLAN.md` §8.3.2). Hiring an agent creates its principal row, which fixes the routine foreign keys (§8.1.3). Add the adapter contract test that FNFR-37 requires for upgrades. FBR-64: the local-session run, the principal merge and the message wake merge land here.
+> Notes: D1 (budget owner) was decided 16 Dec 2026. D5 (model access, from Phase 1) gates FBR-40 and FBR-50. The adapter outcome of Gate G1 picks the execution path: `@paperclipai/adapter-claude-local` (not in `package.json` today) or the `claude -p` fallback, whose cost accounting must then be written (docs/03 §3.5). Default model IDs move from code to config (`docs/RENAME-PLAN.md` §8.3.2). Hiring an agent creates its principal row, which fixes the routine foreign keys (§8.1.3). Add the adapter contract test that FNFR-37 requires for upgrades. FBR-64: the local-session run, the principal merge and the message wake merge land here.
 
 ### Phase 4: Trust: Tenant Isolation, Human-Only Gates, Accountable Agents
 **Goal**: Every action is authorized, attributed and on a tamper-evident record: a person sees only their orgs, only a human decides where policy asks, nothing merges without proof bound to the code, and agents act only within their role. This closes `docs/RENAME-PLAN.md` §8.2.1, §8.2.2, §8.2.4 and §8.3.1, records the decision on §8.2.5, and re-verifies boxes 2.1 and 2.6.

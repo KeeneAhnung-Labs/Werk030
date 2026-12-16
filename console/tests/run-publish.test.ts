@@ -5,6 +5,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { dropNestedRepos, prepareWorkspace, releaseWorkspace } from '../workers/workspace'
+import { berlinName } from '../shared/nickname'
 import { publishRun, type Publisher } from '../workers/publish'
 import type { Run } from '../server/db/schema'
 
@@ -55,6 +56,16 @@ function plantTraps(dir: string, marker: string) {
   chmodSync(join(dir, '.git', 'hooks', 'pre-push'), 0o755)
 }
 
+test('a person always gets the same Berlin name, first letters matching', () => {
+  const ids = Array.from({ length: 500 }, () => crypto.randomUUID())
+  for (const id of ids) {
+    const [first, last] = berlinName(id).split(' ')
+    expect(first![0]).toBe(last![0])
+    expect(berlinName(id)).toBe(berlinName(id))
+  }
+  expect(new Set(ids.map(berlinName)).size).toBeGreaterThan(80)
+})
+
 describe('publishing a run', () => {
   test('commits, pushes the run branch and opens a draft PR without running anything the agent left', async () => {
     const ws = await prepareWorkspace(run('aaaaaaaa').id, source)
@@ -63,7 +74,7 @@ describe('publishing a run', () => {
     plantTraps(ws.dir, marker)
     await dropNestedRepos(ws)
 
-    const url = await publishRun(ws, source, run('aaaaaaaa'), 'Done. Thanks @someone', io)
+    const url = await publishRun(ws, { ...source, person: 'Bolle Bulette' }, run('aaaaaaaa'), 'Done. Thanks @someone', io)
 
     expect(url).toBe('https://example.test/pr/2')
     expect(existsSync(marker)).toBe(false)
@@ -75,6 +86,7 @@ describe('publishing a run', () => {
     expect(sent[0].url).toBe('https://api.github.com/repos/acme/web/pulls')
     expect(sent[0].body).toMatchObject({ head: 'factory/run-aaaaaaaa', base: 'main', draft: true })
     expect(sent[0].body.body).toContain('`@someone`')
+    expect(sent[0].body.body).toContain('Accountable person: **Bolle Bulette**')
     await releaseWorkspace(ws, true)
     expect(existsSync(ws.root)).toBe(false)
   })

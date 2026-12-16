@@ -6,7 +6,6 @@ import { agents, activity, orgs } from '../../../../db/schema'
 const body = z.object({
   model: z.string().optional(),
   skills: z.array(z.string()).optional(),
-  budgetDailyUsd: z.number().positive().nullable().optional(),
   pausedAt: z.string().datetime().nullable().optional(),
 }).strict()
 
@@ -26,8 +25,6 @@ export default defineEventHandler(async (event) => {
     const patch: Record<string, unknown> = {}
     if (parsed.data.model !== undefined) patch.model = parsed.data.model
     if (parsed.data.skills !== undefined) patch.skills = parsed.data.skills
-    if (parsed.data.budgetDailyUsd !== undefined)
-      patch.budgetDailyUsd = parsed.data.budgetDailyUsd === null ? null : String(parsed.data.budgetDailyUsd)
     if (parsed.data.pausedAt !== undefined)
       patch.pausedAt = parsed.data.pausedAt ? new Date(parsed.data.pausedAt) : null
     const [updated] = await db.update(agents).set(patch).where(eq(agents.id, agentId)).returning()
@@ -35,7 +32,7 @@ export default defineEventHandler(async (event) => {
     await db.insert(activity).values({
       orgId: org.id, actorId: session.principalId,
       action: 'agent.updated', targetType: 'agent', targetId: agentId,
-      detail: { before: { model: before.model, skills: before.skills, budgetDailyUsd: before.budgetDailyUsd, pausedAt: before.pausedAt }, patch },
+      detail: { before: { model: before.model, skills: before.skills, pausedAt: before.pausedAt }, patch },
     })
     return updated
   } catch (err: unknown) {

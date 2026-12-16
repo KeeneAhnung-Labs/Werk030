@@ -64,7 +64,7 @@ All 112 active IDs are v1: 40 `FBR`, 9 `FRN`, 63 `FNFR`. `FNFR-20` and `FNFR-73`
 ### Business requirements · F · Governance, cost and record
 
 - [ ] **FBR-50** (MVP): Spend is recorded per org, agent, task and model. Blocked by D5.
-- [ ] **FBR-51** (MVP): Budgets per org and per agent with a warning threshold and a hard stop; raising a budget needs the owner or the sponsor. Blocked by D1.
+- [ ] **FBR-51** (MVP): Budgets per org and per agent with a warning threshold and a hard stop; the owner or an engineer manages them in the console (D1, decided 16 Dec 2026).
 - [ ] **FBR-52** (MVP): Every state-changing action by a person or an agent is in an audit log: who, what, when, why and a link to the evidence.
 - [ ] **FBR-53** (MVP): Deploys, publishing, external messages, GitHub writes outside the org's repos and spending above budget need human approval.
 - [ ] **FBR-54** (MVP): An agent can do only what its role allows and can never grant itself more.
@@ -211,7 +211,7 @@ These are pending decisions, not decisions. Each has a decision owner and the ph
 
 | ID | Question | Owner | Blocks | Status (30 Nov 2026) | Needed before |
 |----|----------|-------|--------|----------------------|---------------|
-| D1 | Who owns and raises budgets: sponsor, owner, or both by threshold | Sponsor | FBR-51 | Open | Phase 3 budget work |
+| D1 | Who owns and raises budgets: sponsor, owner, or both by threshold | Sponsor | FBR-51 | Decided 16 Dec 2026: the owner or an engineer, in the console | Phase 3 budget work |
 | D2 | Do the approver and marketing roles need GitHub accounts (BRD recommends console only) | Owner | FBR-10, FBR-13, FBR-22 | Open; on the Gate G1 agenda | Phase 1 (Gate G1) |
 | D3 | Pilot Paperclip first, or build the console directly | Owner | Delivery-plan Phase 1; FADR-01 flip check | Decided 16 Dec 2026: build directly, no pilot | Phase 1 (Gate G1) |
 | D4 | Where production runs: dedicated host or a share of an existing one | Owner | Production deploy (box 3.2, 4.1) | Open | Phase 6 |
@@ -272,7 +272,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FBR-48 | Phase 4 | Pending | box 2.3 |
 | FBR-49 | Phase 7 | Pending | box 3.4 |
 | FBR-50 | Phase 3 | Pending | box 2.3; gap 8.1.4; D5 open |
-| FBR-51 | Phase 3 | Pending | box 2.5; gap 8.1.4; D1 open |
+| FBR-51 | Phase 3 | Pending | box 2.5; gap 8.1.4 |
 | FBR-52 | Phase 4 | Pending | box 2.1; gap 8.2.1 |
 | FBR-53 | Phase 4 | Pending | no box |
 | FBR-54 | Phase 4 | Pending | no box |

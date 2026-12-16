@@ -6,7 +6,7 @@ useHead({ title: 'Budgets' })
 
 interface BudgetRow {
   id: string; scope: 'org' | 'agent'; agentId: string | null; period: 'daily' | 'monthly'
-  limitUsd: string; pct: number; status: 'normal' | 'alerta' | 'stop'
+  limitUsd: string; warningThresholdPct: number; pct: number; status: 'normal' | 'alerta' | 'stop'
 }
 const [budgets, agents] = await Promise.all([
   useApi<BudgetRow[]>(`/api/orgs/${slug}/budgets`),
@@ -32,6 +32,22 @@ async function create() {
   const body = { ...form, agentId: form.scope === 'agent' ? form.agentId : undefined }
   if (await run(() => $fetch(`/api/orgs/${slug}/budgets`, { method: 'POST', body }), 'Could not create the budget', 'Budget created')) {
     showCreate.value = false
+    await budgets.refresh()
+  }
+}
+
+const editing = ref<BudgetRow | null>(null)
+const editOpen = computed({ get: () => !!editing.value, set: (open) => { if (!open) editing.value = null } })
+const change = reactive({ limitUsd: 0, warningThresholdPct: 80 })
+function edit(b: BudgetRow) {
+  editing.value = b
+  Object.assign(change, { limitUsd: parseFloat(b.limitUsd), warningThresholdPct: b.warningThresholdPct })
+}
+async function save() {
+  const b = editing.value
+  if (!b) return
+  if (await run(() => $fetch(`/api/orgs/${slug}/budgets/${b.id}`, { method: 'PATCH', body: change }), 'Could not change the budget', 'Budget changed')) {
+    editing.value = null
     await budgets.refresh()
   }
 }
@@ -67,6 +83,7 @@ async function create() {
           <p class="text-sm font-medium tabular-nums">${{ parseFloat(b.limitUsd).toFixed(2) }}</p>
           <p class="mt-0.5 text-xs" :class="STATUS[b.status].text">{{ STATUS[b.status].label }}</p>
         </div>
+        <UButton size="xs" variant="ghost" color="gray" class="shrink-0" @click="edit(b)">Edit<span class="sr-only"> {{ scopeLabel(b) }} {{ b.period }} budget</span></UButton>
       </li>
     </ul>
 
@@ -93,6 +110,24 @@ async function create() {
           <div class="flex justify-end gap-2 pt-1">
             <UButton variant="ghost" color="gray" @click="showCreate = false">Cancel</UButton>
             <UButton type="submit" :loading="busy" :disabled="needsAgent">Create budget</UButton>
+          </div>
+        </form>
+      </UCard>
+    </UModal>
+
+    <UModal v-model="editOpen">
+      <UCard v-if="editing">
+        <template #header><h2 class="font-semibold">Edit {{ scopeLabel(editing) }} budget</h2></template>
+        <form class="space-y-4" @submit.prevent="save">
+          <UFormGroup :label="`${editing.period === 'daily' ? 'Daily' : 'Monthly'} limit (USD)`" required help="At 100% no new run starts. The change is recorded with your name.">
+            <UInput v-model.number="change.limitUsd" type="number" min="0.01" step="0.01" required />
+          </UFormGroup>
+          <UFormGroup label="Warning threshold (%)">
+            <UInput v-model.number="change.warningThresholdPct" type="number" min="1" max="99" required />
+          </UFormGroup>
+          <div class="flex justify-end gap-2 pt-1">
+            <UButton variant="ghost" color="gray" @click="editOpen = false">Cancel</UButton>
+            <UButton type="submit" :loading="busy">Save budget</UButton>
           </div>
         </form>
       </UCard>

@@ -1,15 +1,16 @@
 // Queue processor: claim (admission included) → execute → finish (FNFR-21, FNFR-08, FNFR-06)
 import { eq, and, or, sql, count, lt, asc } from 'drizzle-orm'
 import { runs, tasks, agents } from '../server/db/schema'
-import type { Run } from '../server/db/schema'
+import type { Run, Task } from '../server/db/schema'
 import type { Db } from '../server/db/index'
 import { issueRunToken } from './run-token'
 import { runWithAdapter, type RunResult } from './adapter'
 import { isCrewAgent, runCrew } from './crew'
 import { killLost } from './sandbox'
-import { repoFor } from './workspace'
+import { repoFor, type RunSource } from './workspace'
 import { checkBudget, recordBudgetSpend } from './budget'
 import { publishRunStatus } from './nats-pub'
+import { berlinName } from '../shared/nickname'
 
 const RUN_TTL_SECONDS = 3600 + 15 * 60  // 1 h + 15 min buffer (FNFR-33)
 const HEARTBEAT_MS = 3000
@@ -48,11 +49,17 @@ export async function claimNextRun(db: Db): Promise<Run | null> {
   const run = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('factory.claim'))`)
     lost = await recoverLostRuns(tx)
-    const waiting = await tx.select().from(runs)
+    const waiting = await tx.select({ candidate: runs, assigneeId: tasks.assigneeId }).from(runs)
+      .innerJoin(tasks, eq(tasks.id, runs.taskId))
       .where(eq(runs.status, 'queued')).orderBy(asc(runs.createdAt)).limit(SCAN_LIMIT)
-    for (const candidate of waiting) {
-      const admission = await admissionCheck(tx, candidate)
+    for (const { candidate, assigneeId } of waiting) {
       const stillQueued = and(eq(runs.id, candidate.id), eq(runs.status, 'queued'))
+      // An agent works only on tasks assigned to it (FBR-54, FNFR-95), whatever queued the run
+      if (assigneeId !== candidate.agentId) {
+        await tx.update(runs).set({ status: 'cancelled', finishedAt: sql`now()`, exitState: 'not started: the task is not assigned to this agent' }).where(stillQueued)
+        continue
+      }
+      const admission = await admissionCheck(tx, candidate)
       if (!admission.allowed) {
         await tx.update(runs).set({ exitState: `waiting: ${admission.reason}` }).where(stillQueued)
         continue
@@ -112,6 +119,15 @@ function holdRun(db: Db, run: Run) {
   return { signal: controller.signal, stopped, done: () => clearInterval(timer) }
 }
 
+/** The card's repository, with the public name of the person who answers for this run: who started it, else who hired the agent. */
+export async function sourceFor(
+  db: Db, run: Run, task: Task, accountable: string | null, mint?: Parameters<typeof repoFor>[2],
+): Promise<RunSource | null> {
+  const person = run.startedBy ?? accountable
+  const source = await repoFor(db, task, mint)
+  return source && { ...source, person: person ? berlinName(person) : undefined }
+}
+
 export async function executeRun(db: Db, run: Run): Promise<void> {
   const stop = holdRun(db, run)
   try {
@@ -122,13 +138,13 @@ export async function executeRun(db: Db, run: Run): Promise<void> {
     const [task] = await db.select().from(tasks).where(and(eq(tasks.id, run.taskId), eq(tasks.orgId, run.orgId)))
     if (!task) throw new Error('task not found')
 
-    const [agent] = await db.select({ role: agents.agentRole }).from(agents)
+    const [agent] = await db.select({ role: agents.agentRole, accountable: agents.accountableHumanId }).from(agents)
       .where(and(eq(agents.id, run.agentId), eq(agents.orgId, run.orgId)))
     if (!agent) throw new Error('agent not found')
 
     const result = isCrewAgent(agent.role)
       ? await runCrew(db, run, task, agent.role, stop.signal)
-      : await runWithAdapter(run, task, await repoFor(db, task), stop)
+      : await runWithAdapter(run, task, await sourceFor(db, run, task, agent.accountable), stop)
     await finishRun(db, run, result)
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)

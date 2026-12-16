@@ -1,0 +1,2 @@
+ALTER TABLE "runs" ADD COLUMN "started_by" uuid;--> statement-breakpoint
+ALTER TABLE "runs" ADD CONSTRAINT "runs_started_by_principals_id_fk" FOREIGN KEY ("started_by") REFERENCES "public"."principals"("id") ON DELETE no action ON UPDATE no action;

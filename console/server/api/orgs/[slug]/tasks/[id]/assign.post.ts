@@ -1,8 +1,9 @@
 import { eq, and, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDb } from '../../../../../db'
-import { tasks, agents, memberships, orgs, activity } from '../../../../../db/schema'
-import { queueRun, wakeWorkers } from '../../../../../utils/run-queue'
+import { tasks, agents, orgs, activity } from '../../../../../db/schema'
+import { ensureAgentPrincipal, isMember } from '../../../../../utils/member'
+import { queueRun, stopOtherRuns, wakeWorkers } from '../../../../../utils/run-queue'
 
 const body = z.object({ assigneeId: z.string().uuid() })
 
@@ -17,15 +18,17 @@ export default defineEventHandler(async (event) => {
     const [org] = await db.select({ id: orgs.id }).from(orgs).where(eq(orgs.slug, event.context.params!.slug as string))
     if (!org) throw createError({ status: 404 })
 
-    // Verify assignee is a member of this org (FNFR-95)
-    const [membership] = await db.select().from(memberships)
-      .where(and(eq(memberships.principalId, parsed.data.assigneeId), eq(memberships.orgId, org.id)))
-    if (!membership) throw createError({ status: 422, message: 'Assignee is not a member of this org' })
+    // The assignee is one of this org's roster agents or any of its members (FNFR-95)
+    const [agent] = await db.select().from(agents)
+      .where(and(eq(agents.id, parsed.data.assigneeId), eq(agents.orgId, org.id)))
+    if (agent?.pausedAt) throw createError({ status: 409, message: 'This agent is paused' })
+    if (!agent && !(await isMember(db, org.id, parsed.data.assigneeId))) throw createError({ status: 422, message: 'Assignee is not a member of this org' })
 
     const taskId = event.context.params!.id as string
     const [task] = await db.select().from(tasks).where(and(eq(tasks.id, taskId), eq(tasks.orgId, org.id)))
     if (!task) throw createError({ status: 404 })
 
+    if (agent) await ensureAgentPrincipal(db, agent)
     await db.update(tasks)
       .set({ assigneeId: parsed.data.assigneeId, updatedAt: sql`now()` })
       .where(eq(tasks.id, taskId))
@@ -36,11 +39,11 @@ export default defineEventHandler(async (event) => {
       detail: { assigneeId: parsed.data.assigneeId, previousAssigneeId: task.assigneeId },
     })
 
+    await stopOtherRuns(db, taskId, parsed.data.assigneeId)
+
     // If assignee is an agent and task is not running, queue a run
-    const [agent] = await db.select().from(agents)
-      .where(and(eq(agents.id, parsed.data.assigneeId), eq(agents.orgId, org.id)))
-    if (agent && !agent.pausedAt && task.status !== 'running') {
-      await queueRun(db, org.id, taskId, agent)
+    if (agent && task.status !== 'running') {
+      await queueRun(db, org.id, taskId, agent, session.principalId)
       await wakeWorkers(taskId)
     }
 

@@ -85,6 +85,8 @@ headers. The user's access token never leaves the BFF. See `console/server/utils
 `principals.kind = 'human' | 'agent'`. Approvals that policy reserves for a human check `kind`.
 An agent that needs a human decision sets `task.status = 'needs-you'` and creates an `approval_request`.
 Agents never publish, approve in a human's place, or act outside tasks, comments, PRs and approvals.
+A hired agent works only on tasks assigned to it: `claimNextRun` cancels any other run, and the messages route
+refuses any other task. On a public PR a person appears by nickname only (`console/shared/nickname.ts`).
 
 ### 4 · One home per fact (FRN-01)
 
@@ -119,6 +121,7 @@ with the reason in `exit_state`.
 
 If `checkBudget()` returns `'hard-stop'`, the run must not start. If it returns `'warning'` (≥ 80%),
 log the warning and proceed. Record spend with `recordBudgetSpend()` after every completed run.
+Only the owner and engineers change budgets (D1), and each change is logged with the old and new limit.
 
 ### 10 · The audit log is append-only (FNFR-38)
 

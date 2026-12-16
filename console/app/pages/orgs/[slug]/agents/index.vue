@@ -21,16 +21,32 @@ const visible = computed(() => inTab(filter.value))
 
 const showHire = ref(false)
 const form = reactive({ name: '', agentRole: 'build-agent', model: 'claude-sonnet-4-6' })
+const openCards = await useApi<Array<{ id: string; title: string; githubNumber: number }>>(`/api/orgs/${slug}/cards?kind=issue&status=open`)
+const cardOptions = computed(() => [
+  { value: '', label: 'None yet' },
+  ...(openCards.data.value ?? []).map(c => ({ value: c.id, label: `#${c.githubNumber} ${c.title}` })),
+])
+const firstCard = ref('')
 const roleOptions = Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }))
 
 const { busy, run } = useAction()
 
 async function hire() {
-  if (await run(() => $fetch(`/api/orgs/${slug}/agents`, { method: 'POST', body: form }), 'Could not hire the agent', `${form.name} hired`)) {
-    showHire.value = false
-    form.name = ''
-    await refresh()
+  let agentId = ''
+  const hired = await run(async () => {
+    const agent = await $fetch<{ id: string }>(`/api/orgs/${slug}/agents`, { method: 'POST', body: form })
+    agentId = agent.id
+    return agent
+  }, 'Could not hire the agent', `${form.name} hired`)
+  if (!hired) return
+  if (firstCard.value) {
+    await run(() => $fetch(`/api/orgs/${slug}/cards/${firstCard.value}/start`, { method: 'POST', body: { agentId } }),
+      `${form.name} is hired, but the card did not start`, 'The card is queued. Follow it under Runs.')
   }
+  showHire.value = false
+  form.name = ''
+  firstCard.value = ''
+  await refresh()
 }
 
 async function togglePause(agent: Agent) {
@@ -114,6 +130,9 @@ async function retire() {
           <UFormGroup label="Name" required><UInput v-model="form.name" required /></UFormGroup>
           <UFormGroup label="Role"><USelect v-model="form.agentRole" :options="roleOptions" /></UFormGroup>
           <UFormGroup label="Model"><UInput v-model="form.model" class="font-mono" /></UFormGroup>
+          <UFormGroup label="First card" help="An agent works only on tasks it is given. Choosing a card queues a run now.">
+            <USelect v-model="firstCard" :options="cardOptions" />
+          </UFormGroup>
           <div class="flex justify-end gap-2">
             <UButton color="gray" variant="ghost" @click="showHire = false">Cancel</UButton>
             <UButton type="submit" :loading="busy" :disabled="!form.name">Hire</UButton>

@@ -1,9 +1,18 @@
 // The one place a run is queued from the console (assign, and Start on a card).
+import { and, eq, inArray, ne } from 'drizzle-orm'
 import { runs, type Agent } from '../db/schema'
 import type { Db } from '../db'
 
-export async function queueRun(db: Db, orgId: string, taskId: string, agent: Pick<Agent, 'id' | 'model'>): Promise<void> {
-  await db.insert(runs).values({ orgId, taskId, agentId: agent.id, model: agent.model, status: 'queued' })
+export async function queueRun(
+  db: Db, orgId: string, taskId: string, agent: Pick<Agent, 'id' | 'model'>, startedBy: string,
+): Promise<void> {
+  await db.insert(runs).values({ orgId, taskId, agentId: agent.id, model: agent.model, status: 'queued', startedBy })
+}
+
+/** The task now belongs to `keep`: other agents stop working on it, and a running container is killed (holdRun). */
+export async function stopOtherRuns(db: Db, taskId: string, keep: string): Promise<void> {
+  await db.update(runs).set({ status: 'cancelled', exitState: 'stopped: the task was given to someone else', finishedAt: new Date(), runToken: null })
+    .where(and(eq(runs.taskId, taskId), ne(runs.agentId, keep), inArray(runs.status, ['queued', 'running'])))
 }
 
 /** Best effort, after the run is committed: the workers also poll every 30 s. */

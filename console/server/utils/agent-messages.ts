@@ -2,7 +2,7 @@
 // Order: dedupe, role check, rate limit, resolve thread/task/recipient, one transaction, then best-effort comment + nudge.
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import {
-  activity, agentMessageReceipts, agentMessages, agentThreads, approvalRequests, cards, memberships, principals, repoLinks, tasks,
+  activity, agentMessageReceipts, agentMessages, agentThreads, approvalRequests, cards, memberships, principals, repoLinks, runs, tasks,
 } from '../db/schema'
 import { canSendAgentMessage, githubComment, threadHasRoom, type SendBody } from './agent-message-rules'
 import { getInstallationToken } from './github-token'
@@ -52,6 +52,16 @@ async function resolveThreadAndTask(db: Db, from: AgentMember, body: SendBody) {
   const [task] = await db.select().from(tasks).where(and(eq(tasks.id, taskId!), eq(tasks.orgId, from.orgId)))
   if (!task) throw new MessageError(404, 'Task not found')
   return { thread, task }
+}
+
+// An agent writes only about work it has: a task assigned to it now or that it ran before, or a thread where it was asked.
+async function isItsWork(db: Db, from: AgentMember, { thread, task }: Awaited<ReturnType<typeof resolveThreadAndTask>>): Promise<boolean> {
+  if (task.assigneeId === from.principalId) return true
+  const [ran] = await db.select({ id: runs.id }).from(runs).where(and(eq(runs.taskId, task.id), eq(runs.agentId, from.principalId))).limit(1)
+  if (ran || !thread) return !!ran
+  const [asked] = await db.select({ id: agentMessages.id }).from(agentMessages)
+    .where(and(eq(agentMessages.threadId, thread.id), eq(agentMessages.toPrincipalId, from.principalId))).limit(1)
+  return !!asked
 }
 
 // The sending agent's accountable human, who must be a person in this org. Tasks have no accountable human of their own.
@@ -166,6 +176,10 @@ export async function sendAgentMessage(db: Db, from: AgentMember, body: SendBody
     throw new MessageError(429, 'Too many messages; slow down')
   }
   const ctx = await resolveThreadAndTask(db, from, body)
+  if (!(await isItsWork(db, from, ctx))) {
+    await logRefusal(db, from, 'agent.message.refused', { taskId: ctx.task.id, reason: 'not its task' })
+    throw new MessageError(403, 'This task is not assigned to you')
+  }
   const to = await resolveRecipient(db, from, body, ctx.task)
   let out: Outcome
   try {

@@ -1,12 +1,30 @@
 import { and, eq } from 'drizzle-orm'
 import { memberships, orgs, principals, type Agent } from '../db/schema'
 
-// shortcut: hiring creates no principal, so one is made when a roster agent first needs attribution (FBR-45).
-// With no membership and no accountable human it grants nothing. Move this to hiring once the owner decides
-// what a hired agent may do (FBR-47).
-export async function ensureAgentPrincipal(db: any, agent: Pick<Agent, 'id' | 'orgId' | 'name' | 'agentRole'>): Promise<void> {
-  const { id, orgId, name, agentRole } = agent
-  await db.insert(principals).values({ id, orgId, kind: 'agent', name, agentRole }).onConflictDoNothing()
+/**
+ * Makes a roster agent a member of its org, under its own agent role (FBR-45). Called on hiring, and again whenever
+ * it gets a task, for agents hired before that. All it allows: run tasks assigned to it (workers/queue.ts) and send
+ * messages about them (agent-messages.ts).
+ */
+export async function ensureAgentPrincipal(
+  db: any, agent: Pick<Agent, 'id' | 'orgId' | 'name' | 'agentRole' | 'accountableHumanId'>,
+): Promise<void> {
+  const { id, orgId, name, agentRole, accountableHumanId } = agent
+  await db.insert(principals).values({ id, orgId, kind: 'agent', name, agentRole, accountableHumanId }).onConflictDoNothing()
+  await db.insert(memberships).values({ principalId: id, orgId, role: agentRole }).onConflictDoNothing()
+}
+
+/** Retiring ends the agent's access at once, its messages token included. Its principal stays, for the audit log. */
+export async function removeAgentMember(db: any, agent: Pick<Agent, 'id' | 'orgId'>): Promise<void> {
+  await db.delete(memberships).where(and(eq(memberships.principalId, agent.id), eq(memberships.orgId, agent.orgId)))
+}
+
+/** Is this principal in this org, and of this kind when one is given? For ids that come from a request body. */
+export async function isMember(db: any, orgId: string, principalId: string, kind?: 'human'): Promise<boolean> {
+  const [row] = await db.select({ id: principals.id }).from(principals)
+    .innerJoin(memberships, eq(memberships.principalId, principals.id))
+    .where(and(eq(principals.id, principalId), kind && eq(principals.kind, kind), eq(memberships.orgId, orgId)))
+  return !!row
 }
 
 export interface Member { orgId: string; principalId: string; role: string }

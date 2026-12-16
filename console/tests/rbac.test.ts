@@ -8,8 +8,8 @@
  *   Route                              Method  Requires
  *   /orgs/:slug/agents                 POST    any member
  *   /orgs/:slug/agents/:id             DELETE  any member
- *   /orgs/:slug/budgets                POST    owner
- *   /orgs/:slug/budgets/:id            PATCH   owner
+ *   /orgs/:slug/budgets                POST    owner, engineer
+ *   /orgs/:slug/budgets/:id            PATCH   owner, engineer
  *   /orgs/:slug/pause                  POST    owner
  *   /orgs/:slug/resume                 POST    owner
  */

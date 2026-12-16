@@ -7,6 +7,7 @@ useHead({ title: 'Runs' })
 interface Run {
   id: string; status: string; agentName: string | null; cardTitle: string | null; cardNumber: number | null
   costUsd: string | null; startedAt: string | null; finishedAt: string | null; createdAt: string; exitState: string | null
+  personName: string | null; personNickname: string | null
 }
 const { data, failed, pending, refresh } = await useApi<Run[]>(`/api/orgs/${slug}/runs`)
 const runs = computed(() => data.value ?? [])
@@ -58,7 +59,7 @@ onUnmounted(() => { ws?.close(); ws = null })
       <table class="w-full text-left text-sm" aria-label="Runs">
         <thead class="text-xs text-muted-foreground">
           <tr class="[&_th]:px-3 [&_th]:py-3 [&_th]:font-normal">
-            <th scope="col">Status</th><th scope="col">Task</th><th scope="col">Agent</th><th scope="col">Started</th>
+            <th scope="col">Status</th><th scope="col">Task</th><th scope="col">Agent</th><th scope="col">Accountable</th><th scope="col">Started</th>
             <th scope="col">Duration</th><th scope="col">Cost</th><th scope="col"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
@@ -74,6 +75,10 @@ onUnmounted(() => { ws?.close(); ws = null })
                 class="inline-flex items-center text-xs font-medium text-primary underline">Open pull request</a>
             </td>
             <td class="text-xs text-muted-foreground">{{ r.agentName ?? NONE }}</td>
+            <td class="text-xs text-muted-foreground whitespace-nowrap">
+              {{ r.personName ?? NONE }}
+              <span v-if="r.personNickname" class="block" title="The name on the public pull request">{{ r.personNickname }}</span>
+            </td>
             <td class="text-xs text-muted-foreground" data-allow-mismatch="text">{{ timeAgo(r.startedAt) }}</td>
             <td class="font-mono text-xs text-muted-foreground" data-allow-mismatch="text">{{ duration(r.startedAt, r.finishedAt) }}</td>
             <td class="font-mono text-xs text-muted-foreground">{{ r.costUsd ? `$${parseFloat(r.costUsd).toFixed(4)}` : NONE }}</td>

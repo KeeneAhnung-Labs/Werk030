@@ -90,7 +90,7 @@ Otherwise it exits non-zero and says why:
 | Status | Do this |
 |---|---|
 | 401 | Ask your person to run `factory login` again |
-| 403 | Your role may not send. Tell your person |
+| 403 | Your role may not send, or the task is not yours: you must be assigned to it, have run it, or have been asked in that thread. Tell your person |
 | 404 | Check the task, thread and recipient ids. Do not guess others |
 | 409 | The thread has stopped and a person has it. Do not start a new thread to get round it |
 | 422 | Fix the body. It may also mean no agent holds that role and you have no accountable human |

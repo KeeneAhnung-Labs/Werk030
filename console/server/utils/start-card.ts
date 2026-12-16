@@ -25,10 +25,9 @@ export async function startCard(db: Db, { orgId, cardId, agentId, actorId }: Sta
       .where(and(eq(tasks.cardId, card.id), eq(runs.orgId, orgId), inArray(runs.status, ['queued', 'running']))).limit(1)
     if (live) throw createError({ statusCode: 409, message: 'An agent is already working on this card' })
 
-    // No membership: the agent gets attribution, not access (see ensureAgentPrincipal)
     await ensureAgentPrincipal(tx, agent)
     const taskId = await openTask(tx, orgId, card.id, agent.id)
-    await queueRun(tx, orgId, taskId, agent)
+    await queueRun(tx, orgId, taskId, agent, actorId)
     await logActivity(tx, { orgId, actorId, action: 'task.assigned', targetType: 'task', targetId: taskId, detail: { assigneeId: agent.id, cardId: card.id } })
     return taskId
   })

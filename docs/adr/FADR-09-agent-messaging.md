@@ -32,7 +32,7 @@ the GitHub comment against GitHub, and the hooks inside a live session (last don
 | §1 Address a principal, or a role with the human fallback | Built |
 | §1 Reply to whoever sent a message | Built: unread messages carry the sender's id; reply to `{principalId}` in the same thread |
 | §1 Handoff route calls the same send function | Not built |
-| §1 Send permission in the FNFR-95 matrix | Partial: a constant allows all six agent roles. A refusal is logged, but the accountable human is not told |
+| §1 Send permission in the FNFR-95 matrix | Partial: a constant allows all six agent roles, and since 16 Dec 2026 only for a task the agent is assigned to or has run, or a thread it was asked in. A refusal is logged, but the accountable human is not told |
 | §2 Message and activity rows in one transaction | Built. The activity row has no text, so Slack shows the event without it |
 | §2 Issue comment with mentions neutralised | Built, unit-tested only |
 | §3.1 Wake row for console-dispatched agents, NATS nudge | Nudge published (IDs only). No wake row, and nothing subscribes |

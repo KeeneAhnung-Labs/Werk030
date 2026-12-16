@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { and, eq } from 'drizzle-orm'
 import { cookieFor, ENTRY, startConsole, startTestEnv, type TestEnv } from './helpers'
+import { berlinName } from '../../shared/nickname'
 import { agents, cards, memberships, orgs, principals, repoLinks, runs, tasks } from '../../server/db/schema'
 
 const PORT = 3998
@@ -52,6 +53,7 @@ describe.skipIf(!existsSync(ENTRY))('card start, run reasons, needs-you', () => 
     id.org = await seedOrg('acme', '')
     id.otherOrg = await seedOrg('bravo', 'b-')
     const [owner] = await env.db.insert(principals).values({ orgId: id.org, kind: 'human', name: 'o', zitadelId: 'owner' }).returning()
+    id.owner = owner!.id
     await env.db.insert(memberships).values({ principalId: owner!.id, orgId: id.org, role: 'owner' })
     await env.db.insert(tasks).values({ orgId: id.otherOrg, status: 'needs-you' })
     cookie = await cookieFor('owner')
@@ -60,14 +62,14 @@ describe.skipIf(!existsSync(ENTRY))('card start, run reasons, needs-you', () => 
 
   afterAll(async () => { server?.kill(); await env?.stop() })
 
-  test('start creates the task and queues a run; the agent gets no membership', async () => {
+  test('start creates the task and queues a run; the agent joins under its own role', async () => {
     const res = await start('open', 'builder')
     expect(res.status).toBe(200)
     const { taskId } = await res.json() as { taskId: string }
     expect(await tasksOf('open')).toMatchObject([{ id: taskId, assigneeId: id.builder, status: 'pending' }])
-    expect(await runsOf(taskId)).toMatchObject([{ status: 'queued', agentId: id.builder, model: 'claude-sonnet-4-6' }])
+    expect(await runsOf(taskId)).toMatchObject([{ status: 'queued', agentId: id.builder, model: 'claude-sonnet-4-6', startedBy: id.owner }])
     const member = await env.db.select().from(memberships).where(and(eq(memberships.principalId, id.builder!), eq(memberships.orgId, id.org!)))
-    expect(member).toEqual([])
+    expect(member).toMatchObject([{ role: 'build-agent' }])
   })
 
   test('a card with a live run does not start twice', async () => {
@@ -119,8 +121,44 @@ describe.skipIf(!existsSync(ENTRY))('card start, run reasons, needs-you', () => 
     expect(list).toHaveLength(1)
   })
 
-  test('assign still queues a run for an agent that is a member', async () => {
-    await env.db.insert(memberships).values({ principalId: id.builder!, orgId: id.org!, role: 'build-agent' })
+  const hire = async (body: object) => call('POST', 'agents', { agentRole: 'qa-agent', ...body })
+
+  test('a hired agent is a member under its role, and the person hiring answers for it', async () => {
+    const hired = await (await hire({ name: 'fresh' })).json() as { id: string }
+    id.fresh = hired.id
+    expect(await env.db.select().from(principals).where(eq(principals.id, hired.id)))
+      .toMatchObject([{ kind: 'agent', agentRole: 'qa-agent', accountableHumanId: id.owner }])
+    expect(await env.db.select().from(memberships).where(eq(memberships.principalId, hired.id))).toMatchObject([{ role: 'qa-agent' }])
+    expect((await hire({ name: 'x', accountableHumanId: id.builder })).status).toBe(422) // an agent answers for nobody
+    expect((await hire({ name: 'x', budgetDailyUsd: 5 })).status).toBe(422) // limits live under Budgets, not here
+  })
+
+  test('giving a task to another agent stops the first one', async () => {
+    const [task] = await env.db.insert(tasks).values({ orgId: id.org! }).returning()
+    const assign = (who: string) => call('POST', `tasks/${task!.id}/assign`, { assigneeId: id[who] })
+    expect((await assign('builder')).status).toBe(200)
+    await env.db.update(runs).set({ status: 'running' }).where(eq(runs.taskId, task!.id))
+    expect((await assign('fresh')).status).toBe(200)
+    const state = Object.fromEntries((await runsOf(task!.id)).map(r => [r.agentId, r.status]))
+    expect(state).toEqual({ [id.builder!]: 'cancelled', [id.fresh!]: 'queued' })
+    expect((await assign('paused')).status).toBe(409)
+    expect((await assign('b-builder')).status).toBe(422)
+    // An agent in a person's own environment is a member without a roster entry (FADR-09): assignable, no run
+    const [local] = await env.db.insert(principals).values({ orgId: id.org!, kind: 'agent', name: 'local', agentRole: 'qa-agent' }).returning()
+    id.local = local!.id
+    await env.db.insert(memberships).values({ principalId: local!.id, orgId: id.org!, role: 'qa-agent' })
+    expect((await assign('local')).status).toBe(200)
+    expect((await runsOf(task!.id)).map(r => r.status)).toEqual(['cancelled', 'cancelled'])
+    const list = await (await call('GET', 'runs')).json() as Array<{ personName: string; personNickname: string }>
+    expect(list[0]).toMatchObject({ personName: 'o', personNickname: berlinName(id.owner!) })
+  })
+
+  test('a retired agent loses its membership', async () => {
+    expect((await call('DELETE', `agents/${id.fresh}`)).status).toBe(200)
+    expect(await env.db.select().from(memberships).where(eq(memberships.principalId, id.fresh!))).toEqual([])
+  })
+
+  test('assign queues a run for an agent', async () => {
     const [task] = await env.db.insert(tasks).values({ orgId: id.org! }).returning()
     expect((await call('POST', `tasks/${task!.id}/assign`, { assigneeId: id.builder })).status).toBe(200)
     expect(await runsOf(task!.id)).toMatchObject([{ status: 'queued', agentId: id.builder }])
