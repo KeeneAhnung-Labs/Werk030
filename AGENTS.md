@@ -108,7 +108,8 @@ GitHub webhook answers 500 when a delivery was not saved.
 ### 7 · HMAC-sign all BFF → crews calls (FNFR-34)
 
 Every NATS message and HTTP call from workers to `crews/` carries a HMAC-SHA256 signature.
-Format: `sha256=hex(HMAC(secret, "{timestamp}:{run_id}:{canonical_task_json}"))`. Replay window: 300 s.
+Format: `sha256=hex(HMAC(secret, "{timestamp}:{run_id}:{subject}:{canonical_task_json}"))`. A message is accepted once,
+within 300 s, and only for the subject it was signed for.
 Never compare signatures with `==`; use `hmac.compare_digest` (Python) or `timingSafeEqual` (Node).
 
 ### 8 · Concurrency caps (FNFR-08)

@@ -15,10 +15,10 @@ const CREW_SUBJECTS: Record<string, string> = {
 
 export const isCrewAgent = (role: string | null | undefined): boolean => Object.hasOwn(CREW_SUBJECTS, role ?? '')
 
-/** Same bytes as `_canonical` in crews/auth.py: sorted keys, no spaces, non-ASCII not escaped. */
-export function signCrewTask(secret: string, ts: number, runId: string, task: Record<string, string>): string {
+/** Same bytes as crews/auth.py: sorted keys, no spaces, non-ASCII not escaped. Signed for one crew (the subject) only. */
+export function signCrewTask(secret: string, ts: number, runId: string, subject: string, task: Record<string, string>): string {
   const canonical = JSON.stringify(task, Object.keys(task).sort())
-  return 'sha256=' + createHmac('sha256', secret).update(`${ts}:${runId}:${canonical}`).digest('hex')
+  return 'sha256=' + createHmac('sha256', secret).update(`${ts}:${runId}:${subject}:${canonical}`).digest('hex')
 }
 
 async function crewTask(db: Db, run: Run, task: Task): Promise<Record<string, string>> {
@@ -37,13 +37,14 @@ export async function runCrew(db: Db, run: Run, task: Task, role: string, stop: 
   const secret = process.env.CREWS_SERVICE_SECRET
   if (!secret) throw new Error('CREWS_SERVICE_SECRET is required')
   const payload = await crewTask(db, run, task)
+  const subject = CREW_SUBJECTS[role]!
   const timestamp = Math.floor(Date.now() / 1000)
   const res = await fetch(`${process.env.CREWS_URL ?? 'http://localhost:8001'}/run`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
-      run_id: run.id, timestamp, signature: signCrewTask(secret, timestamp, run.id, payload),
-      task: payload, _subject: CREW_SUBJECTS[role],
+      run_id: run.id, timestamp, signature: signCrewTask(secret, timestamp, run.id, subject, payload),
+      task: payload, _subject: subject,
     }),
     signal: AbortSignal.any([stop, AbortSignal.timeout(300_000)]),
   })

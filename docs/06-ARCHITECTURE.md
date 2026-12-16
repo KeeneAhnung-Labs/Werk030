@@ -268,9 +268,10 @@ Every inbound message must carry:
 }
 ```
 
-Signature: `HMAC-SHA256(secret, "{timestamp}:{run_id}:{canonical_task_json}")` where canonical = `json.dumps(task, sort_keys=True, separators=(',', ':'))`.
+Signature: `HMAC-SHA256(secret, "{timestamp}:{run_id}:{subject}:{canonical_task_json}")` where `subject` is the crew the message is for (e.g. `factory.crew.spec`) and canonical = `json.dumps(task, sort_keys=True, separators=(',', ':'), ensure_ascii=False)`.
 
-Replay window: 300 s. Comparison: `hmac.compare_digest` (timing-safe).
+A message is accepted once, within 300 s. `crews/auth.py` remembers accepted signatures in its own memory, so run one copy
+of the service until that moves to a shared store. Comparison: `hmac.compare_digest` (timing-safe).
 
 ### Language policy for crew outputs
 
