@@ -3,7 +3,7 @@ id: 2026-11-25-werk030-nfr
 type: nfr
 title: "Werk030 — Non-functional requirements (NFR)"
 created: 2026-11-25
-updated: 2026-12-09
+updated: 2026-12-16
 version: "0.2 — company-neutral"
 project: "Werk030"
 audience: [Owner, Engineers]
@@ -79,6 +79,9 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 | FNFR-37 | Supply chain | Imported Paperclip packages and crewAI pinned to exact versions; lockfiles committed; dependency audit plus gitleaks in CI; upgrades only through a PR with the adapter contract test | CI | MVP |
 | FNFR-38 | Audit integrity | The audit log is append-only. No API edits or deletes entries | No UPDATE/DELETE paths on the table; DB grant check | MVP |
 | FNFR-39 | **Agent identity** | Each agent is a principal of its own: GitHub actions go through the factory's GitHub App bot identity, and commits, comments and PRs name the agent and the run (commit trailer `Factory-Run: <run_id>`; never `Co-Authored-By`). No agent uses a person's token | Sample 20 commits, comments and audit entries: each names an agent and a run; no personal tokens in run environments | MVP |
+| FNFR-99 | Tamper-evident audit log *(added 16 Dec 2026, proposed)* | Each audit entry stores a hash over its own content and the previous entry's hash, per org, so an edited, deleted or reordered entry is found. Extends FNFR-38, whose grant check does not bind the table owner. Decision: FADR-11 | Test: change, delete and swap an entry as the table owner; the chain check names the first broken entry each time | F2 |
+| FNFR-100 | Approvals expire and bind to what was shown *(added 16 Dec 2026, proposed)* | A console approval stores a hash of the payload the person saw and an expiry time. If the payload changed or the time passed, the approval is refused and asked again. The expiry per approval kind is the owner's to set | Test: change the payload after the page loads, and decide after the expiry; both are refused and nothing proceeds | F2 |
+| FNFR-101 | Outsider text is fenced in one place *(added 16 Dec 2026, proposed)* | Every text a run did not get from the factory itself (issue, comment, handoff, page, file) reaches a prompt only through one helper that marks it as data. Today the worker puts the card title and the handoff into the prompt as they are. Supports FNFR-35; fencing lowers the risk and does not replace the permission checks | Test: text that contains the closing marker cannot end the fence; a static check finds no prompt built without the helper | F2 |
 
 ## 5 · Privacy (GDPR)
 
@@ -98,7 +101,7 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 | FNFR-51 | Hard stop | At 100% of a budget no new run starts within that scope. Warning at 80%. A run in progress stops at its next safe point (FRN-05) | Fixture budget at 0.01 USD | MVP |
 | FNFR-52 | Model ladder | Routing/classification on Haiku, default work on Sonnet, Opus only by rule (high complexity review). Opus share of spend reported weekly | Spend by model report | MVP |
 | FNFR-53 | Cost per merged card | Reported per org per week; no target until 4 weeks of data | Friday summary | F2 |
-| FNFR-102 | Per-run cap and circuit breaker *(added 9 Dec 2026, proposed)* | A run has its own spend cap, besides the org, agent, day and month budgets. When a run's cost is unknown (the `claude -p` fallback records none), a token or time cap applies and the run says so. A set number of consecutive failed runs of one agent pauses that agent and tells its accountable human. Extends FNFR-51, whose hard stop cannot fire on a cost of zero | Test: a fixture run over its cap stops at the next safe point; three failures in a row pause the agent | F2 |
+| FNFR-102 | Per-run cap and circuit breaker *(added 9 Dec 2026, proposed)* | A run has its own spend cap, besides the org, agent, day and month budgets. When a run's cost is unknown (crew runs report none today), a token or time cap applies and the run says so. A set number of consecutive failed runs of one agent pauses that agent and tells its accountable human. Extends FNFR-51, whose hard stop cannot fire on a cost of zero | Test: a fixture run over its cap stops at the next safe point; three failures in a row pause the agent | F2 |
 
 ## 7 · Observability
 

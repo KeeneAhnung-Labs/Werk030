@@ -3,7 +3,7 @@ id: 2026-11-25-werk030-delivery-plan
 type: plan
 title: "Werk030 — Architecture and delivery plan"
 created: 2026-11-25
-updated: 2026-12-09
+updated: 2026-12-16
 version: "0.2 — company-neutral"
 project: "Werk030"
 audience: [Owner, Engineers]
@@ -226,6 +226,7 @@ Each becomes an ADR file once accepted.
 | FADR-07 | Rust only for `factory` (hooks, scripts) | That's where the per-call overhead is (FNFR-01); the console stays in the team's TS stack | — |
 | FADR-08 | DB access layer: Drizzle ORM on the postgres-js driver, migrations with drizzle-kit *(revised 30 Nov 2026: was "the same as one product repo")* | Type-safe SQL and generated migrations, without a heavy client | Drizzle blocks a needed query or migration pattern |
 | FADR-09 | *(accepted 6 Dec 2026, D7)* Agent messages go through the console over HTTPS: recorded as activity and on the issue, recipients woken by a NATS nudge; no agent endpoints on people's machines, no A2A between our own agents. Design and implementation status (partly built): [`adr/FADR-09-agent-messaging.md`](adr/FADR-09-agent-messaging.md) | Keeps the audit log, role checks and "content is data" in one place; no new technology | An agent outside the factory must talk to ours (add one A2A gateway in the console), or > 50 messages/min |
+| FADR-11 | *(proposed 16 Dec 2026)* The audit log proves its own integrity: a per-org hash chain in the existing `activity` table, written in the same transaction as the entry and checked by a scheduled job (FNFR-99). No separate ledger or new service | Database grants cannot stop the table owner; a chain makes a change visible with what we already run | An outside party must verify the log without trusting our database: publish the latest hash somewhere we do not control |
 
 ## 5 · Phases
 
