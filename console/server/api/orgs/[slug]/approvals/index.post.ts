@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDb } from '../../../../db'
 import { orgs, approvalRequests, notifications, principals, activity, memberships, tasks, runs } from '../../../../db/schema'
+import { canDecide } from '../../../../utils/access'
 import { sendEmail } from '../../../../utils/email'
 
 const body = z.object({
@@ -23,10 +24,12 @@ export default defineEventHandler(async (event) => {
     const [org] = await db.select({ id: orgs.id }).from(orgs).where(eq(orgs.slug, event.context.params!.slug as string))
     if (!org) throw createError({ status: 404 })
     const requester = { id: session.principalId }
-    const [assignee] = await db.select({ email: principals.email }).from(memberships)
+    const [assignee] = await db.select({ email: principals.email, kind: principals.kind, role: memberships.role }).from(memberships)
       .innerJoin(principals, eq(principals.id, memberships.principalId))
       .where(and(eq(memberships.principalId, data.assigneeId), eq(memberships.orgId, org.id)))
     if (!assignee) throw createError({ statusCode: 422, message: 'Assignee is not a member of this org' })
+    // Else the request would wait for someone who can never decide it (FRN-08)
+    if (assignee.kind !== 'human' || !canDecide(assignee.role, data.kind)) throw createError({ statusCode: 422, message: 'The assignee cannot decide this kind of approval' })
     if (data.taskId) {
       const [t] = await db.select({ id: tasks.id }).from(tasks).where(and(eq(tasks.id, data.taskId), eq(tasks.orgId, org.id)))
       if (!t) throw createError({ statusCode: 422, message: 'Task not found in this org' })

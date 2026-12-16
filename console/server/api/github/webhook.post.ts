@@ -2,7 +2,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { useDb, type Db } from '../../db'
 import { cards, repoLinks, approvalRequests, notifications, memberships, principals } from '../../db/schema'
-import { eq, and, sql } from 'drizzle-orm'
+import { eq, and, ne, sql } from 'drizzle-orm'
 import { sendEmail } from '../../utils/email'
 
 function verifySignature(body: string, sig: string | null): boolean {
@@ -28,9 +28,9 @@ async function requestLaunchReview(
     .from(memberships).innerJoin(principals, eq(principals.id, memberships.principalId))
     .where(and(eq(memberships.orgId, orgId), eq(memberships.role, 'marketing')))
   if (!mkt) return []
-  // Use first engineer as requester (the merge actor)
+  // The requester stands for the merge. Never the reviewer: nobody can decide their own request.
   const [eng] = await tx.select({ id: principals.id }).from(principals)
-    .where(and(eq(principals.orgId, orgId), eq(principals.kind, 'human')))
+    .where(and(eq(principals.orgId, orgId), eq(principals.kind, 'human'), ne(principals.id, mkt.principalId)))
   if (!eng) return []
   const [row] = await tx.insert(approvalRequests).values({
     orgId, kind: 'launch-review', requestedBy: eng.id, assigneeId: mkt.principalId,

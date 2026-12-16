@@ -115,7 +115,7 @@ Infra (compose project `factory`, `docker-compose.yml`): Postgres, NATS (JetStre
 ## Key Abstractions
 
 **Run / Task / Agent:** rows in `console/server/db/schema.ts`; runs move `queued → running → done|failed|cancelled`.
-**Approval request:** `approval_requests` table; decided via `console/server/api/me/approvals/[id]/decide.post.ts` and the org variant.
+**Approval request:** `approval_requests` table; decided via `console/server/api/me/approvals/[id]/decide.post.ts`.
 **Shim:** `scripts/factory-*.sh` — resolve `$FACTORY_CLI`, sibling `factory`, or `factory-cli/target/release/factory`, then `exec factory <sub> "$@"` (see `scripts/factory-card.sh`).
 **Delegated commands:** `factory-cli/src/cmd/delegate.rs` runs embedded Python/bash/jq from `factory-cli/src/cmd/impl/` (status, lane, approval, ...).
 

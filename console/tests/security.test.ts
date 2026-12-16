@@ -1,7 +1,7 @@
 // Session sealing and the org access rules. Run: bun test tests/security.test.ts
 import { describe, expect, test } from 'bun:test'
 import { createApp, createRouter, defineEventHandler, toWebHandler } from 'h3'
-import { canAccess, orgSlugFromPath } from '../server/utils/access'
+import { canAccess, canDecide, orgSlugFromPath } from '../server/utils/access'
 import { readSession, writeSession } from '../server/utils/session'
 
 const SECRET = 'x'.repeat(32)
@@ -44,9 +44,27 @@ describe('org access', () => {
       expect(orgSlugFromPath(p)).toBeNull()
   })
   test('viewers and unknown roles cannot write', () => {
-    expect(canAccess('viewer', 'GET')).toBe(true)
+    expect(canAccess('viewer', 'GET', '/api/orgs/acme/agents')).toBe(true)
     for (const role of ['viewer', 'build-agent', 'nonsense'])
-      for (const method of ['POST', 'PATCH', 'DELETE']) expect(canAccess(role, method)).toBe(false)
-    for (const role of ['owner', 'engineer', 'approver', 'marketing']) expect(canAccess(role, 'POST')).toBe(true)
+      for (const path of ['agents', 'lessons', 'messages']) expect(canAccess(role, 'POST', `/api/orgs/acme/${path}`)).toBe(false)
+  })
+  test('a route nobody listed refuses everyone, however its path is spelled', () => {
+    for (const path of ['new-thing', 'agents/1/promote', 'lessons/../agents', 'AGENTS', '%61gents', ''])
+      expect(`${path} ${canAccess('owner', 'POST', `/api/orgs/acme/${path}`)}`).toBe(`${path} false`)
+    expect(canAccess('owner', 'DELETE', '/api/orgs/acme/budgets/1')).toBe(false)
+    for (const path of ['/api/orgs/acme/agents/', '//api//orgs/acme//agents?x=1', '/API/Orgs/acme/agents']) {
+      expect(canAccess('owner', 'POST', path)).toBe(true)
+      expect(canAccess('marketing', 'POST', path)).toBe(false)
+    }
+  })
+  test('each kind of approval has its own deciders, and no agent is one', () => {
+    const roles = ['owner', 'engineer', 'approver', 'marketing', 'viewer', 'review-agent']
+    const who = (kind: string) => roles.filter(role => canDecide(role, kind))
+    expect(who('spec-approval')).toEqual(['owner', 'approver'])
+    expect(who('business-acceptance')).toEqual(['owner', 'approver'])
+    expect(who('launch-review')).toEqual(['owner', 'marketing'])
+    expect(who('merge-human-gate')).toEqual(['owner'])
+    expect(who('agent-ask')).toEqual(['owner', 'engineer', 'approver', 'marketing'])
+    expect(who('something-new')).toEqual([])
   })
 })

@@ -10,7 +10,7 @@
   - Issue creation: `console/server/api/orgs/[slug]/requests/business.post.ts`, `marketing.post.ts`
   - Duplicate search: `business.post.ts` (`/search/issues`)
   - Comments: `console/server/api/orgs/[slug]/tasks/[id]/handoff.post.ts`
-  - Labels on approval: `console/server/api/orgs/[slug]/approvals/[id]/decide.post.ts`, `console/server/api/me/approvals/[id]/decide.post.ts`
+  - Labels on approval: `console/server/api/me/approvals/[id]/decide.post.ts`
   - Sync job (open issues/PRs, `per_page=100`): `console/workers/github-sync.ts`
   - Auth: `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`
 - `gh` and `git` CLIs - shelled out by `factory-cli/` and root `scripts/`

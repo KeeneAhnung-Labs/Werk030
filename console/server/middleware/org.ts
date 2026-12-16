@@ -37,7 +37,9 @@ export default defineEventHandler(async (event) => {
   }
   // 404, not 403: outsiders must not learn which orgs exist (FNFR-31)
   if (!member) throw createError({ statusCode: 404 })
-  if (!canAccess(member.role, event.method)) throw createError({ statusCode: 403 })
+  if (!canAccess(member.role, event.method, event.path)) {
+    throw createError({ statusCode: 403, message: `Your role here (${member.role}) can't do this. Ask the owner.` })
+  }
   session.principalId = member.principalId
   event.context.member = member
 })

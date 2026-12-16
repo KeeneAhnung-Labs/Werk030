@@ -283,8 +283,8 @@ PR stands.
 **Fixed 16 Dec 2026: item 3** (migration `0014`, `server/utils/member.ts`). Hiring makes the agent a member under its
 own role, with the person hiring as its accountable human; retiring removes the membership. Its run starts only while
 the task is assigned to it, and giving the task to someone else stops the run. `runs.started_by` holds the person who
-started it. An agent hired before this becomes a member with its next task and keeps no accountable human. Still open:
-any member who can write can hire, change or retire an agent, though FBR-47 asks for the owner. `agents.budget_daily_usd`
+started it. An agent hired before this becomes a member with its next task and keeps no accountable human. Only the
+owner can hire, change or retire an agent (FBR-47, §8.2). `agents.budget_daily_usd`
 was stored but never enforced, so the API no longer takes it; limits live in `budgets`.
 
 1. `claimNextRun` reads `rows.rows[0]` (node-postgres shape), but `useDb` is postgres-js
@@ -309,6 +309,11 @@ was stored but never enforced, so the API no longer takes it; limits live in `bu
 is open until there is a production host (D4). A webhook delivery that cannot be saved answers 500 and is safe to
 send again, but GitHub does not resend by itself: someone presses "Redeliver", or the poll sync (§8.1.6, never
 called) catches up. Still open from 1: `approval_requests`. The items below are as found.
+
+**Added 16 Dec 2026: role rules** (`server/utils/access.ts`, `tests/integration/authz.test.ts`). Until then every member
+who was not a viewer could write everywhere, so marketing could hire an agent and an engineer could accept a business
+card. Now each writing route and each kind of approval names its roles (FNFR-31, FRN-08). Still open from FNFR-95: the
+accountable person is not told when an agent is refused; the refusal is only logged.
 
 1. Audit log append-only by convention only: the `REVOKE` is commented out
    (`migrations/0001_initial.sql:49-50`). The `approval_requests` REVOKE doesn't bind the table owner,
