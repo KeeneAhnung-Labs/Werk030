@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { runWithAdapter, type RunControl } from '../workers/adapter'
 import type { Run, Task } from '../server/db/schema'
+import { allowedHosts } from '../workers/egress'
 import { stubDocker } from './stub-docker'
 
 const root = mkdtempSync(join(tmpdir(), 'factory-ws-test-'))
@@ -94,4 +95,11 @@ describe('agent run', () => {
   test('a clone that fails raises', async () => {
     await expect(runWithAdapter(run, task, { url: `file://${root}/nope`, branch: 'main' }, control())).rejects.toThrow()
   })
+})
+
+test('an agent run may reach the model and what the operator lists, nothing that is not a host name', () => {
+  expect(allowedHosts({})).toEqual(['api.anthropic.com:443'])
+  expect(allowedHosts({ ANTHROPIC_BASE_URL: 'https://models.example.test:8443/v1', AGENT_ALLOWED_HOSTS: ' Registry.npmjs.org, registry.npmjs.org,pkg.test:444,' }))
+    .toEqual(['models.example.test:8443', 'registry.npmjs.org:443', 'pkg.test:444'])
+  for (const bad of ['*', 'https://x.test', 'x.test/y', '.test,*.test']) expect(() => allowedHosts({ AGENT_ALLOWED_HOSTS: bad })).toThrow('not a host name')
 })

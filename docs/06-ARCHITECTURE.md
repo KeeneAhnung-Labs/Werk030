@@ -191,6 +191,7 @@ Workers run as a separate `bun workers/index.ts` process (same codebase, differe
 | `adapter.ts` | `runWithAdapter()` — `claude -p` over a clone, then publish |
 | `workspace.ts` | the run's clone; the git dir sits outside what the agent can write |
 | `sandbox.ts` | one Docker container per run |
+| `egress.ts`, `egress-proxy.mjs` | the run's own network with no way out, and the proxy that passes HTTPS to named hosts (FNFR-105) |
 | `publish.ts` | commit, push `factory/run-<id>`, open a draft PR as the GitHub App |
 | `crew.ts` | signed call to the crews service for spec, launch and marketing agents |
 | `budget.ts` | `checkBudget()`, `recordBudgetSpend()` |
