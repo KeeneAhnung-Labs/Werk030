@@ -55,7 +55,6 @@ without a Paperclip pilot.
 
 ## Open decisions
 
-- **D1** Who owns and raises budgets
 - **D2** GitHub accounts for the approver and marketing roles (console only recommended)
 - **D4** Where production runs
 - **D5** Model access: subscription seats or API keys

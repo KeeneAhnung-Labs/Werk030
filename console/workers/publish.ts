@@ -17,6 +17,9 @@ function body(run: Run, source: RunSource, report: string): string {
   const card = source.card ? `Refs #${source.card.number}. ` : ''
   return [
     '## Outcome', '', `${card}Changes an agent made in console run \`${run.id}\`.`, '',
+    source.person
+      ? `Accountable person: **${source.person}** (a factory nickname; the console shows who it is).`
+      : 'Accountable person: none set.', '',
     '## Risk', '', 'No person has reviewed or tested this.',
     'Lane: not classified — treat as red until a person sets it.', '',
     '## Evidence', '', 'The agent\'s closing message, not verified:', '',

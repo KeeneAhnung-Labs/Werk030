@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDb } from '../../../../db'
 import { agents, activity, orgs } from '../../../../db/schema'
+import { ensureAgentPrincipal, isMember } from '../../../../utils/member'
 import { requireOrgMember } from '../../../../utils/rbac'
 
 const body = z.object({
@@ -9,9 +10,8 @@ const body = z.object({
   agentRole: z.enum(['spec-agent', 'build-agent', 'qa-agent', 'review-agent', 'launch-agent', 'marketing-agent']),
   model: z.string().default('claude-sonnet-4-6'),
   skills: z.array(z.string()).default([]),
-  budgetDailyUsd: z.number().positive().optional(),
-  accountableHumanId: z.string().uuid().optional(),
-})
+  accountableHumanId: z.string().uuid().optional(), // default: the person hiring
+}).strict()
 
 export default defineEventHandler(async (event) => {
   const session = event.context.session
@@ -24,22 +24,18 @@ export default defineEventHandler(async (event) => {
     const [org] = await db.select({ id: orgs.id }).from(orgs).where(eq(orgs.slug, event.context.params!.slug as string))
     if (!org) throw createError({ status: 404 })
     await requireOrgMember(event, org.id)
-    const [agent] = await db.insert(agents).values({
-      orgId: org.id,
-      name: parsed.data.name,
-      agentRole: parsed.data.agentRole,
-      model: parsed.data.model,
-      skills: parsed.data.skills,
-      budgetDailyUsd: parsed.data.budgetDailyUsd ? String(parsed.data.budgetDailyUsd) : null,
-      accountableHumanId: parsed.data.accountableHumanId ?? null,
-    }).returning()
-    if (!agent) throw createError({ status: 500, message: 'Insert failed' })
-    await db.insert(activity).values({
-      orgId: org.id, actorId: session.principalId,
-      action: 'agent.hired', targetType: 'agent', targetId: agent.id,
-      detail: { name: agent.name, role: agent.agentRole, model: agent.model },
+    const accountableHumanId = parsed.data.accountableHumanId ?? session.principalId
+    if (!(await isMember(db, org.id, accountableHumanId, 'human'))) throw createError({ status: 422, message: 'The accountable person is not in this org' })
+    return await db.transaction(async (tx) => {
+      const [agent] = await tx.insert(agents).values({ ...parsed.data, orgId: org.id, accountableHumanId }).returning()
+      await ensureAgentPrincipal(tx, agent!)
+      await tx.insert(activity).values({
+        orgId: org.id, actorId: session.principalId,
+        action: 'agent.hired', targetType: 'agent', targetId: agent!.id,
+        detail: { name: agent!.name, role: agent!.agentRole, model: agent!.model, accountableHumanId },
+      })
+      return agent
     })
-    return agent
   } catch (err: unknown) {
     if ((err as { statusCode?: number }).statusCode) throw err
     return { _degraded: true }

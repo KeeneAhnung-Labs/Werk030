@@ -10,7 +10,7 @@ const body = z.object({
   limitUsd: z.number().positive(),
   warningThresholdPct: z.number().int().min(1).max(99).default(80),
   period: z.enum(['daily', 'monthly']).default('monthly'),
-})
+}).refine((b) => (b.scope === 'agent') === !!b.agentId, 'An agent budget names its agent; an organization budget names none')
 
 export default defineEventHandler(async (event) => {
   const session = event.context.session
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
     const db = useDb()
     const [org] = await db.select({ id: orgs.id }).from(orgs).where(eq(orgs.slug, event.context.params!.slug as string))
     if (!org) throw createError({ status: 404 })
-    await requireOrgMember(event, org.id, 'owner')
+    await requireOrgMember(event, org.id, 'owner', 'engineer') // D1
     if (parsed.data.agentId) {
       const [a] = await db.select({ id: agents.id }).from(agents)
         .where(and(eq(agents.id, parsed.data.agentId), eq(agents.orgId, org.id)))

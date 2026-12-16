@@ -280,6 +280,13 @@ killed if it is on the same machine. What a lost attempt spent is not recorded. 
 pushing the branch but before saving the result, the next attempt ends in "publish failed" and the first draft
 PR stands.
 
+**Fixed 16 Dec 2026: item 3** (migration `0014`, `server/utils/member.ts`). Hiring makes the agent a member under its
+own role, with the person hiring as its accountable human; retiring removes the membership. Its run starts only while
+the task is assigned to it, and giving the task to someone else stops the run. `runs.started_by` holds the person who
+started it. An agent hired before this becomes a member with its next task and keeps no accountable human. Still open:
+any member who can write can hire, change or retire an agent, though FBR-47 asks for the owner. `agents.budget_daily_usd`
+was stored but never enforced, so the API no longer takes it; limits live in `budgets`.
+
 1. `claimNextRun` reads `rows.rows[0]` (node-postgres shape), but `useDb` is postgres-js
    (`console/workers/queue.ts:13-27`).
 2. Admission runs **after** the claim marks the run `running`, so the run counts itself (effective

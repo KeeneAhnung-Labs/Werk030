@@ -3,8 +3,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { eq } from 'drizzle-orm'
 import { cookieFor, ENTRY, SECRET, startConsole, startTestEnv, type TestEnv } from './helpers'
-import { agents, approvalRequests, memberships, orgs, principals, tasks } from '../../server/db/schema'
+import { activity, agents, approvalRequests, memberships, orgs, principals, tasks } from '../../server/db/schema'
 
 const ROUTES = join(import.meta.dir, '../../server/api/orgs/[slug]')
 const PORT = 3997
@@ -34,7 +35,7 @@ describe.skipIf(!existsSync(ENTRY))('authorization over HTTP', () => {
   beforeAll(async () => {
     env = await startTestEnv()
     const [a, b] = await env.db.insert(orgs).values([{ slug: 'acme', name: 'Acme' }, { slug: 'bravo', name: 'Bravo' }]).returning()
-    for (const [who, org, role] of [['owner', a!, 'owner'], ['eng', a!, 'engineer'], ['viewer', a!, 'viewer'], ['mallory', b!, 'owner']] as const) {
+    for (const [who, org, role] of [['owner', a!, 'owner'], ['eng', a!, 'engineer'], ['viewer', a!, 'viewer'], ['mkt', a!, 'marketing'], ['mallory', b!, 'owner']] as const) {
       const [p] = await env.db.insert(principals).values({ orgId: org.id, kind: 'human', name: who, zitadelId: who }).returning()
       await env.db.insert(memberships).values({ principalId: p!.id, orgId: org.id, role })
       ids[who] = p!.id
@@ -99,6 +100,21 @@ describe.skipIf(!existsSync(ENTRY))('authorization over HTTP', () => {
     expect((await call('eng', 'POST', '/api/orgs/acme/repos', repo)).status).toBe(403)
     expect((await call('eng', 'POST', '/api/orgs/acme/pause')).status).toBe(403)
     expect((await call('owner', 'POST', '/api/orgs/acme/repos', repo)).status).toBe(200)
+  })
+
+  test('the owner and engineers manage budgets; every change is on the record (D1)', async () => {
+    const made = await call('eng', 'POST', '/api/orgs/acme/budgets', { scope: 'org', limitUsd: 10 })
+    expect(made.status).toBe(200)
+    const { id } = await made.json() as { id: string }
+    const raise = (who: string, body: object, org = 'acme') => call(who, 'PATCH', `/api/orgs/${org}/budgets/${id}`, body)
+    expect((await raise('mkt', { limitUsd: 99 })).status).toBe(403)
+    expect((await call('mkt', 'POST', '/api/orgs/acme/budgets', { scope: 'org', limitUsd: 10 })).status).toBe(403)
+    expect((await raise('mallory', { limitUsd: 99 }, 'bravo')).status).toBe(404)
+    expect((await raise('eng', { limitUsd: 0 })).status).toBe(422)
+    expect(await (await raise('eng', { limitUsd: 25 })).json()).toMatchObject({ limitUsd: '25.0000', warningThresholdPct: 80 })
+    const log = await env.db.select().from(activity).where(eq(activity.action, 'budget.changed'))
+    expect(log).toMatchObject([{ actorId: ids.eng, targetId: id, detail: { before: { limitUsd: '10.0000' }, after: { limitUsd: '25.0000' } } }])
+    expect((await call('owner', 'POST', '/api/orgs/acme/budgets', { scope: 'agent', limitUsd: 1 })).status).toBe(422)
   })
 
   test("another org's ids are refused", async () => {

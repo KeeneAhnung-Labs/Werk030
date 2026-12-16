@@ -8,7 +8,7 @@ import { createApp, createRouter, defineEventHandler, toWebHandler } from 'h3'
 import { connect } from '@nats-io/transport-node'
 import { startTestEnv, type TestEnv } from './helpers'
 import {
-  activity, agentMessageReceipts, agentMessages, agentThreads, approvalRequests, memberships, orgs, principals, tasks,
+  activity, agents, agentMessageReceipts, agentMessages, agentThreads, approvalRequests, memberships, orgs, principals, runs, tasks,
 } from '../../server/db/schema'
 import { writeSession } from '../../server/utils/session'
 import { issueAgentToken } from '../../server/utils/agent-token'
@@ -62,7 +62,12 @@ describe.skipIf(!existsSync(ENTRY))('agent messages over HTTP', () => {
     await bot('N', acme, 'spec-agent', null); await bot('V', acme, 'launch-agent', id.boss!, 'viewer'); await bot('Z', acme, 'marketing-agent', id.boss!)
     await bot('X', bravo, 'build-agent', id.mallory!)
     const mk = async (org: typeof acme, assigneeId?: string) => (await env.db.insert(tasks).values({ orgId: org!.id, assigneeId } as typeof tasks.$inferInsert).returning())[0]!.id
-    id.T = await mk(acme, id.Q); id.T2 = await mk(acme); id.TB = await mk(bravo)
+    id.T = await mk(acme, id.Q); id.T2 = await mk(acme); id.TB = await mk(bravo); id.T3 = await mk(acme)
+    // P and S ran on T before it went to Q; P and N ran on T2
+    for (const [who, role, on] of [['P', 'build-agent', ['T', 'T2']], ['S', 'review-agent', ['T']], ['N', 'spec-agent', ['T2']]] as const) {
+      await env.db.insert(agents).values({ id: id[who], orgId: acme!.id, name: who, agentRole: role })
+      await env.db.insert(runs).values(on.map(t => ({ orgId: acme!.id, taskId: id[t]!, agentId: id[who]!, model: 'm', status: 'done' as const })))
+    }
     server = Bun.spawn(['node', ENTRY], {
       env: { ...process.env, PORT: String(PORT), NODE_ENV: 'production', DATABASE_URL: env.pgUrl, SESSION_SECRET: SECRET, RUN_TOKEN_SECRET: SECRET, NATS_URL: env.natsUrl },
       stdout: 'ignore', stderr: 'inherit',
@@ -173,6 +178,13 @@ describe.skipIf(!existsSync(ENTRY))('agent messages over HTTP', () => {
     test('a sender whose membership is not an agent role is refused and logged (FNFR-95 row)', async () => {
       expect((await send('V', { kind: 'ask', to: { principalId: id.Q }, taskId: id.T, text: 'x' })).status).toBe(403)
       expect((await env.db.select().from(activity).where(eq(activity.action, 'agent.message.refused'))).length).toBe(1)
+    })
+    test("an agent cannot write about a task it never had, and the try is logged (FNFR-95)", async () => {
+      const before = await rows(agentMessages)
+      expect((await send('P', { kind: 'ask', to: { principalId: id.boss }, taskId: id.T3, text: 'x' })).status).toBe(403)
+      expect(await rows(agentMessages)).toBe(before)
+      const refused = await env.db.select().from(activity).where(eq(activity.action, 'agent.message.refused'))
+      expect(refused.map(r => r.detail)).toContainEqual({ taskId: id.T3, reason: 'not its task' })
     })
     test('the seventh agent-only exchange stops the thread and asks the accountable person', async () => {
       for (let i = 2; i <= 6; i++) expect((await send('P', { kind: 'answer', to: { principalId: id.Q }, threadId, text: `n${i}` })).status).toBe(200)

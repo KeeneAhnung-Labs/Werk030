@@ -82,7 +82,7 @@ accountable (FRN-02, FRN-07).
 | Engineer | Pick and review cards; unblock "needs you"; never fight the factory for a branch | Cards they own or review | Daily |
 | Approver | File requests; approve proposed cards; give business acceptance | The spec agent's output it approves; business acceptance | 3–5 a week |
 | Marketing | File marketing requests; review and publish launch drafts | Launch and marketing agents; everything published | 3–5 a week |
-| Sponsor | Spend vs budget per product; what shipped; approve budget raises | Budgets; decisions escalated to the sponsor | Weekly |
+| Sponsor | Spend vs budget per product; what shipped | Decisions escalated to the sponsor | Weekly |
 
 ### 4.2 · Agent roles
 
@@ -115,7 +115,7 @@ R = does it · A = accountable · C = consulted · I = informed. Agents are **R*
 | Draft launch content | I | A | — | — | — | R: Launch agent |
 | Publish externally | I | R/A | — | — | I | — |
 | Friday summary | I | I | A | I | I | R: Summary agent |
-| Raise a budget | — | — | R | — | A | C: any agent at its warning threshold |
+| Raise a budget | — | — | R/A | R | I | C: any agent at its warning threshold |
 | Hire, change or retire an agent | C | C | R/A | C | I | — |
 
 ## 5 · Goals and success metrics
@@ -203,7 +203,7 @@ English, mobile-friendly console for the people in §4.
 | FBR-42 | **Friday summary** per org: what shipped (with screenshots), what's blocked, spend vs budget. It is drafted by an agent for the owner, the approver and the sponsor. | MVP | "Weekly summary" process step |
 | FBR-43 | Agents **wake only for work**: an assignment, a comment or a schedule. No agent session stays open without a task. | MVP | Problem 4 (RAM) |
 | FBR-44 | The owner can **pause or stop** an agent, an org or the whole instance in one action. | MVP | Safety |
-| FBR-45 | **Agents are org members** with their own identity: name, agent role (§4.2), accountable human role, runtime, model, skills, permissions and budget. Every action is attributed to that agent and its run, never to a person's account. | MVP | §4; "agents are part of the process" (owner, 25 Nov 2026) |
+| FBR-45 | **Agents are org members** with their own identity: name, agent role (§4.2), accountable human role, runtime, model, skills, permissions and budget. Every action is attributed to that agent and its run, never to a person's account. A public pull request names the accountable person by a Berlin nickname only; the console shows who it is (decided 16 Dec 2026). | MVP | §4; "agents are part of the process" (owner, 25 Nov 2026) |
 | FBR-46 | Agents and people use the **same work system**. A task can be assigned to a person or an agent and reassigned between them. Agents comment, mention people and raise "needs you" items to the right human role, like a person would. | MVP | §4 |
 | FBR-47 | **Agent lifecycle**: hire from a role template, change (skills, model, budget, permissions), pause and retire. Each change is approved by the owner, recorded with the previous value, and can be undone in one action. | MVP (hire, pause, retire) · F2 (undo) | §4.3 RACI |
 | FBR-48 | **Typed handoffs** between agents and to people: what was done, the evidence, what is left and who acts next. They are written on the task, so there are no hidden side channels. | MVP | factory-board `[role] [label]` comments |
@@ -214,10 +214,10 @@ English, mobile-friendly console for the people in §4.
 | ID | Requirement | Prio | Source |
 |---|---|---|---|
 | FBR-50 | **Spend** is recorded per org, agent, task and model. | MVP | Problem 4 |
-| FBR-51 | **Budgets** per org and per agent, with a warning threshold and a hard stop. Raising a budget needs the owner or the sponsor. | MVP | Problem 4 |
+| FBR-51 | **Budgets** per org and per agent, with a warning threshold and a hard stop. The owner or an engineer sets, raises and lowers them in the console (D1); an agent never does. | MVP | Problem 4 |
 | FBR-52 | Every state-changing action by a person or an agent is in an **audit log**: who, what, when, why and a link to the evidence. | MVP | "Decisions are written in the ticket" |
 | FBR-53 | **Outward-facing actions** need human approval: deploys, publishing, external messages, GitHub writes outside the org's repos, spending above budget. | MVP | Hard rule |
-| FBR-54 | Agents get **least privilege**: an agent can do only what its role allows and can never grant itself more. | MVP | Least-privilege principle |
+| FBR-54 | Agents get **least privilege**: an agent can do only what its role allows and can never grant itself more. A hired agent works only on tasks assigned to it and has no other access (decided 16 Dec 2026). | MVP | Least-privilege principle |
 
 ### G · Visibility
 
@@ -247,7 +247,7 @@ English, mobile-friendly console for the people in §4.
 
 | # | Decision | Owner | Blocks | Status (16 Dec 2026) |
 |---|---|---|---|---|
-| D1 | Who owns and raises budgets: the sponsor, the owner, or both by threshold? | Sponsor | FBR-51 | Open |
+| D1 | Who owns and raises budgets: the sponsor, the owner, or both by threshold? | Sponsor | FBR-51 | **Decided 16 Dec 2026** by the owner: the owner or an engineer manages budgets in the console; every change is in the audit log with the old and new limit. Agents, the orchestrator agent included, cannot change a budget (FBR-53, FBR-54) |
 | D2 | Do the approver and marketing roles need GitHub accounts, or is the console enough? **Recommendation:** console only, with GitHub accounts only for people who review code. | Owner | FBR-10, FBR-13, FBR-22 | Open |
 | D3 | Pilot Paperclip for one week first, or build the console directly? | Owner | Plan Phase 1 | **Decided 16 Dec 2026** (Gate G1): build the console directly. No pilot was run; see `phase1-results.md` |
 | D4 | Where production runs: a dedicated host, or a share of an existing one? | Owner | Plan Phase 3 | Open |

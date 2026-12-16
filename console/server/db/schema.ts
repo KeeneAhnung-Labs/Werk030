@@ -131,6 +131,8 @@ export const runs = pgTable('runs', {
   // Set every few seconds by the worker that holds the run; silence means that worker is gone (FNFR-21)
   heartbeatAt: timestamp('heartbeat_at', { withTimezone: true }),
   attempt: integer('attempt').notNull().default(1),
+  // The person who set the agent on the task; null for older runs
+  startedBy: uuid('started_by').references(() => principals.id),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 

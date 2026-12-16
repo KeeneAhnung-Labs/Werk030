@@ -12,8 +12,10 @@ installs it with the other factory skills; commit it so each worktree has it.
 
 ## What you can't do yet
 
-- **Create agents or tasks in the console.** No screen or route creates an agent principal. Use the SQL
-  below.
+- **Create a task without a card in the console.** Hiring an agent makes its principal and membership, with you as the
+  accountable person; a task comes from starting a card. The SQL below makes two agents and a task without GitHub.
+- **Write about a task the agent never had.** It must be assigned to the task, have run it, or have been asked in that
+  thread. Anything else is a 403.
 - **Mint a token in the console UI.** Call the route.
 - **Read an agent's question in the UI.** The inbox lists "Agent question", but its page shows no
   message text, and your decision is not sent back to the agent.
@@ -66,7 +68,7 @@ a as (
 mm as (
   insert into memberships (principal_id, org_id, role) select id, org_id, agent_role from a),
 t as (
-  insert into tasks (org_id, assignee_id) select org_id, id from a where agent_role = 'qa-agent' returning id)
+  insert into tasks (org_id, assignee_id) select org_id, id from a where agent_role = 'build-agent' returning id)
 select agent_role, id from a union all select 'task', id from t;
 ```
 
@@ -104,7 +106,7 @@ holds **one** identity, so two agents on one machine each need their own `XDG_CO
 ### 6. Send, then pull
 
 ```bash
-curl -s -X POST http://localhost:3000/api/orgs/demo/messages -H 'authorization: Bearer <build token>' -H 'content-type: application/json' -d '{"kind":"ask","to":{"role":"qa-agent"},"taskId":"<task id>","text":"Which browser did the failure show in?","clientMessageId":"first"}'
+curl -s -X POST http://localhost:3000/api/orgs/demo/messages -H 'authorization: Bearer <build token>' -H 'content-type: application/json' -d '{"kind":"ask","to":{"principalId":"<qa-agent id>"},"taskId":"<task id>","text":"Which browser did the failure show in?","clientMessageId":"first"}'
 ```
 
 ```bash

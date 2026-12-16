@@ -1,9 +1,10 @@
 import { eq } from 'drizzle-orm'
 import { useDb } from '../../../../db'
 import { agents, activity, orgs } from '../../../../db/schema'
+import { removeAgentMember } from '../../../../utils/member'
 import { requireOrgMember } from '../../../../utils/rbac'
 
-// Retire = set paused_at; never hard-delete (FBR-47)
+// Retire = pause and take away its membership; never hard-delete (FBR-47)
 export default defineEventHandler(async (event) => {
   const session = event.context.session
   if (!session) throw createError({ status: 401 })
@@ -16,6 +17,7 @@ export default defineEventHandler(async (event) => {
     const [agent] = await db.select().from(agents).where(eq(agents.id, agentId))
     if (!agent || agent.orgId !== org.id) throw createError({ status: 404 })
     await db.update(agents).set({ pausedAt: new Date() }).where(eq(agents.id, agentId))
+    await removeAgentMember(db, agent)
     await db.insert(activity).values({
       orgId: org.id, actorId: session.principalId,
       action: 'agent.retired', targetType: 'agent', targetId: agentId,

@@ -2,6 +2,7 @@ import { eq, and } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDb } from '../../../../db'
 import { orgs, budgets } from '../../../../db/schema'
+import { logActivity } from '../../../../utils/activity'
 import { requireOrgMember } from '../../../../utils/rbac'
 
 const body = z.object({
@@ -19,15 +20,22 @@ export default defineEventHandler(async (event) => {
     const db = useDb()
     const [org] = await db.select({ id: orgs.id }).from(orgs).where(eq(orgs.slug, event.context.params!.slug as string))
     if (!org) throw createError({ status: 404 })
-    await requireOrgMember(event, org.id, 'owner')
-    const patch: Record<string, unknown> = { updatedAt: new Date() }
-    if (parsed.data.limitUsd !== undefined) patch.limitUsd = String(parsed.data.limitUsd)
-    if (parsed.data.warningThresholdPct !== undefined) patch.warningThresholdPct = parsed.data.warningThresholdPct
-    const [updated] = await db.update(budgets).set(patch)
-      .where(and(eq(budgets.id, event.context.params!.id as string), eq(budgets.orgId, org.id)))
-      .returning()
-    if (!updated) throw createError({ status: 404 })
-    return updated
+    await requireOrgMember(event, org.id, 'owner', 'engineer') // D1
+    const mine = and(eq(budgets.id, event.context.params!.id as string), eq(budgets.orgId, org.id))
+    const { limitUsd, warningThresholdPct } = parsed.data
+    return await db.transaction(async (tx) => {
+      const [before] = await tx.select().from(budgets).where(mine).for('update')
+      if (!before) throw createError({ status: 404 })
+      const [updated] = await tx.update(budgets)
+        .set({ updatedAt: new Date(), limitUsd: limitUsd === undefined ? undefined : String(limitUsd), warningThresholdPct })
+        .where(mine).returning()
+      const terms = (b: typeof before) => ({ limitUsd: b.limitUsd, warningThresholdPct: b.warningThresholdPct })
+      await logActivity(tx, {
+        orgId: org.id, actorId: session.principalId, action: 'budget.changed', targetType: 'budget', targetId: before.id,
+        detail: { before: terms(before), after: terms(updated!) },
+      })
+      return updated
+    })
   } catch (err: unknown) {
     if ((err as { statusCode?: number }).statusCode) throw err
     return { _degraded: true }

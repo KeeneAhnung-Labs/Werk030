@@ -21,6 +21,8 @@ export interface RunSource {
   repo?: string
   installation?: number
   card?: { number: number; title: string; url: string }
+  /** Public nickname of the person who answers for the run, never their name. */
+  person?: string
 }
 
 export interface Workspace { root: string; dir: string; gitDir: string; base: string }

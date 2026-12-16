@@ -5,11 +5,13 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { startTestEnv, noDocker, type TestEnv } from './helpers'
-import { claimNextRun, executeRun, finishRun } from '../../workers/queue'
+import { claimNextRun, executeRun, finishRun, sourceFor } from '../../workers/queue'
+import { ensureAgentPrincipal } from '../../server/utils/member'
+import { berlinName } from '../../shared/nickname'
 import { repoFor } from '../../workers/workspace'
 import { signCrewTask } from '../../workers/crew'
 import { stubDocker } from '../stub-docker'
-import { orgs, agents, tasks, runs, cards, repoLinks, budgets, budgetSpend, dailySpend } from '../../server/db/schema'
+import { orgs, principals, agents, tasks, runs, cards, repoLinks, budgets, budgetSpend, dailySpend } from '../../server/db/schema'
 
 let env: TestEnv
 let orgId: string
@@ -21,7 +23,8 @@ beforeAll(async () => {
   env = await startTestEnv()
   const [org] = await env.db.insert(orgs).values({ slug: 'claim-int', name: 'Claim Org' }).returning()
   const [agent] = await env.db.insert(agents).values({ orgId: org.id, name: 'A', agentRole: 'build-agent' }).returning()
-  const [task] = await env.db.insert(tasks).values({ orgId: org.id }).returning()
+  await ensureAgentPrincipal(env.db, agent)
+  const [task] = await env.db.insert(tasks).values({ orgId: org.id, assigneeId: agent.id }).returning()
   orgId = org.id; agentId = agent.id; taskId = task.id
 }, 90_000)
 
@@ -46,6 +49,18 @@ describe.skipIf(noDocker)('run claiming (real DB)', () => {
     expect(claimed?.id).toBe(queued.id)
     expect(claimed?.orgId).toBe(orgId)
     expect(claimed?.status).toBe('running')
+  })
+
+  test('an agent never starts on a task that is not assigned to it, and the next run still starts', async () => {
+    const [other] = await env.db.insert(agents).values({ orgId, name: 'B', agentRole: 'build-agent' }).returning()
+    const [nobodys] = await env.db.insert(tasks).values({ orgId }).returning()
+    const wrongAgent = await addRun('queued', { agentId: other.id, createdAt: new Date(Date.now() - 2000) })
+    const unassigned = await addRun('queued', { taskId: nobodys.id, createdAt: new Date(Date.now() - 1000) })
+    const rightful = await addRun('queued')
+    expect((await claimNextRun(env.db))?.id).toBe(rightful.id)
+    for (const r of [wrongAgent, unassigned]) {
+      expect(await statusOf(r.id)).toMatchObject({ status: 'cancelled', exitState: 'not started: the task is not assigned to this agent' })
+    }
   })
 
   test('a run does not count itself: the 4th slot is usable', async () => {
@@ -165,7 +180,8 @@ describe.skipIf(noDocker)('a whole run (real DB, stand-in docker and crews)', ()
 
   async function crewRun() {
     const [agent] = await env.db.insert(agents).values({ orgId, name: 'S', agentRole: 'spec-agent' }).returning()
-    const [task] = await env.db.insert(tasks).values({ orgId, handoff: { description: 'Customers need an export' } }).returning()
+    await ensureAgentPrincipal(env.db, agent)
+    const [task] = await env.db.insert(tasks).values({ orgId, assigneeId: agent.id, handoff: { description: 'Customers need an export' } }).returning()
     await addRun('queued', { agentId: agent.id, taskId: task.id })
     const claimed = await claimNextRun(env.db)
     await executeRun(env.db, claimed!)
@@ -276,5 +292,13 @@ describe.skipIf(noDocker)('a whole run (real DB, stand-in docker and crews)', ()
     const source = await repoFor(env.db, task, async (...args) => { asked.push(args); return 'tok' })
     expect(source).toMatchObject({ url: 'https://github.com/acme/web.git', branch: 'trunk', token: 'tok', repo: 'acme/web', card: { number: 3 } })
     expect(asked).toEqual([[42, { repositories: ['web'], permissions: { contents: 'read' } }]])
+
+    // The pull request names who started the run, else who answers for the agent, and only by nickname
+    const [starter] = await env.db.insert(principals).values({ orgId, kind: 'human', name: 'Real Name' }).returning()
+    const mint = async () => 'tok'
+    const run = await addRun('running', { startedBy: starter.id })
+    expect((await sourceFor(env.db, run, task, agentId, mint))?.person).toBe(berlinName(starter.id))
+    expect((await sourceFor(env.db, { ...run, startedBy: null }, task, agentId, mint))?.person).toBe(berlinName(agentId))
+    expect((await sourceFor(env.db, { ...run, startedBy: null }, task, null, mint))?.person).toBeUndefined()
   })
 })
