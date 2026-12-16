@@ -1,12 +1,14 @@
 // Run claiming against real Postgres: the driver's result shape, the caps (FNFR-08) and waiting runs
 import { test, expect, beforeAll, afterAll, beforeEach, describe } from 'bun:test'
 import { eq } from 'drizzle-orm'
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { startTestEnv, noDocker, type TestEnv } from './helpers'
 import { claimNextRun, executeRun } from '../../workers/queue'
 import { repoFor } from '../../workers/workspace'
+import { signCrewTask } from '../../workers/crew'
+import { stubDocker } from '../stub-docker'
 import { orgs, agents, tasks, runs, cards, repoLinks, budgets, budgetSpend, dailySpend } from '../../server/db/schema'
 
 let env: TestEnv
@@ -85,42 +87,82 @@ describe.skipIf(noDocker)('run claiming (real DB)', () => {
   })
 })
 
-describe.skipIf(noDocker)('a whole run (real DB, stand-in claude)', () => {
+describe.skipIf(noDocker)('a whole run (real DB, stand-in docker and crews)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'factory-run-e2e-'))
-  const saved = { PATH: process.env.PATH, fallback: process.env.ADAPTER_FALLBACK_CLAUDE_P, secret: process.env.RUN_TOKEN_SECRET }
-  const result = { type: 'result', is_error: false, result: 'ok', total_cost_usd: 0.5, usage: { input_tokens: 4, output_tokens: 2 } }
+  const names = ['PATH', 'RUN_TOKEN_SECRET', 'CREWS_URL', 'CREWS_SERVICE_SECRET'] as const
+  const saved = Object.fromEntries(names.map((n) => [n, process.env[n]]))
+  const calls: { run_id: string; timestamp: number; signature: string; task: Record<string, string>; _subject: string }[] = []
+  let reply = () => Response.json({ output: 'Card: add the export button' })
+  const crews = Bun.serve({ port: 0, fetch: async (req) => { calls.push(await req.json()); return reply() } })
 
   beforeAll(() => {
-    writeFileSync(join(dir, 'claude'), `#!/bin/sh\necho '${JSON.stringify(result)}'\n`)
-    chmodSync(join(dir, 'claude'), 0o755)
-    Object.assign(process.env, { PATH: `${dir}:${saved.PATH}`, ADAPTER_FALLBACK_CLAUDE_P: 'true', RUN_TOKEN_SECRET: 'e2e-secret-e2e-secret-e2e-secret-000' })
+    Object.assign(process.env, {
+      PATH: `${dir}:${saved.PATH}`, RUN_TOKEN_SECRET: 'e2e-secret-e2e-secret-e2e-secret-000',
+      CREWS_URL: `http://localhost:${crews.port}`, CREWS_SERVICE_SECRET: 'crew-secret',
+    })
   })
   afterAll(() => {
-    Object.assign(process.env, { PATH: saved.PATH, ADAPTER_FALLBACK_CLAUDE_P: saved.fallback, RUN_TOKEN_SECRET: saved.secret })
+    for (const n of names) { if (saved[n] === undefined) delete process.env[n]; else process.env[n] = saved[n] }
+    crews.stop(true)
     rmSync(dir, { recursive: true, force: true })
   })
 
+  async function crewRun() {
+    const [agent] = await env.db.insert(agents).values({ orgId, name: 'S', agentRole: 'spec-agent' }).returning()
+    const [task] = await env.db.insert(tasks).values({ orgId, handoff: { description: 'Customers need an export' } }).returning()
+    await addRun('queued', { agentId: agent.id, taskId: task.id })
+    const claimed = await claimNextRun(env.db)
+    await executeRun(env.db, claimed!)
+    const [after] = await env.db.select().from(tasks).where(eq(tasks.id, task.id))
+    return { done: await statusOf(claimed!.id), task: after }
+  }
+
   test('queued → claimed → done, with the cost on the run, the day and the budget', async () => {
+    stubDocker(dir)
     await env.db.delete(runs)
     const [budget] = await env.db.insert(budgets).values({ orgId, scope: 'org', period: 'daily', limitUsd: '10' }).returning()
     await addRun('queued')
     const claimed = await claimNextRun(env.db)
     await executeRun(env.db, claimed!)
     const done = await statusOf(claimed!.id)
-    expect(done.exitState).toBe('done: ok')
-    expect(done).toMatchObject({ status: 'done', inputTokens: 4, outputTokens: 2, costUsd: '0.500000', runToken: null })
+    expect(done.exitState).toStartWith('done: all good')
+    expect(done).toMatchObject({ status: 'done', inputTokens: 15, outputTokens: 3, costUsd: '0.250000', runToken: null })
     const [day] = await env.db.select().from(dailySpend).where(eq(dailySpend.orgId, orgId))
-    expect(Number(day.spendUsd)).toBe(0.5)
+    expect(Number(day.spendUsd)).toBe(0.25)
     const [spent] = await env.db.select().from(budgetSpend).where(eq(budgetSpend.budgetId, budget.id))
-    expect(Number(spent.spendUsd)).toBe(0.5)
+    expect(Number(spent.spendUsd)).toBe(0.25)
   })
 
-  test('a run stopped while it works stays stopped, and its cost is still recorded', async () => {
+  test('pressing Stop kills the container and the run stays stopped', async () => {
+    stubDocker(dir, { extra: `while [ ! -f '${dir}/killed' ]; do sleep 0.2; done` })
+    await env.db.delete(runs)
     await addRun('queued')
     const claimed = await claimNextRun(env.db)
+    const working = executeRun(env.db, claimed!)
+    await Bun.sleep(500)
     await env.db.update(runs).set({ status: 'cancelled', exitState: 'stopped-by-user' }).where(eq(runs.id, claimed!.id))
-    await executeRun(env.db, claimed!)
-    expect(await statusOf(claimed!.id)).toMatchObject({ status: 'cancelled', exitState: 'stopped-by-user', costUsd: '0.500000' })
+    await working
+    expect(existsSync(join(dir, 'killed'))).toBe(true)
+    expect(await statusOf(claimed!.id)).toMatchObject({ status: 'cancelled', exitState: 'stopped-by-user', costUsd: '0.250000' })
+  }, 30_000)
+
+  test('a spec agent goes to the crews service and its draft waits for a person', async () => {
+    await env.db.delete(runs)
+    const { done, task } = await crewRun()
+    expect(done).toMatchObject({ status: 'done', exitState: 'done: Card: add the export button' })
+    expect(calls[0]._subject).toBe('factory.crew.spec')
+    expect(calls[0].task).toMatchObject({ description: 'Customers need an export', org_name: 'Claim Org', locale: 'en' })
+    expect(calls[0].signature).toBe(signCrewTask('crew-secret', calls[0].timestamp, calls[0].run_id, calls[0].task))
+    expect(task.status).toBe('needs-you')
+    expect(task.handoff).toMatchObject({ description: 'Customers need an export', evidence: 'Card: add the export button', nextActorRole: 'human' })
+  })
+
+  test('a crews service that refuses is a failed run, not a done one', async () => {
+    reply = () => Response.json({ detail: 'unauthorized' }, { status: 401 })
+    await env.db.delete(runs)
+    const { done, task } = await crewRun()
+    expect(done).toMatchObject({ status: 'failed', exitState: 'error: crews service answered 401' })
+    expect(task.status).toBe('pending')
   })
 
   test('a card task gets a read-only token for its own repository only', async () => {
@@ -129,7 +171,7 @@ describe.skipIf(noDocker)('a whole run (real DB, stand-in claude)', () => {
     const [task] = await env.db.insert(tasks).values({ orgId, cardId: card.id }).returning()
     const asked: unknown[] = []
     const source = await repoFor(env.db, task, async (...args) => { asked.push(args); return 'tok' })
-    expect(source).toMatchObject({ url: 'https://github.com/acme/web.git', branch: 'trunk', token: 'tok', card: { number: 3 } })
+    expect(source).toMatchObject({ url: 'https://github.com/acme/web.git', branch: 'trunk', token: 'tok', repo: 'acme/web', card: { number: 3 } })
     expect(asked).toEqual([[42, { repositories: ['web'], permissions: { contents: 'read' } }]])
   })
 })

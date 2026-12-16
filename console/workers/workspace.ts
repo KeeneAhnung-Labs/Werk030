@@ -1,7 +1,8 @@
 // The folder a run works in: a clone of its card's repository (FNFR-39), or an empty git
-// repository for tasks without a card.
+// repository for tasks without a card. The git directory sits beside the folder, not in it: the
+// agent gets it read-only, so the worker can still trust its config when it commits and pushes.
 import { execFile } from 'node:child_process'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -17,14 +18,14 @@ export interface RunSource {
   url: string
   branch: string
   token?: string
+  repo?: string
+  installation?: number
   card?: { number: number; title: string; url: string }
 }
 
-export interface Workspace { dir: string; base: string }
+export interface Workspace { root: string; dir: string; gitDir: string; base: string }
 
-type Mint = typeof getInstallationToken
-
-export async function repoFor(db: Db, task: Task, mint: Mint = getInstallationToken): Promise<RunSource | null> {
+export async function repoFor(db: Db, task: Task, mint: typeof getInstallationToken = getInstallationToken): Promise<RunSource | null> {
   if (!task.cardId) return null
   const [row] = await db.select({
     number: cards.githubNumber, title: cards.title, cardUrl: cards.url,
@@ -34,10 +35,10 @@ export async function repoFor(db: Db, task: Task, mint: Mint = getInstallationTo
     .where(and(eq(cards.id, task.cardId), eq(cards.orgId, task.orgId), eq(repoLinks.orgId, task.orgId)))
   if (!row) throw new Error('the task\'s card or repository link was not found')
   if (!REPO_NAME.test(row.repo)) throw new Error(`not an owner/name repository: ${row.repo}`)
-  // Read-only and this repository only: the run cannot push (FNFR-33)
+  // Read-only and this repository only; publishing mints its own token after the agent has exited (FNFR-33)
   const token = await mint(row.installation, { repositories: [row.repo.split('/')[1]], permissions: { contents: 'read' } })
   return {
-    url: `https://github.com/${row.repo}.git`, branch: row.branch, token,
+    url: `https://github.com/${row.repo}.git`, branch: row.branch, token, repo: row.repo, installation: row.installation,
     card: { number: row.number, title: row.title, url: row.cardUrl },
   }
 }
@@ -50,33 +51,51 @@ function gitEnv(token?: string): NodeJS.ProcessEnv {
   return { ...env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.https://github.com/.extraHeader', GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${basic}` }
 }
 
-const git = async (dir: string, ...args: string[]) => (await exec('git', args, { cwd: dir })).stdout.trim()
+/** git on the worker, over a folder an agent wrote in: the trusted git dir, no hooks, no fsmonitor. */
+export async function git(ws: Pick<Workspace, 'dir' | 'gitDir'>, args: string[], token?: string): Promise<string> {
+  const safe = [`--git-dir=${ws.gitDir}`, `--work-tree=${ws.dir}`, '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false']
+  const { stdout } = await exec('git', [...safe, ...args], { cwd: ws.dir, env: gitEnv(token), maxBuffer: 50 * 1024 * 1024, timeout: 600_000 })
+  return stdout.trim()
+}
 
 export async function prepareWorkspace(runId: string, source: RunSource | null): Promise<Workspace> {
-  const dir = await mkdtemp(join(tmpdir(), `factory-run-${runId}-`))
+  // realpath: the container mounts must name the real folder (macOS /var is a link)
+  const root = await realpath(await mkdtemp(join(tmpdir(), `factory-run-${runId}-`)))
+  const dir = join(root, 'work')
+  const gitDir = join(root, 'git')
   try {
     if (source) {
-      await exec('git', ['clone', '-q', '--depth', '1', '--branch', source.branch, source.url, dir], { env: gitEnv(source.token), timeout: 600_000 })
-      await git(dir, 'checkout', '-q', '-b', `factory/run-${runId.slice(0, 8)}`)
+      await exec('git', ['clone', '-q', '--depth', '1', '--branch', source.branch, `--separate-git-dir=${gitDir}`, source.url, dir], { env: gitEnv(source.token), timeout: 600_000 })
+      await git({ dir, gitDir }, ['checkout', '-q', '-b', branchFor(runId)])
     } else {
-      await git(dir, 'init', '-q')
-      await git(dir, '-c', 'user.email=agent@factory', '-c', 'user.name=Agent', 'commit', '-q', '--allow-empty', '-m', `Factory-Run: ${runId}`)
+      await exec('git', ['init', '-q', `--separate-git-dir=${gitDir}`, dir])
+      await git({ dir, gitDir }, ['-c', 'user.email=agent@factory.invalid', '-c', 'user.name=Agent', 'commit', '-q', '--allow-empty', '-m', `Factory-Run: ${runId}`])
     }
-    return { dir, base: await git(dir, 'rev-parse', 'HEAD') }
+    return { root, dir, gitDir, base: await git({ dir, gitDir }, ['rev-parse', 'HEAD']) }
   } catch (err) {
-    await rm(dir, { recursive: true, force: true })
+    await rm(root, { recursive: true, force: true })
     throw err
   }
 }
 
-/** Remove the folder, unless the agent left commits or changes in it: then keep it and return its path. */
-export async function releaseWorkspace({ dir, base }: Workspace): Promise<string | null> {
-  let untouched = false
-  try {
-    untouched = (await git(dir, 'status', '--porcelain')) === '' && (await git(dir, 'rev-parse', 'HEAD')) === base
-  } catch { /* unreadable: keep it rather than lose work */ }
-  // shortcut: kept folders sit in the temp directory until the system clears it; publish them as draft PRs next
-  if (!untouched) return dir
-  await rm(dir, { recursive: true, force: true }).catch(() => null)
+export const branchFor = (runId: string) => `factory/run-${runId.slice(0, 8)}`
+
+/** Call before the worker runs git on an agent's folder: a nested repository's config can run commands. */
+export async function dropNestedRepos(ws: Workspace): Promise<void> {
+  await exec('find', [ws.dir, '-iname', '.git', '-prune', '-exec', 'rm', '-rf', '{}', '+'])
+  await writeFile(join(ws.dir, '.git'), `gitdir: ${ws.gitDir}\n`)
+}
+
+/** Remove the workspace, unless it holds work that was not published: then keep it and return its path. */
+export async function releaseWorkspace(ws: Workspace, published = false): Promise<string | null> {
+  let done = published
+  if (!done) {
+    try {
+      done = (await git(ws, ['status', '--porcelain'])) === '' && (await git(ws, ['rev-parse', 'HEAD'])) === ws.base
+    } catch { /* unreadable: keep it rather than lose work */ }
+  }
+  // shortcut: kept folders sit in the temp directory until the system clears it
+  if (!done) return ws.dir
+  await rm(ws.root, { recursive: true, force: true }).catch(() => null)
   return null
 }

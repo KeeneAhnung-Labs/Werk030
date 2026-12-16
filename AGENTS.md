@@ -258,7 +258,8 @@ Workers run as `bun workers/index.ts` — a separate process from the Nuxt serve
 ### Queue flow
 ```
 claimNextRun()          one lock: concurrency cap · agent paused · budget hard-stop, then checkout
-executeRun()            clones the card's repo, runs the agent; records tokens and cost
+executeRun()            build/QA/review: clone, container, draft PR · spec/launch/marketing: crews service
+                        Stop kills the container; records tokens and cost
 finish (done/failed)    updates run status; calls recordBudgetSpend; publishes NATS status
 ```
 
@@ -271,6 +272,8 @@ factory.crew.marketing-content        workers → crews (HMAC-signed)
 factory.crew.marketing-seo            workers → crews (HMAC-signed)
 factory.agent.msg.{orgId}.{principalId}   console → no consumer yet, IDs only (FBR-64)
 ```
+
+Workers send `factory.crew.*` as the subject of a signed `POST /run` to the crews service, not over NATS yet.
 
 ---
 
@@ -310,7 +313,10 @@ cd console && bun run db:migrate
 # 3. Run console (port 3000)
 cd console && bun run dev
 
-# 4. Run workers (separate terminal)
+# 4. Build the container agent runs work in (once; see console/env.example)
+docker build -f docker/Dockerfile.agent -t factory-agent docker
+
+# 5. Run workers (separate terminal)
 cd console && bun run workers:dev
 ```
 

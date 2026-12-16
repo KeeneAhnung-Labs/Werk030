@@ -21,7 +21,7 @@ console/ server  Nuxt 4 / Nitro BFF — API routes, auth, webhooks          :300
 console/ workers  Bun process — queue, runs, routines, budgets, metrics
 crews/            FastAPI + crewAI — spec, launch, marketing, SEO crews    :8001
   ↕ Anthropic API
-Agent runs        @paperclipai/adapter-claude-local — code work, isolated worktrees
+Agent runs        claude -p in one Docker container per run — code work, a clone per run
 factory               Rust binary — merge-gate guard hooks, board scripts
 ```
 
@@ -187,8 +187,12 @@ Workers run as a separate `bun workers/index.ts` process (same codebase, differe
 
 | File | Responsibility |
 |---|---|
-| `queue.ts` | claim → admission → execute → finish; `FOR UPDATE SKIP LOCKED` |
-| `adapter.ts` | `runWithAdapter()` — shells out to `@paperclipai/adapter-claude-local` or `claude -p` |
+| `queue.ts` | claim (admission included) → execute → finish; stop watch |
+| `adapter.ts` | `runWithAdapter()` — `claude -p` over a clone, then publish |
+| `workspace.ts` | the run's clone; the git dir sits outside what the agent can write |
+| `sandbox.ts` | one Docker container per run |
+| `publish.ts` | commit, push `factory/run-<id>`, open a draft PR as the GitHub App |
+| `crew.ts` | signed call to the crews service for spec, launch and marketing agents |
 | `budget.ts` | `checkBudget()`, `recordBudgetSpend()` |
 | `run-token.ts` | short-lived HMAC tokens agents present for mid-run callbacks |
 | `nats-pub.ts` | `publishRunStatus(orgId, runId, status, costUsd)` → `factory.run.status.{orgId}.{runId}` |

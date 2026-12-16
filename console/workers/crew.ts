@@ -1,0 +1,54 @@
+// Spec, launch and marketing agents are crews: a signed HTTP call to the crews service (FNFR-34).
+// What comes back is a draft for a person; nothing is published (AGENTS.md rule 3).
+// shortcut: crews report no token use, so a crew run costs 0 and does not count against a budget.
+import { createHmac } from 'node:crypto'
+import { and, eq } from 'drizzle-orm'
+import { cards, orgs, type Run, type Task } from '../server/db/schema'
+import type { Db } from '../server/db/index'
+import type { RunResult } from './adapter'
+
+const CREW_SUBJECTS: Record<string, string> = {
+  'spec-agent': 'factory.crew.spec',
+  'launch-agent': 'factory.crew.launch',
+  'marketing-agent': 'factory.crew.marketing-content',
+}
+
+export const isCrewAgent = (role: string | null | undefined): boolean => Object.hasOwn(CREW_SUBJECTS, role ?? '')
+
+/** Same bytes as `_canonical` in crews/auth.py: sorted keys, no spaces, non-ASCII not escaped. */
+export function signCrewTask(secret: string, ts: number, runId: string, task: Record<string, string>): string {
+  const canonical = JSON.stringify(task, Object.keys(task).sort())
+  return 'sha256=' + createHmac('sha256', secret).update(`${ts}:${runId}:${canonical}`).digest('hex')
+}
+
+async function crewTask(db: Db, run: Run, task: Task): Promise<Record<string, string>> {
+  const [org] = await db.select({ name: orgs.name, settings: orgs.settings }).from(orgs).where(eq(orgs.id, run.orgId))
+  const [card] = task.cardId
+    ? await db.select({ title: cards.title, url: cards.url }).from(cards).where(and(eq(cards.id, task.cardId), eq(cards.orgId, run.orgId)))
+    : []
+  const handoff = (task.handoff ?? {}) as { description?: string; done?: string }
+  const text = [card && `${card.title}\n${card.url}`, handoff.description ?? handoff.done].filter(Boolean).join('\n\n')
+  if (!text) throw new Error('the task has no text for the crew')
+  const locale = (org?.settings as { locale?: string } | undefined)?.locale ?? 'en'
+  return { description: text, context: text, org_name: org?.name ?? '', locale, run_id: run.id }
+}
+
+export async function runCrew(db: Db, run: Run, task: Task, role: string, stop: AbortSignal): Promise<RunResult> {
+  const secret = process.env.CREWS_SERVICE_SECRET
+  if (!secret) throw new Error('CREWS_SERVICE_SECRET is required')
+  const payload = await crewTask(db, run, task)
+  const timestamp = Math.floor(Date.now() / 1000)
+  const res = await fetch(`${process.env.CREWS_URL ?? 'http://localhost:8001'}/run`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      run_id: run.id, timestamp, signature: signCrewTask(secret, timestamp, run.id, payload),
+      task: payload, _subject: CREW_SUBJECTS[role],
+    }),
+    signal: AbortSignal.any([stop, AbortSignal.timeout(300_000)]),
+  })
+  if (!res.ok) throw new Error(`crews service answered ${res.status}`)
+  const json = await res.json() as { output?: string; error?: string }
+  if (json.error || !json.output) throw new Error(`crew failed: ${json.error ?? 'no output'}`)
+  return { tokens: { input: 0, output: 0 }, cost: 0, exitState: `done: ${json.output.slice(0, 200)}`, transcriptUrl: null, draft: json.output }
+}

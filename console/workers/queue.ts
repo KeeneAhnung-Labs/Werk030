@@ -4,12 +4,14 @@ import { runs, tasks, agents } from '../server/db/schema'
 import type { Run } from '../server/db/schema'
 import type { Db } from '../server/db/index'
 import { issueRunToken } from './run-token'
-import { runWithAdapter } from './adapter'
+import { runWithAdapter, type RunResult } from './adapter'
+import { isCrewAgent, runCrew } from './crew'
 import { repoFor } from './workspace'
 import { checkBudget, recordBudgetSpend } from './budget'
 import { publishRunStatus } from './nats-pub'
 
 const RUN_TTL_SECONDS = 3600 + 15 * 60  // 1 h + 15 min buffer (FNFR-33)
+const STOP_POLL_MS = 3000
 const SCAN_LIMIT = 50  // shortcut: only the 50 oldest queued runs are considered; page if a queue gets longer
 
 export async function claimNextRun(db: Db): Promise<Run | null> {
@@ -71,7 +73,19 @@ export async function admissionCheck(
   return { allowed: true }
 }
 
+/** Aborts `signal` once the run is no longer `running`: a person pressed Stop. */
+function watchStop(db: Db, runId: string) {
+  const controller = new AbortController()
+  const stopped = async () => {
+    const [row] = await db.select({ status: runs.status }).from(runs).where(eq(runs.id, runId))
+    return row?.status !== 'running'
+  }
+  const timer = setInterval(() => { stopped().then((s) => { if (s) controller.abort() }).catch(() => {}) }, STOP_POLL_MS)
+  return { signal: controller.signal, stopped, done: () => clearInterval(timer) }
+}
+
 export async function executeRun(db: Db, run: Run): Promise<void> {
+  const stop = watchStop(db, run.id)
   try {
     // Issue a short-lived run token (FNFR-33)
     const token = issueRunToken(run.id, run.agentId, RUN_TTL_SECONDS)
@@ -80,20 +94,28 @@ export async function executeRun(db: Db, run: Run): Promise<void> {
     const [task] = await db.select().from(tasks).where(and(eq(tasks.id, run.taskId), eq(tasks.orgId, run.orgId)))
     if (!task) throw new Error('task not found')
 
-    const result = await runWithAdapter(run, task, await repoFor(db, task))
+    const [agent] = await db.select({ role: agents.agentRole }).from(agents)
+      .where(and(eq(agents.id, run.agentId), eq(agents.orgId, run.orgId)))
+    if (!agent) throw new Error('agent not found')
+
+    const result = isCrewAgent(agent.role)
+      ? await runCrew(db, run, task, agent.role, stop.signal)
+      : await runWithAdapter(run, task, await repoFor(db, task), stop)
     await finishRun(db, run, result)
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)
     await finishRun(db, run, { tokens: { input: 0, output: 0 }, cost: 0, exitState: `error: ${msg}`, transcriptUrl: null })
+  } finally {
+    stop.done()
   }
 }
 
 export async function finishRun(
   db: Db,
   run: Run,
-  result: { tokens: { input: number; output: number }; cost: number; exitState: string | null; transcriptUrl?: string | null },
+  result: RunResult,
 ): Promise<void> {
-  const outcome = result.exitState?.startsWith('error') ? 'failed' : 'done'
+  const outcome = result.exitState.startsWith('error') ? 'failed' : 'done'
   // A run stopped by a person stays stopped; its tokens and cost are still recorded
   const [saved] = await db.update(runs).set({
     status: sql`case when ${runs.status} = 'cancelled' then ${runs.status} else ${outcome} end`,
@@ -119,8 +141,14 @@ export async function finishRun(
   await recordBudgetSpend(db, run.orgId, run.agentId, result.cost)
 
   // Update task status
+  const draft = status === 'done' ? result.draft : undefined
   await db.update(tasks)
-    .set({ status: status === 'done' ? 'done' : 'pending', updatedAt: sql`now()` })
+    .set({
+      status: draft ? 'needs-you' : status === 'done' ? 'done' : 'pending',
+      // Added to the request, not over it
+      ...(draft && { handoff: sql`coalesce(${tasks.handoff}, '{}'::jsonb) || ${JSON.stringify({ evidence: draft, left: 'A person reviews the draft', nextActorRole: 'human' })}::jsonb` }),
+      updatedAt: sql`now()`,
+    })
     .where(eq(tasks.id, run.taskId))
 
   publishRunStatus(run.orgId, run.id, status, String(result.cost)).catch(() => {})

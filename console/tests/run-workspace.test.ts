@@ -1,30 +1,29 @@
-// The run's folder and the claude call: a clone of the repo, work kept, cost read, no worker secrets
+// One agent run: the sandbox call, what gets published, what is kept. `docker` is a stand-in.
 import { test, expect, beforeAll, afterAll, describe } from 'bun:test'
 import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { runWithAdapter } from '../workers/adapter'
+import { dirname, join } from 'node:path'
+import { runWithAdapter, type RunControl } from '../workers/adapter'
 import type { Run, Task } from '../server/db/schema'
+import { stubDocker } from './stub-docker'
 
 const root = mkdtempSync(join(tmpdir(), 'factory-ws-test-'))
-const saved = { PATH: process.env.PATH, fallback: process.env.ADAPTER_FALLBACK_CLAUDE_P }
+const saved = { PATH: process.env.PATH, key: process.env.ANTHROPIC_API_KEY, token: process.env.RUN_TOKEN_SECRET }
 const run = { id: '11111111-2222-3333-4444-555555555555', model: 'claude-haiku-test' } as Run
 const task = { status: 'pending', handoff: null } as Task
-const source = { url: '', branch: 'main', card: { number: 7, title: 'Add a thing', url: 'http://x/7' } }
-
-/** A stand-in `claude` that records what it got, runs `extra`, then prints a result. */
-function stub(extra = '', isError = false) {
-  const result = JSON.stringify({ type: 'result', is_error: isError, result: 'all good', total_cost_usd: 0.25, usage: { input_tokens: 10, cache_read_input_tokens: 5, output_tokens: 3 } })
-  writeFileSync(join(root, 'claude'), `#!/bin/sh
-printf '%s\\n' "$@" > '${root}/args'; env > '${root}/env'; pwd > '${root}/cwd'; ls > '${root}/files'
-${extra}
-echo '${result}'
-exit ${isError ? 1 : 0}
-`)
-  chmodSync(join(root, 'claude'), 0o755)
-}
+const source = { url: '', branch: 'main', repo: 'acme/web', installation: 1, card: { number: 7, title: 'Add a thing', url: 'http://x/7' } }
 const read = (name: string) => readFileSync(join(root, name), 'utf8')
+const published: string[] = []
+const control = (over: Partial<RunControl> = {}): RunControl => ({
+  signal: new AbortController().signal,
+  stopped: async () => false,
+  publish: async (ws) => { published.push(readFileSync(join(ws.dir, 'made.txt'), 'utf8')); return 'https://example.test/pr/1' },
+  ...over,
+})
+const edit = 'echo new > made.txt'
+const kept: string[] = []
+const keptDir = (exitState: string) => { const dir = exitState.split('changes kept in ')[1]; kept.push(dir); return dir }
 
 beforeAll(() => {
   const repo = join(root, 'repo')
@@ -33,45 +32,66 @@ beforeAll(() => {
   writeFileSync(join(repo, 'product.txt'), 'hello\n')
   git('add', '.'); git('commit', '-q', '-m', 'init')
   source.url = `file://${repo}`
-  process.env.PATH = `${root}:${saved.PATH}`
-  process.env.ADAPTER_FALLBACK_CLAUDE_P = 'true'
-  process.env.RUN_TOKEN_SECRET ??= 'test-secret-that-must-not-reach-the-agent'
+  Object.assign(process.env, { PATH: `${root}:${saved.PATH}`, ANTHROPIC_API_KEY: 'sk-test-model-key', RUN_TOKEN_SECRET: 'worker-only-secret' })
 })
 
 afterAll(() => {
-  process.env.PATH = saved.PATH
-  process.env.ADAPTER_FALLBACK_CLAUDE_P = saved.fallback
-  rmSync(root, { recursive: true, force: true })
+  for (const [name, value] of [['PATH', saved.PATH], ['ANTHROPIC_API_KEY', saved.key], ['RUN_TOKEN_SECRET', saved.token]] as const) {
+    if (value === undefined) delete process.env[name]; else process.env[name] = value
+  }
+  // a kept folder is <temp>/factory-run-…/work: remove the run's whole folder
+  for (const dir of [root, ...kept.map((d) => dirname(d))]) rmSync(dir, { recursive: true, force: true })
 })
 
-describe('run workspace', () => {
-  test('the agent works in a clone, with the card, the run model and no worker secrets', async () => {
-    stub()
-    const result = await runWithAdapter(run, task, source)
+describe('agent run', () => {
+  test('the agent gets a clone in a locked-down container, may edit, and no secret is in argv', async () => {
+    stubDocker(root)
+    const result = await runWithAdapter(run, task, source, control({ publish: async () => null }))
+    const args = read('args')
     expect(read('files')).toContain('product.txt')
-    expect(read('args')).toContain('Card #7: Add a thing')
-    expect(read('args')).toContain('--model\nclaude-haiku-test')
-    expect(read('env')).not.toContain('RUN_TOKEN_SECRET')
-    expect(result).toMatchObject({ cost: 0.25, tokens: { input: 15, output: 3 }, exitState: 'done: all good' })
+    expect(args).toContain('--pull=never')
+    expect(args).toContain('--cap-drop=ALL')
+    expect(args).toMatch(/\/git:\S+\/git:ro\n/)
+    expect(args).toContain('--permission-mode\nbypassPermissions')
+    expect(args).toContain('--model\nclaude-haiku-test')
+    expect(args).toContain('Card #7: Add a thing')
+    expect(args).toContain('-e\nANTHROPIC_API_KEY')
+    expect(args).not.toContain('sk-test-model-key')
+    expect(args).not.toContain('RUN_TOKEN_SECRET')
+    expect(result).toMatchObject({ cost: 0.25, tokens: { input: 15, output: 3 }, exitState: 'done: all good, ping @someone' })
     expect(existsSync(read('cwd').trim())).toBe(false)
   })
 
-  test('changes the agent leaves are kept, not deleted', async () => {
-    stub('echo new > made-by-agent.txt')
-    const result = await runWithAdapter(run, task, source)
-    const dir = result.exitState!.split('changes kept in ')[1]
-    expect(existsSync(join(dir, 'made-by-agent.txt'))).toBe(true)
-    rmSync(dir, { recursive: true, force: true })
+  test('changes are published and the folder is removed', async () => {
+    stubDocker(root, { extra: edit })
+    const result = await runWithAdapter(run, task, source, control())
+    expect(published).toEqual(['new\n'])
+    expect(result.exitState).toEndWith('draft PR https://example.test/pr/1')
+    expect(existsSync(read('cwd').trim())).toBe(false)
   })
 
-  test('a failed claude run is an error that still has its cost', async () => {
-    stub('', true)
-    const result = await runWithAdapter(run, task, null)
-    expect(result.exitState).toStartWith('error: ')
+  test('a failed publish is an error, keeps the cost and keeps the work', async () => {
+    stubDocker(root, { extra: edit })
+    const result = await runWithAdapter(run, task, source, control({ publish: async () => { throw new Error('no push right') } }))
+    expect(result.exitState).toStartWith('error: publish failed: no push right')
     expect(result.cost).toBe(0.25)
+    expect(existsSync(join(keptDir(result.exitState), 'made.txt'))).toBe(true)
   })
 
-  test('a clone that fails raises and leaves no folder', async () => {
-    await expect(runWithAdapter(run, task, { url: `file://${root}/nope`, branch: 'main' })).rejects.toThrow()
+  test('a stopped or failed run is never published', async () => {
+    const before = published.length
+    stubDocker(root, { extra: edit })
+    const stopped = await runWithAdapter(run, task, source, control({ stopped: async () => true }))
+    stubDocker(root, { extra: edit, isError: true })
+    const failed = await runWithAdapter(run, task, source, control())
+    expect(published).toHaveLength(before)
+    expect(existsSync(keptDir(stopped.exitState))).toBe(true)
+    expect(failed.exitState).toStartWith('error: ')
+    expect(existsSync(keptDir(failed.exitState))).toBe(true)
+    expect(failed.cost).toBe(0.25)
+  })
+
+  test('a clone that fails raises', async () => {
+    await expect(runWithAdapter(run, task, { url: `file://${root}/nope`, branch: 'main' }, control())).rejects.toThrow()
   })
 })
