@@ -83,6 +83,7 @@ export const PATH_MODULE: Array<[string, string]> = [
   ['workers/egress.', 'runs'],
   ['workers/publish.', 'runs'],
   ['workers/crew.', 'runs'],
+  ['workers/fence.', 'runs'],
   ['workers/scoring.', 'runs'],
   ['workers/budget.', 'budgets'],
   ['workers/metrics.', 'agents'],

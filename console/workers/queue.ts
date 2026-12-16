@@ -7,7 +7,7 @@ import { issueRunToken } from './run-token'
 import { runWithAdapter, type RunResult } from './adapter'
 import { isCrewAgent, runCrew } from './crew'
 import { killLost } from './sandbox'
-import { repoFor, type RunSource } from './workspace'
+import { repoFor, type GitHubIo, type RunSource } from './workspace'
 import { checkBudget, recordBudgetSpend } from './budget'
 import { publishRunStatus } from './nats-pub'
 import { berlinName } from '../shared/nickname'
@@ -121,10 +121,10 @@ function holdRun(db: Db, run: Run) {
 
 /** The card's repository, with the public name of the person who answers for this run: who started it, else who hired the agent. */
 export async function sourceFor(
-  db: Db, run: Run, task: Task, accountable: string | null, mint?: Parameters<typeof repoFor>[2],
+  db: Db, run: Run, task: Task, accountable: string | null, io?: GitHubIo,
 ): Promise<RunSource | null> {
   const person = run.startedBy ?? accountable
-  const source = await repoFor(db, task, mint)
+  const source = await repoFor(db, task, io)
   return source && { ...source, person: person ? berlinName(person) : undefined }
 }
 
@@ -142,9 +142,10 @@ export async function executeRun(db: Db, run: Run): Promise<void> {
       .where(and(eq(agents.id, run.agentId), eq(agents.orgId, run.orgId)))
     if (!agent) throw new Error('agent not found')
 
+    const source = await sourceFor(db, run, task, agent.accountable)
     const result = isCrewAgent(agent.role)
-      ? await runCrew(db, run, task, agent.role, stop.signal)
-      : await runWithAdapter(run, task, await sourceFor(db, run, task, agent.accountable), stop)
+      ? await runCrew(db, run, task, source, agent.role, stop.signal)
+      : await runWithAdapter(run, task, source, stop)
     await finishRun(db, run, result)
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)

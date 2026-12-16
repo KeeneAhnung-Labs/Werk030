@@ -315,7 +315,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FNFR-32 | Phase 6 | Pending | key-literal guard exists; Infisical is staging |
 | FNFR-33 | Phase 3 | Pending | box 2.2 |
 | FNFR-34 | Phase 5 | Pending | box 3.1; gap 8.1.5 |
-| FNFR-35 | Phase 4 | Pending | box 2.6 |
+| FNFR-35 | Phase 4 | Partial | fixture runs against console runs, crews, lane guards and messages. Gap: a real model's answer; lane merges (8.2.7) |
 | FNFR-36 | Phase 4 | Pending | guards exist; gap 8.2.5 |
 | FNFR-105 | Phase 4 | Built, red review owed | gap 8.2.5 |
 | FNFR-37 | Phase 2 | Partial | lockfiles, audits and gitleaks in CI (CI run of 7 Dec 2026). Gap: adapter contract test (Phase 3) |

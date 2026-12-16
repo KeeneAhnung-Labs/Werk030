@@ -1,17 +1,9 @@
 // What the agent changed becomes one commit on the run's branch and a draft pull request, made by
 // the worker as the factory's GitHub App (FNFR-39). The agent never holds a token that can write.
-import { getInstallationToken } from '../server/utils/github-token'
 import { neutraliseMentions } from '../server/utils/mentions'
 import type { Run } from '../server/db/schema'
-import { branchFor, git, type RunSource, type Workspace } from './workspace'
+import { branchFor, git, GITHUB, type GitHubIo, type RunSource, type Workspace } from './workspace'
 import { SECRET_ENV } from './sandbox'
-
-export interface Publisher {
-  mint: typeof getInstallationToken
-  fetch: (url: string, init: RequestInit) => Promise<Response>
-}
-
-const GITHUB: Publisher = { mint: getInstallationToken, fetch: (url, init) => fetch(url, init) }
 
 function body(run: Run, source: RunSource, report: string): string {
   const card = source.card ? `Refs #${source.card.number}. ` : ''
@@ -36,7 +28,7 @@ function assertNoCredential(text: string): void {
 
 /** Returns the draft PR's URL, or null when the agent changed nothing. */
 export async function publishRun(
-  ws: Workspace, source: RunSource, run: Run, report: string, io: Publisher = GITHUB,
+  ws: Workspace, source: RunSource, run: Run, report: string, io: GitHubIo = GITHUB,
 ): Promise<string | null> {
   // slice: GitHub refuses a title over 256 characters, and by then the branch is pushed
   const title = source.card ? `${neutraliseMentions(source.card.title).slice(0, 240)} (#${source.card.number})` : `Factory run ${run.id.slice(0, 8)}`

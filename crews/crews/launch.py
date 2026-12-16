@@ -3,6 +3,8 @@ import os
 
 from crewai import Agent, Crew, Task
 
+from fence import fence
+
 _BACKSTORY = """
 You are the **Launch agent**. After a PR with label release:customer-facing is merged,
 you produce four launch drafts and return them as structured text. You **never publish**
@@ -50,7 +52,9 @@ def run_launch_crew(pr_text: str, locale: str = "en") -> str:
         allow_delegation=False,
     )
     task = Task(
-        description=f"Process this merged PR and produce launch drafts:\n\n{pr_text}",
+        description=(
+            "Process this merged PR and produce launch drafts.\n\n" + fence("merged PR", pr_text)
+        ),
         expected_output=(
             "Four sections: ### 1. Release note, ### 2. Changelog entry, "
             "### 3. LinkedIn post, ### 4. Customer message (WhatsApp / email) "

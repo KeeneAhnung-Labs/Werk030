@@ -3,6 +3,8 @@ import os
 
 from crewai import Agent, Crew, Task
 
+from fence import fence
+
 _BACKSTORY = """
 You are the **Spec agent**. You turn a business or marketing request (GitHub issue
 labelled dept:business or dept:marketing) into one or more proposed dev cards.
@@ -52,7 +54,10 @@ def run_spec_crew(request_text: str) -> str:
         allow_delegation=False,
     )
     task = Task(
-        description=f"Process this request and produce proposed dev cards:\n\n{request_text}",
+        description=(
+            "Process this request and produce proposed dev cards.\n\n"
+            + fence("request", request_text)
+        ),
         expected_output=(
             "One or more dev cards, each with ## Problem / ## Context / ## Fix / "
             "## Acceptance Criteria / ## Risk sections. "

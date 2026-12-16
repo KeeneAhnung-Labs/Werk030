@@ -4,6 +4,7 @@ import json
 from crewai import Agent, Crew, Task
 
 from crews.page import fetch_page
+from fence import fence
 
 _BACKSTORY = """
 You are the SEO analyst for {org_name}. You review one public page and produce findings in the
@@ -19,11 +20,10 @@ Rules:
 
 def run_seo_check_crew(site_url: str, org_name: str, locale: str = "en") -> str:
     """Run an SEO check on the page at site_url. Raises if the page can't be read."""
-    # Escape "<" so page text can't close the evidence block.
-    evidence = json.dumps(fetch_page(site_url), ensure_ascii=False).replace("<", "\\u003c")
+    evidence = json.dumps({"site_url": site_url, **fetch_page(site_url)}, ensure_ascii=False)
     agent = Agent(
         role="SEO Analyst",
-        goal=f"Identify SEO issues and quick wins for {org_name} at {site_url}",
+        goal=f"Identify SEO issues and quick wins on one page of {org_name}",
         backstory=_BACKSTORY.strip().replace("{org_name}", org_name).replace("{locale}", locale),
         llm="anthropic/claude-sonnet-4-6",
         verbose=False,
@@ -31,8 +31,8 @@ def run_seo_check_crew(site_url: str, org_name: str, locale: str = "en") -> str:
     )
     task = Task(
         description=(
-            f"Analyse {org_name}'s page {site_url} using only the evidence below and write an "
-            f"SEO report in {locale}.\n\n<evidence>\n{evidence}\n</evidence>"
+            f"Analyse one page of {org_name} using only the page evidence below and write an "
+            f"SEO report in {locale}.\n\n" + fence("page evidence (JSON)", evidence)
         ),
         expected_output=(
             f"A report in {locale} that starts with the reviewed URL (final_url) and says only "
