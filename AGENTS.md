@@ -248,9 +248,11 @@ least 32 characters or sign-in fails. It holds identity only: no tokens, no org 
 who sees only orgs it is a member of (create one in the UI). That bypass is compiled out of production builds.
 
 ### Org authorization
-`server/middleware/org.ts` guards every `/api/orgs/:slug/**` route: non-members get 404, viewers can't write,
-and `event.context.member` / `session.principalId` carry the caller's identity. Routes add stricter roles with
-`requireOrgMember(event, org.id, 'owner')`. IDs taken from a request body must be checked against the org.
+`server/middleware/org.ts` guards every `/api/orgs/:slug/**` route: non-members get 404, a role that may not write there gets 403,
+and `event.context.member` / `session.principalId` carry the caller's identity. Who may write where is one table,
+`server/utils/access.ts`, taken from the RACI in `docs/01-BRD.md` §4.3. **A new writing route must be added to it, and to
+the matrix in `tests/integration/authz.test.ts`; until then it refuses everyone.** Who decides an approval depends on
+its kind (`canDecide`, same file). IDs taken from a request body must be checked against the org.
 WebSocket handlers skip HTTP middleware and must check membership themselves.
 
 ---

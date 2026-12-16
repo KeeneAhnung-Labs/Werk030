@@ -177,6 +177,9 @@ await requireOrgMember(event, org.id)           // any member
 await requireOrgMember(event, org.id, 'owner')  // specific role
 ```
 
+The org guard (`server/middleware/org.ts`) runs first and reads the role table in `server/utils/access.ts`: which role may
+write on which route, and who decides each kind of approval. A writing route that is not in the table refuses everyone.
+
 Roles: `owner`, `engineer`, `approver`, `marketing`, `viewer`, agent roles.
 
 ---

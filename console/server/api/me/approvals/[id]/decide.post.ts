@@ -2,7 +2,7 @@ import { eq, and } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDb } from '../../../../db'
 import { approvalRequests, activity, tasks, cards, repoLinks } from '../../../../db/schema'
-import { canAccess } from '../../../../utils/access'
+import { canDecide } from '../../../../utils/access'
 import { findMember } from '../../../../utils/member'
 import { getInstallationToken } from '../../../../utils/github-token'
 
@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
     if (!req) throw createError({ statusCode: 404 })
     const member = await findMember(db, session.zitadelId, { id: req.orgId })
     if (!member || req.assigneeId !== member.principalId) throw createError({ statusCode: 404 })
-    if (!canAccess(member.role, 'POST')) throw createError({ statusCode: 403 })
+    if (!canDecide(member.role, req.kind)) throw createError({ statusCode: 403, message: `Your role here (${member.role}) can't decide this.` })
     const actor = { id: member.principalId }
     if (req.status !== 'pending') throw createError({ status: 409, message: 'already decided' })
     if (req.requestedBy === actor.id) throw createError({ status: 403, message: 'cannot approve your own request' })

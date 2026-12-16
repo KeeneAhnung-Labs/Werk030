@@ -19,7 +19,7 @@ describe.skipIf(noDocker)('guards', () => {
     env = await startTestEnv()
     const [org] = await env.db.insert(orgs).values({ slug: 'acme', name: 'Acme' }).returning()
     orgId = org!.id
-    for (const role of ['owner', 'marketing'] as const) {
+    for (const role of ['marketing', 'owner'] as const) { // marketing first: the reviewer must not end up as requester
       const [p] = await env.db.insert(principals).values({ orgId, kind: 'human', name: role, zitadelId: role }).returning()
       await env.db.insert(memberships).values({ principalId: p!.id, orgId, role })
       if (role === 'owner') ownerId = p!.id
@@ -95,7 +95,9 @@ describe.skipIf(noDocker)('guards', () => {
       expect(await env.db.select().from(approvalRequests)).toHaveLength(0)
       const statuses = await Promise.all(Array.from({ length: 5 }, () => deliver('pull_request', mergedPr)))
       expect(statuses).toEqual([200, 200, 200, 200, 200])
-      expect(await env.db.select().from(approvalRequests)).toHaveLength(1)
+      const reviews = await env.db.select().from(approvalRequests)
+      expect(reviews).toHaveLength(1)
+      expect(reviews[0]!.requestedBy).toBe(ownerId)
       expect(await env.db.select().from(notifications)).toHaveLength(1)
     })
   })

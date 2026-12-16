@@ -35,7 +35,7 @@ describe.skipIf(!existsSync(ENTRY))('authorization over HTTP', () => {
   beforeAll(async () => {
     env = await startTestEnv()
     const [a, b] = await env.db.insert(orgs).values([{ slug: 'acme', name: 'Acme' }, { slug: 'bravo', name: 'Bravo' }]).returning()
-    for (const [who, org, role] of [['owner', a!, 'owner'], ['eng', a!, 'engineer'], ['viewer', a!, 'viewer'], ['mkt', a!, 'marketing'], ['mallory', b!, 'owner']] as const) {
+    for (const [who, org, role] of [['owner', a!, 'owner'], ['eng', a!, 'engineer'], ['viewer', a!, 'viewer'], ['mkt', a!, 'marketing'], ['appr', a!, 'approver'], ['mallory', b!, 'owner']] as const) {
       const [p] = await env.db.insert(principals).values({ orgId: org.id, kind: 'human', name: who, zitadelId: who }).returning()
       await env.db.insert(memberships).values({ principalId: p!.id, orgId: org.id, role })
       ids[who] = p!.id
@@ -46,7 +46,7 @@ describe.skipIf(!existsSync(ENTRY))('authorization over HTTP', () => {
     const [apB] = await env.db.insert(approvalRequests).values({
       orgId: b!.id, kind: 'spec-approval', requestedBy: ids.mallory!, assigneeId: ids.mallory!,
     }).returning()
-    Object.assign(ids, { agentB: agentB!.id, taskB: taskB!.id, approvalB: apB!.id })
+    Object.assign(ids, { acme: a!.id, agentB: agentB!.id, taskB: taskB!.id, approvalB: apB!.id })
     server = await startConsole(env, PORT)
   }, 120_000)
 
@@ -84,6 +84,47 @@ describe.skipIf(!existsSync(ENTRY))('authorization over HTTP', () => {
       const res = await call('viewer', r.method, `/api/orgs/acme/${r.path}`)
       expect(`${r.method} ${r.path} ${res.status}`).toBe(`${r.method} ${r.path} 403`)
     }
+  })
+
+  // Written out here on purpose: this is the RACI of docs/01-BRD.md §4.3, not a copy of the code's table.
+  const O = 'owner', OE = 'owner eng', ALL = 'owner eng appr mkt'
+  const MAY: Record<string, string> = {
+    'POST agents': O, 'PATCH agents/ID': O, 'DELETE agents/ID': O, 'POST agents/ID/pause': O, 'POST agents/ID/resume': O,
+    'POST agents/ID/undo': O, 'POST pause': O, 'POST resume': O, 'POST repos': O, 'PATCH settings': O,
+    'POST budgets': OE, 'PATCH budgets/ID': OE, 'POST cards/ID/start': OE, 'POST runs/ID/stop': OE, 'POST tasks/ID/assign': OE,
+    'POST routines': OE, 'PATCH routines/ID': OE, 'DELETE routines/ID': OE,
+    'POST requests/business': ALL, 'POST requests/marketing': ALL, 'POST approvals': ALL, 'POST lessons': ALL,
+    'POST tasks/ID/handoff': ALL, 'POST agent-tokens': ALL, 'POST messages': ALL, 'POST messages/ack': ALL,
+  }
+
+  test('every role can write exactly where the RACI says (FNFR-31)', async () => {
+    const writes = routes().filter(r => r.method !== 'GET')
+    expect(writes.map(r => `${r.method} ${r.path.replace(/0{8}-[0-]+/, 'ID')}`).sort()).toEqual(Object.keys(MAY).sort())
+    for (const r of writes) {
+      const key = `${r.method} ${r.path.replace(/0{8}-[0-]+/, 'ID')}`
+      for (const who of ['owner', 'eng', 'appr', 'mkt']) {
+        if (MAY[key]!.split(' ').includes(who)) continue
+        const res = await call(who, r.method, `/api/orgs/acme/${r.path}`)
+        expect(`${who} ${key} ${res.status}`).toBe(`${who} ${key} 403`)
+        expect(await res.text()).toContain('Ask the owner')
+      }
+    }
+    // And the other way round, where an empty body or an unknown id stops the request right after the guard
+    for (const [who, method, path] of [['owner', 'POST', 'agents'], ['eng', 'POST', 'budgets'], ['eng', 'POST', 'routines'],
+      ['appr', 'POST', 'requests/business'], ['mkt', 'POST', 'requests/marketing'], ['mkt', 'POST', 'agent-tokens']] as const)
+      expect(`${who} ${path} ${(await call(who, method, `/api/orgs/acme/${path}`)).status}`).toBe(`${who} ${path} 422`)
+  })
+
+  test('only the role the policy names decides an approval (FRN-08)', async () => {
+    const ask = async (kind: string, assignee: string) =>
+      await call('eng', 'POST', '/api/orgs/acme/approvals', { kind, assigneeId: ids[assignee] })
+    for (const [kind, who] of [['merge-human-gate', 'appr'], ['merge-human-gate', 'mkt'], ['spec-approval', 'mkt'], ['business-acceptance', 'viewer'], ['launch-review', 'appr']] as const)
+      expect(`${kind} ${who} ${(await ask(kind, who)).status}`).toBe(`${kind} ${who} 422`)
+    // An older request, or a role that changed after it was made, is stopped at the decision
+    const [old] = await env.db.insert(approvalRequests).values({ orgId: ids.acme!, kind: 'merge-human-gate', requestedBy: ids.owner!, assigneeId: ids.eng! }).returning()
+    expect((await call('eng', 'POST', `/api/me/approvals/${old!.id}/decide`, { decision: 'approved' })).status).toBe(403)
+    const { id } = await (await ask('spec-approval', 'appr')).json() as { id: string }
+    expect((await call('appr', 'POST', `/api/me/approvals/${id}/decide`, { decision: 'approved' })).status).toBe(200)
   })
 
   test('members can read every list route', async () => {

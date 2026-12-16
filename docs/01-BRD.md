@@ -118,6 +118,10 @@ R = does it · A = accountable · C = consulted · I = informed. Agents are **R*
 | Raise a budget | — | — | R/A | R | I | C: any agent at its warning threshold |
 | Hire, change or retire an agent | C | C | R/A | C | I | — |
 
+The console enforces this table (`console/server/utils/access.ts`). Two readings to confirm: the owner can step in for the
+approver and for marketing on an approval, because a small team may have nobody else in that role; and every member who can
+write may file a request. An engineer can stop a run or reassign a card (FBR-26) but not hire, change, pause or retire an agent.
+
 ## 5 · Goals and success metrics
 
 | Goal | Metric | Target (proposed) |
