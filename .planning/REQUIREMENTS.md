@@ -213,7 +213,7 @@ These are pending decisions, not decisions. Each has a decision owner and the ph
 |----|----------|-------|--------|----------------------|---------------|
 | D1 | Who owns and raises budgets: sponsor, owner, or both by threshold | Sponsor | FBR-51 | Open | Phase 3 budget work |
 | D2 | Do the approver and marketing roles need GitHub accounts (BRD recommends console only) | Owner | FBR-10, FBR-13, FBR-22 | Open; on the Gate G1 agenda | Phase 1 (Gate G1) |
-| D3 | Pilot Paperclip first, or build the console directly | Owner | Delivery-plan Phase 1; FADR-01 flip check | Open (console built, pilot result not written down) | Phase 1 (Gate G1) |
+| D3 | Pilot Paperclip first, or build the console directly | Owner | Delivery-plan Phase 1; FADR-01 flip check | Decided 16 Dec 2026: build directly, no pilot | Phase 1 (Gate G1) |
 | D4 | Where production runs: dedicated host or a share of an existing one | Owner | Production deploy (box 3.2, 4.1) | Open | Phase 6 |
 | D5 | Model access: subscription seats or API keys; do the provider's terms allow unattended runs | Owner | FBR-40, FBR-50; FNFR-44 | Open; on the Gate G1 agenda | Phase 1 (Gate G1) |
 | D6 | Which product becomes the second org | Sponsor, owner | FBR-04 | Resolved 27 Nov 2026 | n/a |

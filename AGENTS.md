@@ -136,7 +136,7 @@ No `tokio`, no GitHub SDK. Ask the owner before adding any dependency to `Cargo.
 
 ### 13 · Don't install or run Paperclip
 
-The Paperclip pilot (decision D3) runs outside this repo. This repo plans to use `@paperclipai/adapter-claude-local` as an
+The console is built directly, without a Paperclip pilot (D3, decided 16 Dec 2026). This repo plans to use `@paperclipai/adapter-claude-local` as an
 npm package only. Never copy Paperclip's source or start its server from here.
 
 ### 14 · At most 1–2 Opus subagents at a time

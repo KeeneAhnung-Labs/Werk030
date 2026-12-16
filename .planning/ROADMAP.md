@@ -11,7 +11,7 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
 - **Phase numbers here are roadmap phases, not the delivery-plan phases of `docs/03-DELIVERY-PLAN.md` §5.** Each phase below names the §8 boxes it closes or re-verifies. Ticked boxes are history, not proof.
 - `docs/` decides and `.planning/` plans. Every item cites a docs ID. A new requirement or decision gets its ID in `docs/` first.
 - No `.planning/config.json` exists. Defaults applied: granularity standard, `phase_id_convention` sequential (`Phase 1`, `Phase 2`). Seven phases is above the 4 to 6 typical for standard granularity; it follows from 112 requirements over four independent workstreams, and Phases 1 and 2 are small by design.
-- Locked decisions FADR-01 to FADR-08 are in `PROJECT.md`. The source plan's own status is "draft, pending the owner's review", and the FADR-01 flip condition has not been evaluated. Phases 3 to 7 assume Gate G1 confirms option C.
+- Locked decisions FADR-01 to FADR-08 are in `PROJECT.md`. The source plan's own status is "draft, pending the owner's review", and Gate G1 confirmed option C (FADR-01) on 16 Dec 2026 without a pilot.
 - **FBR-64 (agent messages, F2, not counted in the 112) is placed in four phases.** D7 is decided (option A, 6 Dec 2026) and FADR-09 is accepted. The spikes proved the path and their code is merged (PR #9) as a starting point, so each slice is rebuilt in its phase. Plan: `.planning/FBR-64-DEVELOPMENT-PLAN.md`.
   - Phase 3: one principal per agent (§8.1.3), a local session as a run (`runs.source`, a run token with `run_id`), merged wakes, unread messages in the run context.
   - Phase 4: the FNFR-95 send-message row, fail-closed org middleware, `activity.run_id`, the FNFR-35 message red-team case, and option C, `factory login` by device flow.
@@ -26,7 +26,7 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
 - Integer phases (1, 2, 3): Planned milestone work
 - Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
 
-- [ ] **Phase 1: Gate G1: Pilot, Spike and Open Decisions** - Evaluate FADR-01's flip condition on written evidence and answer D2 and D5
+- [ ] **Phase 1: Gate G1: Pilot, Spike and Open Decisions** - Option C chosen 16 Dec 2026; adapter spike, D2 and D5 open
 - [x] **Phase 2: Verified Baseline: CI, Pins and Green Suites** - CI on both platforms, committed lockfiles, a green baseline (7 Dec 2026)
 - [ ] **Phase 3: Agent Run Engine** - Runs are claimed once, capped, executed in a real worktree, counted and stoppable
 - [ ] **Phase 4: Trust: Tenant Isolation, Human-Only Gates, Accountable Agents** - Fail-closed access, tamper-evident audit, a merge gate only humans can pass
@@ -37,17 +37,17 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
 ## Phase Details
 
 ### Phase 1: Gate G1: Pilot, Spike and Open Decisions
-**Goal**: The owner can rule, on written evidence, whether the hybrid import (FADR-01) stands, and the decisions that block the build (D2, D3, D5) are answered. The pilot runs outside this repo, on the owner's own credentials (`AGENTS.md` rule 13).
+**Goal**: The owner can rule, on written evidence, whether the hybrid import (FADR-01) stands, and the decisions that block the build (D2, D3, D5) are answered.
 **Depends on**: Nothing (first phase)
 **Requirements**: FNFR-44
 **Success Criteria** (what must be TRUE):
-  1. The Paperclip pilot results are in `docs/phase1-results.md` (idle RAM, RAM per active run, cost per card, pain points) with the D3 answer chosen, and box 1.3 of `docs/03-DELIVERY-PLAN.md` §8 is ticked with its commit SHA.
+  1. D3 is answered in `docs/phase1-results.md`. **Done 16 Dec 2026:** build the console directly; the pilot (box 1.3) is withdrawn.
   2. The adapter spike has run from `spike/adapter`: `execute(ctx)` ran one Claude Code task in a git worktree with no call to a Paperclip server, tokens, cost and wall time were captured, and the verdict is written down: PASS, or FAIL which selects the `claude -p` fallback of §3.5 (box 1.4).
-  3. Gate G1 is decided in writing. The FADR-01 flip condition (pilot covers at least 80% of MVP FBRs, UI acceptable to the approver, idle footprint fits FNFR-03 and FNFR-04) is evaluated, the owner records option A or C, and the option labels in `docs/phase1-results.md` match `docs/03-DELIVERY-PLAN.md` §2 (A is Paperclip as is, C is the hybrid import) (box 1.5).
+  3. Gate G1 is decided in writing. **Done 16 Dec 2026:** option C, without evaluating the FADR-01 flip condition.
   4. D2 and D5 are answered in `docs/01-BRD.md` §9, and the chosen model access passes the vendor check: the provider signs a DPA, its data terms fit the adopter's law, and its terms allow unattended runs (FNFR-44).
 **Plans**: TBD
 
-> Notes: D1 (sponsor, budgets) must be answered before Phase 3 budget work and D4 (production host) before Phase 6; put both to their decision owners during this phase. If Gate G1 flips FADR-01 to option A, stop and re-plan Phases 3 to 7 before starting Phase 3. The plan dated Gate G1 to 16 Dec 2026.
+> Notes: D1 (sponsor, budgets) must be answered before Phase 3 budget work and D4 (production host) before Phase 6; put both to their decision owners during this phase.
 
 ### Phase 2: Verified Baseline: CI, Pins and Green Suites
 **Goal**: Every later phase can be verified by a machine on both target platforms, and dependency pins are real. This is the CI part of delivery-plan box 4.3, pulled forward because no `.github/` exists and every NFR check below depends on it. It does not depend on Gate G1 and can run alongside Phase 1.
@@ -149,7 +149,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phases 1
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Gate G1: Pilot, Spike and Open Decisions | 0/TBD | Not started | - |
+| 1. Gate G1: Pilot, Spike and Open Decisions | 0/TBD | Partly decided (option C) | - |
 | 2. Verified Baseline: CI, Pins and Green Suites | 6/6 | Complete | 2026-12-07 |
 | 3. Agent Run Engine | 0/TBD | Not started | - |
 | 4. Trust: Tenant Isolation, Human-Only Gates, Accountable Agents | 0/TBD | Not started | - |
@@ -163,7 +163,7 @@ Source: `docs/03-DELIVERY-PLAN.md` §8. A box is ticked in docs only when its ch
 
 | Box | State in docs | Roadmap phase |
 |-----|---------------|---------------|
-| 1.3 pilot results, 1.4 adapter spike, 1.5 Gate G1 | Unticked, results empty | Phase 1 |
+| 1.3 pilot results, 1.4 adapter spike, 1.5 Gate G1 | 1.3 withdrawn, 1.4 open, 1.5 partial | Phase 1 |
 | 2.1 principals, orgs, activity | Ticked | Phase 4 (re-verify), Phase 3 (agent principals) |
 | 2.2 GitHub App, card mirror, intake | Ticked | Phase 5 (re-verify), Phase 3 (run token) |
 | 2.3 workers, queue, adapter runs, cost | Ticked, known gaps | Phase 3 (and Phase 4 for FBR-46, 47, 48) |

@@ -43,6 +43,9 @@ Build the factory from three things a team can reuse, plus one thing it builds:
 `FBR`s, its UI is acceptable to the approver, and its idle footprint fits FNFR-03/04. Then
 the team adopts Paperclip, keeps the factory skills and `factory`, and skips Phase 2.
 
+**Decided 16 Dec 2026 (Gate G1, owner): C.** The console is built directly. No pilot was run, so the
+condition above was not evaluated (`phase1-results.md`).
+
 ### Trade-offs
 
 | Criterion | A · Paperclip | B · Rewrite | C · Hybrid |
@@ -217,7 +220,7 @@ Each becomes an ADR file once accepted.
 
 | ID | Decision | Why | Flip if |
 |---|---|---|---|
-| FADR-01 | Hybrid import (option C) | Fit with the stack and rules, small surface to maintain, keeps the strong merge gate | Pilot result in §2 |
+| FADR-01 | Hybrid import (option C) *(confirmed 16 Dec 2026 at Gate G1, without a pilot)* | Fit with the stack and rules, small surface to maintain, keeps the strong merge gate | Pilot result in §2 |
 | FADR-02 | One Nuxt/Nitro app + a workers process; no Fastify | A proven Nuxt + workers pattern; no HMAC hop inside; one process to secure | A module needs separate scaling or its own team |
 | FADR-03 | Postgres is the queue; NATS only nudges | State already lives in Postgres; one durable system, not two | > 50 runs/min, or multi-region |
 | FADR-04 | GitHub is the source of truth for dev cards; the console mirrors them through a GitHub App | factory-board, lanes and merge gate depend on it; no double entry | GitHub limits block a needed feature |
@@ -435,9 +438,9 @@ Constraints discovered during the port that Phase 1+ should know:
 
 - [x] 1.1 First skills (now `factory-spec`, `-launch`, `-rules`, `-copy-review`) + repo profiles `9cfb3f4`
 - [x] 1.2 Labels, templates, `business` merge category, `spec`/`launch` lanes `9cfb3f4`
-- [ ] 1.3 Paperclip pilot results written down (D3)
+- [ ] 1.3 Paperclip pilot results written down (D3) — **withdrawn 16 Dec 2026**: D3 was decided without a pilot
 - [ ] 1.4 Adapter spike result written down
-- [ ] 1.5 Gate G1 decided; D2 and D5 answered
+- [~] 1.5 Gate G1 decided; D2 and D5 answered — option C decided 16 Dec 2026; D2 and D5 open
 - [x] 2.1 Console W1: Nuxt 4 skeleton, ZITADEL, orgs, principals, memberships, activity
 - [x] 2.2 Console W2: GitHub App, webhooks, card mirror, intake forms
 - [x] 2.3 Console W3: workers, queue, adapter runs, cost ledger
@@ -462,7 +465,7 @@ factory. Steps 0–4 of `docs/RENAME-PLAN.md` are done in code; step 5 (docs) an
 are in progress. Known gaps, such as the console run path not working end to end, are listed in
 `docs/RENAME-PLAN.md` §8.
 
-Open boxes: 1.3–1.5 (pilot, spike, Gate G1), 3.2 (runbook, backups) and all of 4.1–4.3.
+Open boxes: 1.4 (spike), 1.5 (D2 and D5), 3.2 (runbook, backups) and all of 4.1–4.3.
 
 **How to orient a new session:** run `git log --oneline -10` to see what landed since you last
 worked here, then read this section and `docs/RENAME-PLAN.md` before assuming any box is pending.

@@ -3,7 +3,7 @@ id: 2026-11-30-werk030-brd
 type: brd
 title: "Werk030 — BRD (Business Requirements Document)"
 created: 2026-11-25
-updated: 2026-11-30
+updated: 2026-12-16
 version: "1.1 — company-neutral"
 project: "Werk030"
 audience: [Owner, Sponsor, Approver, Engineers]
@@ -245,11 +245,11 @@ English, mobile-friendly console for the people in §4.
 
 ## 9 · Pending decisions
 
-| # | Decision | Owner | Blocks | Status (30 Nov 2026) |
+| # | Decision | Owner | Blocks | Status (16 Dec 2026) |
 |---|---|---|---|---|
 | D1 | Who owns and raises budgets: the sponsor, the owner, or both by threshold? | Sponsor | FBR-51 | Open |
 | D2 | Do the approver and marketing roles need GitHub accounts, or is the console enough? **Recommendation:** console only, with GitHub accounts only for people who review code. | Owner | FBR-10, FBR-13, FBR-22 | Open |
-| D3 | Pilot Paperclip for one week first, or build the console directly? | Owner | Plan Phase 1 | Open (the console was built; the pilot result is not written down) |
+| D3 | Pilot Paperclip for one week first, or build the console directly? | Owner | Plan Phase 1 | **Decided 16 Dec 2026** (Gate G1): build the console directly. No pilot was run; see `phase1-results.md` |
 | D4 | Where production runs: a dedicated host, or a share of an existing one? | Owner | Plan Phase 3 | Open |
 | D5 | Model access for agents: subscription seats or API keys, and whether the provider's terms allow the chosen setup for unattended runs. **Verify before production use.** | Owner | FBR-40, FBR-50 | Open |
 | D6 | Which product becomes the second org? | Sponsor, owner | FBR-04 | **Resolved 27 Nov 2026** by the team that started Werk030. Each adopter makes this choice in its own docs. |
