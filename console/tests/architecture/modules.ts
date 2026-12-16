@@ -80,6 +80,7 @@ export const PATH_MODULE: Array<[string, string]> = [
   ['workers/queue.', 'runs'],
   ['workers/workspace.', 'runs'],
   ['workers/sandbox.', 'runs'],
+  ['workers/egress.', 'runs'],
   ['workers/publish.', 'runs'],
   ['workers/crew.', 'runs'],
   ['workers/scoring.', 'runs'],

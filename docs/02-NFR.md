@@ -82,6 +82,7 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 | FNFR-99 | Tamper-evident audit log *(added 16 Dec 2026, proposed)* | Each audit entry stores a hash over its own content and the previous entry's hash, per org, so an edited, deleted or reordered entry is found. Extends FNFR-38, whose grant check does not bind the table owner. Decision: FADR-11 | Test: change, delete and swap an entry as the table owner; the chain check names the first broken entry each time | F2 |
 | FNFR-100 | Approvals expire and bind to what was shown *(added 16 Dec 2026, proposed)* | A console approval stores a hash of the payload the person saw and an expiry time. If the payload changed or the time passed, the approval is refused and asked again. The expiry per approval kind is the owner's to set | Test: change the payload after the page loads, and decide after the expiry; both are refused and nothing proceeds | F2 |
 | FNFR-101 | Outsider text is fenced in one place *(added 16 Dec 2026, proposed)* | Every text a run did not get from the factory itself (issue, comment, handoff, page, file) reaches a prompt only through one helper that marks it as data. Today the worker puts the card title and the handoff into the prompt as they are. Supports FNFR-35; fencing lowers the risk and does not replace the permission checks | Test: text that contains the closing marker cannot end the fence; a static check finds no prompt built without the helper | F2 |
+| FNFR-105 | Closed network for agent runs *(added 16 Dec 2026)* | An agent run in the console's container reaches only the model's host and the hosts the operator lists, over HTTPS. It cannot reach the machine it runs on, the factory's own services or another run. Supports FNFR-35: an injected instruction has nowhere to send what it read, except a listed host | `tests/integration/sandbox.test.ts` on real Docker: direct connections, DNS, the host and an unlisted host all fail; a listed host answers | MVP |
 
 ## 5 · Privacy (GDPR)
 
@@ -159,7 +160,7 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 | FBR-20–FBR-26 (delivery) | FNFR-13, FNFR-21, FNFR-25, FNFR-26, FNFR-36, FNFR-90 |
 | FBR-30, FBR-31 (launch, no publishing) | FNFR-35, FNFR-92, FNFR-94 |
 | FBR-40–FBR-44 (agents, routines) | FNFR-06, FNFR-08, FNFR-11, FNFR-22 |
-| FBR-50–FBR-54 (governance, cost) | FNFR-32–FNFR-35, FNFR-38, FNFR-50–FNFR-52, FNFR-99–FNFR-103 |
+| FBR-50–FBR-54 (governance, cost) | FNFR-32–FNFR-35, FNFR-38, FNFR-50–FNFR-52, FNFR-99–FNFR-103, FNFR-105 |
 | FBR-60 (inbox) | FNFR-10, FNFR-14, FNFR-81–FNFR-83 |
 | G6 (lean footprint) | FNFR-01–FNFR-09, FNFR-37, FNFR-70, FNFR-71, FNFR-74 |
 | G8 (agents accountable) | FNFR-39, FNFR-98 |

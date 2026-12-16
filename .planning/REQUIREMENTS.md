@@ -131,6 +131,7 @@ Targets and verification methods are in `docs/02-NFR.md`; one line each here.
 - [ ] **FNFR-34** (MVP): Console/workers to crews calls are HMAC-SHA256-signed with a 300 s replay window and a service token; the user's JWT never goes downstream; an unsigned or replayed call returns 401.
 - [ ] **FNFR-35** (MVP): Text in issues, comments, pages and files cannot widen an agent's permissions or trigger an outward action without human approval.
 - [ ] **FNFR-36** (MVP): Agent runs write only inside their worktree; deletes outside it and pushes to protected branches are blocked.
+- [ ] **FNFR-105** (MVP, *added 16 Dec 2026, not counted in the 112*): A console agent run reaches only the model's host and the hosts the operator lists; not the host machine, the factory's services or another run.
 - [ ] **FNFR-37** (MVP): Imported Paperclip packages and crewAI pinned to exact versions; lockfiles committed; dependency audit plus gitleaks in CI; upgrades only through a PR with the adapter contract test. Owner resolution: register versions are floors, exact pins live in committed lockfiles.
 - [ ] **FNFR-38** (MVP): The audit log is append-only; no API edits or deletes entries; a database grant check proves it.
 - [ ] **FNFR-39** (MVP): Each agent is a principal of its own; GitHub actions go through the factory's GitHub App bot identity; commits, comments and PRs name the agent and the run (`Factory-Run: <run_id>` trailer, never `Co-Authored-By`).
@@ -316,6 +317,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FNFR-34 | Phase 5 | Pending | box 3.1; gap 8.1.5 |
 | FNFR-35 | Phase 4 | Pending | box 2.6 |
 | FNFR-36 | Phase 4 | Pending | guards exist; gap 8.2.5 |
+| FNFR-105 | Phase 4 | Built, red review owed | gap 8.2.5 |
 | FNFR-37 | Phase 2 | Partial | lockfiles, audits and gitleaks in CI (CI run of 7 Dec 2026). Gap: adapter contract test (Phase 3) |
 | FNFR-38 | Phase 4 | Pending | box 2.1; gap 8.2.1 |
 | FNFR-39 | Phase 3 | Pending | box 2.3 |

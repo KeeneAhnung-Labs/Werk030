@@ -320,8 +320,8 @@ called) catches up. Still open from 1: `approval_requests`. The items below are 
 4. Merge-gate approval accepts a `done` comment from **any** writer, including the PR author or the
    bot account agents run as (`impl/approval.py:77-135`). This conflicts with FRN-08.
 5. Guard hooks exit 0 on their own errors (fail open). They run inside the agent's own process.
-   OPA is never evaluated. Console runs have a container (11 Dec 2026) but no network isolation, and the
-   CLI lanes have neither. These belong in
+   OPA is never evaluated. Console runs have a container (11 Dec 2026) and a closed network (16 Dec 2026,
+   FNFR-105); the CLI lanes have neither. These belong in
    the security architecture (discovery work), not in quick fixes.
 6. `lane.sh` Codex backend sets `network.enabled=true`.
 
