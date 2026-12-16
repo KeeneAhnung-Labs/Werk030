@@ -1,6 +1,8 @@
 pub mod github_read;
 pub mod validate;
 pub mod merge_policy;
+pub mod merge_holds;
+pub mod merge_verify;
 pub mod gh_guard;
 pub mod card;
 pub mod wave_plan;

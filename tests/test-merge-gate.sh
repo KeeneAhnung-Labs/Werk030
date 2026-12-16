@@ -169,10 +169,69 @@ head_setup
 verify_only "$NOISE"
 RC=0; timed_gate >/dev/null || RC=$?
 [ "$RC" -eq 0 ] || fail "a noisy verify command must finish and merge, got $RC"
-verify_only "$NOISE; echo THE-LAST-LINE >&2; false"
+WITH_PR="git merge-base --is-ancestor $SHA HEAD"  # true only where the PR is merged in
+verify_only "$WITH_PR || exit 0; $NOISE; echo THE-LAST-LINE >&2; false"
 RC=0; OUT=$(timed_gate) || RC=$?
 [ "$RC" -eq 2 ] || fail "a noisy failing command should exit 2, got $RC"
 case "$OUT" in *THE-LAST-LINE*) ;; *) fail "the failure must show the end of the command's output" ;; esac
+teardown
+
+# land: someone else merges into the base while the gate verifies (another machine, or by hand).
+land_setup() {
+  head_setup
+  git -C "$TMP" config user.email t@t; git -C "$TMP" config user.name t
+  git clone -q -b staging "$ORIGIN" "$TMP/other"
+  cat > "$TMP/land.sh" <<LAND
+cd "$TMP/other" && echo x >> breaker.txt && git add . \
+  && git -c user.email=t@t -c user.name=t commit -qm land && git push -q origin staging
+LAND
+  WITH_PR="git merge-base --is-ancestor $SHA HEAD"
+}
+
+# 27 — the base moves during verify, and the PR breaks on the new base: caught, not merged.
+land_setup
+verify_only "[ -e $TMP/moved ] || { touch $TMP/moved; sh $TMP/land.sh; }; ! { test -e breaker.txt && $WITH_PR; }"
+RC=0; OUT=$(timed_gate) || RC=$?
+[ "$RC" -eq 2 ] || fail "a PR that breaks on the moved base should exit 2, got $RC: $OUT"
+grep -q '^pr merge' "$GH_LOG" && fail "no merge on a base that was never verified"
+# 27b — still green on the new base: merged, after a second proof.
+teardown; land_setup
+verify_only "echo run >> $TMP/runs; [ -e $TMP/moved ] || { touch $TMP/moved; sh $TMP/land.sh; }"
+RC=0; OUT=$(timed_gate) || RC=$?
+[ "$RC" -eq 0 ] || fail "a PR that is green on the moved base should merge, got $RC: $OUT"
+[ "$(wc -l < "$TMP/runs")" -eq 2 ] || fail "a moved base must be verified again"
+# 27c — a base that moves every time never merges unproven; the next wave retries.
+teardown; land_setup
+verify_only "sh $TMP/land.sh"
+RC=0; OUT=$(timed_gate) || RC=$?
+[ "$RC" -eq 4 ] || fail "a base that keeps moving should exit 4, got $RC: $OUT"
+grep -q '^pr merge' "$GH_LOG" && fail "no merge while the base keeps moving"
+teardown
+
+# 28 — a base that can't be fetched halts: an old local copy proves nothing.
+head_setup
+git -C "$TMP" remote set-url origin "$TMP/gone.git"
+RC=0; STUB_OID="$SHA" gate --expect-head "$SHA" >/dev/null 2>&1 || RC=$?
+[ "$RC" -eq 79 ] || fail "an unreachable base should halt (79), got $RC"
+grep -q '^pr merge' "$GH_LOG" && fail "no merge on an old copy of the base"
+teardown
+
+# 29 — a command that fails once and then passes is flaky, not a stale branch.
+head_setup
+verify_only "[ -e $TMP/flaked ] || { touch $TMP/flaked; false; }"
+RC=0; OUT=$(timed_gate) || RC=$?
+[ "$RC" -eq 0 ] || fail "a flaky command should not stop the merge, got $RC: $OUT"
+case "$OUT" in *FLAKY*) ;; *) fail "a flaky command must be named, got: $OUT" ;; esac
+teardown
+
+# 30 — a command that fails on the base too: a person fixes the base; the PR is not bounced.
+head_setup
+verify_only "false"
+RC=0; OUT=$(timed_gate) || RC=$?
+[ "$RC" -eq 8 ] || fail "a broken base should exit 8, got $RC: $OUT"
+case "$OUT" in *"needs-you: fix staging first: \`false\` fails there without this PR"*) ;; *) fail "the broken base must be named, got: $OUT" ;; esac
+case "$OUT" in *"approval-request: "*) ;; *) fail "a broken base needs a request, or done can't resume the card" ;; esac
+[ -z "$(git -C "$TMP" worktree list --porcelain | grep factory-merge-)" ] || fail "scratch worktrees must be removed"
 teardown
 
 echo "PASS: test-merge-gate.sh (lock, readiness and head-guard scenarios)"

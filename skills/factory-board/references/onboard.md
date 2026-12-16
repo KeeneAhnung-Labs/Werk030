@@ -320,7 +320,8 @@ Write it atomically (temp file + rename) after every answer. A halt never loses 
        sets merge_policy.allow_auto_on_production: true (run.md's guard needs it).
        → merge_policy.default "auto" | "human"; auto_max_lines 400 (lockfiles, generated,
          snapshots, migration SQL not counted); always_human = schema defaults (money, auth,
-         destructive schema). A matching PR parks in Blocked with 🙋.
+         destructive schema). CI and deployment files, lockfiles, guard config and weakened
+         tests always wait for a person too. A matching PR parks in Blocked with 🙋.
     b. "Push guard" — "Block pushing straight to main?" [Yes (Recommended for a repo with
        commits) / No]. Skipped when settings.json already wires guard-protected-push.py. Script
        missing (--no-hooks install) → record the answer and say: "Run ./install.sh --no-hooks

@@ -3,16 +3,20 @@ use std::env;
 use std::fs;
 use std::io::Write as IoWrite;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use super::merge_verify::{Proof, Scratch, Stop};
 use super::{github_read, helpers};
 
 fn now_secs() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0) }
 
-struct LockGuard { path: PathBuf }
+pub(super) struct LockGuard { path: PathBuf }
 
 impl LockGuard {
+    /// Restarts the stale-after clock, so a long proof is never reaped while it still runs.
+    pub(super) fn touch(&self) { let _ = fs::write(self.path.join("at"), now_secs().to_string()); }
+
     fn acquire(lock_dir: &Path, timeout: i64, stale_after: i64) -> Option<Self> {
         let mut waited = 0i64;
         loop {
@@ -44,18 +48,7 @@ impl Drop for LockGuard {
     fn drop(&mut self) { let _ = fs::remove_dir_all(&self.path); }
 }
 
-fn say(pr: &str, msg: &str) { eprintln!("[merge-gate #{}] {}", pr, msg); }
-
-// Output goes straight to the file: an unread pipe fills up, and the command never finishes.
-fn run_verify(cmd: &str, dir: &Path, log: &Path) -> bool {
-    let log = fs::File::create(log).ok().and_then(|f| Some((f.try_clone().ok()?, f)));
-    let (out, err) = match log {
-        Some((out, err)) => (Stdio::from(out), Stdio::from(err)),
-        None => (Stdio::null(), Stdio::null()),
-    };
-    Command::new("sh").args(["-c", cmd]).current_dir(dir).stdout(out).stderr(err)
-        .status().map(|s| s.success()).unwrap_or(false)
-}
+pub(super) fn say(pr: &str, msg: &str) { eprintln!("[merge-gate #{}] {}", pr, msg); }
 
 fn pr_head(github_read_path: &str, pr: &str, repo: &str) -> Result<(String, String), i32> {
     let mut args = vec!["pr".to_string(), "view".to_string(), pr.to_string(),
@@ -183,7 +176,7 @@ pub fn run(args: Vec<String>) -> i32 {
     let lock_dir = PathBuf::from(&repo_path).join(".claude/factory-board/inflight/merge.lock");
     if let Some(parent) = lock_dir.parent() { let _ = fs::create_dir_all(parent); }
 
-    let _lock = match LockGuard::acquire(&lock_dir, lock_timeout, stale_after) {
+    let lock = match LockGuard::acquire(&lock_dir, lock_timeout, stale_after) {
         Some(l) => l,
         None => { say(&pr_num, &format!("could not take the merge lock within {}s", lock_timeout)); return 4; }
     };
@@ -257,40 +250,23 @@ pub fn run(args: Vec<String>) -> i32 {
         return 7;
     }
 
-    // Fetch and merge base
-    let _ = Command::new("git").args(["-C", &repo_path, "fetch", "origin", &head_ref, &base, "--quiet"]).status();
-    let scratch = std::env::temp_dir().join(format!("factory-merge-scratch-{}", std::process::id()));
-    let _ = fs::create_dir_all(&scratch);
-    let _scratch_guard = ScratchGuard { repo: repo_path.clone(), path: scratch.clone() };
-    let wt_ok = Command::new("git")
-        .args(["-C", &repo_path, "worktree", "add", "--detach", &scratch.to_string_lossy(), &head_sha, "--quiet"])
-        .status().map(|s| s.success()).unwrap_or(false);
-    if !wt_ok { say(&pr_num, &format!("could not create a scratch worktree for {}@{}", head_ref, head_sha)); return 5; }
-    let merge_ok = Command::new("git").args(["-C", &scratch.to_string_lossy(), "merge", &format!("origin/{}", base), "--no-edit", "--quiet"]).status().map(|s| s.success()).unwrap_or(false);
-    if !merge_ok {
-        let conflicts = Command::new("git").args(["-C", &scratch.to_string_lossy(), "diff", "--name-only", "--diff-filter=U"])
-            .output().map(|o| String::from_utf8_lossy(&o.stdout).replace('\n', " ")).unwrap_or_default();
-        say(&pr_num, &format!("the base does not merge in cleanly — conflicts: {}", conflicts));
-        say(&pr_num, "this is a rebase pass for the Builder lane, not a Blocked card");
-        return 5;
-    }
-
-    // Run verify commands
-    for cmd in &verify {
-        say(&pr_num, &format!("verify: {}", cmd));
-        let log_path = scratch.join(".verify.log");
-        let status = run_verify(cmd, &scratch, &log_path);
-        if !status {
-            say(&pr_num, &format!("FAILED: {}", cmd));
-            let log = fs::read(&log_path).unwrap_or_default();
-            let log = String::from_utf8_lossy(&log);
-            let lines: Vec<&str> = log.lines().collect();
-            for line in &lines[lines.len().saturating_sub(30)..] { eprintln!("{}", line); }
-            say(&pr_num, &format!("the branch is stale against {} — send it back to Build for a rebase pass", base));
-            return 2;
+    // Prove the merged result. A head that isn't on origin fails the worktree below.
+    let _ = Command::new("git").args(["-C", &repo_path, "fetch", "origin", &head_ref, "--quiet"]).status();
+    let proof = Proof { pr: &pr_num, repo_path: &repo_path, head_sha: &head_sha, base: &base, verify: &verify, lock: &lock };
+    let mut base_sha = match proof.fetch_base() { Ok(sha) => sha, Err(code) => return code };
+    let Some(scratch) = Scratch::create(&repo_path, &head_sha, "scratch") else {
+        say(&pr_num, &format!("could not create a scratch worktree for {}@{}", head_ref, head_sha)); return 5;
+    };
+    let stopped = |stop: Stop| match stop {
+        Stop::Exit(code) => code,
+        Stop::BaseBroken(cmd) => {
+            println!("needs-you: fix {} first: `{}` fails there without this PR", base, cmd);
+            request_approval(&approval_script, &repo, &pr_num, &head_sha, &plan);
+            say(&pr_num, &format!("{} is broken, not this PR — card → Blocked until a person fixes it", base));
+            8
         }
-    }
-    say(&pr_num, &format!("verified green against {} ({} command(s))", base, verify.len()));
+    };
+    if let Err(stop) = proof.prove(&scratch.path, &base_sha) { return stopped(stop); }
     if let Err(code) = github_read::check_halt() { return code; }
 
     // Migrations
@@ -306,7 +282,7 @@ pub fn run(args: Vec<String>) -> i32 {
             if dry { say(&pr_num, &format!("dry run: would migrate {}: {}", env_name, cmd)); continue; }
             say(&pr_num, &format!("migrate {}: {}", env_name, cmd));
             if let Err(code) = github_read::check_halt() { return code; }
-            let ok = Command::new("sh").args(["-c", cmd]).current_dir(&scratch).status().map(|s| s.success()).unwrap_or(false);
+            let ok = Command::new("sh").args(["-c", cmd]).current_dir(&scratch.path).status().map(|s| s.success()).unwrap_or(false);
             if !ok { say(&pr_num, &format!("FAILED: migrate {}", env_name)); failed_needs.push(format!("{}   # {}: failed in the merge gate — fix, run it, then mark done", cmd, env_name)); }
         }
     }
@@ -319,6 +295,20 @@ pub fn run(args: Vec<String>) -> i32 {
             say(&pr_num, "🙋 needs you before this merges — card → Blocked with the commands above");
             return 8;
         }
+    }
+
+    // The lock is local: a person or another machine can land a merge while this one verifies.
+    // shortcut: GitHub can't pin the base in a merge, so the seconds after this check stay open;
+    // the "require branches to be up to date" branch rule closes them.
+    for round in 1.. {
+        let now = match proof.fetch_base() { Ok(sha) => sha, Err(code) => return code };
+        if now == base_sha { break; }
+        if round == 3 {
+            say(&pr_num, &format!("{} keeps moving; leave the card in Review for the next wave", base)); return 4;
+        }
+        say(&pr_num, &format!("{} moved to {} during the gate; verifying again", base, now));
+        if let Err(stop) = proof.prove(&scratch.path, &now) { return stopped(stop); }
+        base_sha = now;
     }
 
     if approved {
@@ -375,14 +365,6 @@ fn tempfile() -> Option<String> {
     Some(p.to_string_lossy().into_owned())
 }
 
-struct ScratchGuard { repo: String, path: PathBuf }
-impl Drop for ScratchGuard {
-    fn drop(&mut self) {
-        let _ = Command::new("git").args(["-C", &self.repo, "worktree", "remove", "--force", &self.path.to_string_lossy()]).status();
-        let _ = fs::remove_dir_all(&self.path);
-    }
-}
-
 // Returns Ok(()) on success, Err(code) on failure — propagates halt (79) exactly.
 fn fetch_pr_json(github_read_path: &str, pr: &str, repo: &str, kind: &str, fields: &str, out_path: &str) -> Result<(), i32> {
     let mut args = vec!["pr".to_string(), "view".to_string(), pr.to_string(), "--json".to_string(), fields.to_string()];
@@ -436,10 +418,10 @@ fn check_approval(script: &Path, repo: &str, pr: &str, head: &str, plan: &Value)
     if !script.exists() { return false; }
     let plan_str = plan.to_string();
     let out = Command::new("python3").args([script.to_string_lossy().as_ref(), "--repo", repo, "--pr", pr, "--head", head, "--plan", &plan_str]).output();
-    out.ok().filter(|o| o.status.success())
-        .and_then(|o| serde_json::from_slice::<Value>(&o.stdout).ok())
-        .and_then(|v| v.get("approved").and_then(Value::as_bool))
-        .unwrap_or(false)
+    let verdict = out.ok().filter(|o| o.status.success())
+        .and_then(|o| serde_json::from_slice::<Value>(&o.stdout).ok()).unwrap_or(Value::Null);
+    if let Some(why) = verdict.get("why").and_then(Value::as_str) { say(pr, &format!("approval: {}", why)); }
+    verdict.get("approved").and_then(Value::as_bool).unwrap_or(false)
 }
 
 fn request_approval(script: &Path, repo: &str, pr: &str, head: &str, plan: &Value) {

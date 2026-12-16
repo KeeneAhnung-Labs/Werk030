@@ -46,6 +46,9 @@ without a marker and still failed to typecheck.
 about behaviour, or resolving requires a product decision. That is a `❓` or `🧑` block with the
 usual template — and, per §4, a `blocked-by:` line.
 
+A command that fails once and then passes is flaky: the gate names it `FLAKY` and goes on. One that
+also fails on the base alone is not this PR's problem: that is exit 8, and a person fixes the base.
+
 ### The wave-start sweep
 
 Before planning any wave, `factory-wave-plan.sh` reports five lists the orchestrator must act on
