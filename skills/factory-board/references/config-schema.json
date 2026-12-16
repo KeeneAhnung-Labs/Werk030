@@ -166,6 +166,15 @@
     // a category exits the gate 7: no merge, card → Blocked 🙋 (the human merges
     // it, or comments "done" to approve and the next wave merges).
     // Setting this key replaces the whole default set; {} turns it off.
+    // Four more categories always hold, with no switch, because these changes
+    // decide how strict the checks are (factory-cli/src/cmd/merge_holds.rs):
+    //   infra         CI workflows, deployment files (Dockerfile, compose, Terraform, …)
+    //   dependencies  lockfiles
+    //   guards        .claude/, .agents/, .codex/, .opencode/, CODEOWNERS
+    //   tests         a test file deleted, a skip/only marker added, fewer assertion lines
+    // Every category except size, default and business is a red change: "done"
+    // must come from a person who neither opened the PR nor wrote a commit in it.
+    // A solo owner, with nobody else who can write, may still approve.
     // Globs: `**/` = any dirs (incl. none), `**` = anything, `*` = one segment.
     "always_human": {
       // Business requests and acceptance-gated PRs always need a human merge.
@@ -268,8 +277,9 @@
   // Shell commands proving the branch still BUILDS against the base branch as it
   // is right now. Run by factory-merge-gate.sh from the root of a scratch
   // worktree that already has the current base merged in, inside the merge lock,
-  // immediately before the squash-merge. Any non-zero exit sends the card back
-  // to Build for a rebase pass; it never Blocks.
+  // immediately before the squash-merge. A command that fails twice sends the
+  // card back to Build for a rebase pass; it Blocks only when the same command
+  // fails on the base without the PR, because then a person has to fix the base.
   //
   // Not optional in practice. GitHub's `mergeable: CLEAN` only answers "does the
   // text conflict" — it says nothing about whether the result compiles. On

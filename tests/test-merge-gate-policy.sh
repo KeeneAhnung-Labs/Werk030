@@ -90,8 +90,10 @@ BIG=$(jq -cn '{labels: [], body: "", additions: 2300, deletions: 0, files: [
   {path: "src/api/__generated__/types.ts", additions: 400, deletions: 0},
   {path: "db/migrations/001_add.sql", additions: 200, deletions: 0}], changedFiles: 5}')
 cfgset '.migrations = {allowed_envs: ["test"], target_env: "test", commands: {test: "true"}}'
-RC=0; STUB_OID="$SHA" STUB_META="$BIG" gate --expect-head "$SHA" >/dev/null 2>&1 || RC=$?
-[ "$RC" -eq 0 ] || fail "300 counted lines (rest excluded) should merge, got $RC"
+RC=0; OUT=$(STUB_OID="$SHA" STUB_META="$BIG" gate --expect-head "$SHA" 2>/dev/null) || RC=$?
+[ "$RC" -eq 7 ] || fail "a lockfile change should wait for a person, got $RC"
+[ "$(echo "$OUT" | grep -c '^human-gate: ')" -eq 1 ] && echo "$OUT" | grep -q '^human-gate: dependencies' \
+  || fail "300 counted lines (rest excluded) is under the cap; only the lockfile holds, got: $OUT"
 cfgset '.merge_policy = {auto_max_lines: 250}'
 RC=0; OUT=$(STUB_OID="$SHA" STUB_META="$BIG" gate --expect-head "$SHA" 2>/dev/null) || RC=$?
 [ "$RC" -eq 7 ] || fail "300 counted lines over cap 250 should exit 7, got $RC"
@@ -197,6 +199,23 @@ RC=0; STUB_OID="$SHA" STUB_META="$(meta money src/x.ts)" gate --expect-head "$SH
 [ "$RC" -eq 0 ] || fail "always_human {} should let a money label merge, got $RC"
 teardown
 
+# 17b — CI, lockfiles, guard config and weaker tests wait for a person even then.
+head_setup
+cfgset '.merge_policy = {default: "auto", always_human: {}}'
+for held in infra:.github/workflows/ci.yml dependencies:bun.lock guards:.claude/factory-board/configs/app.json; do
+  RC=0; OUT=$(STUB_OID="$SHA" STUB_META="$(meta "" "${held#*:}")" gate --expect-head "$SHA" 2>/dev/null) || RC=$?
+  [ "$RC" -eq 7 ] || fail "${held#*:} should wait for a person, got $RC"
+  echo "$OUT" | grep -q "^human-gate: ${held%%:*} — path ${held#*:}" || fail "the hold must name ${held#*:}, got: $OUT"
+  echo "$OUT" | grep -q '^approval-request: .*"second_person":true' || fail "a red hold must ask for another person, got: $OUT"
+done
+RC=0; OUT=$(STUB_OID="$SHA" STUB_META="$(meta "" src/a.test.ts)" \
+  STUB_DIFF='diff --git a/src/a.test.ts b/src/a.test.ts\n--- a/src/a.test.ts\n+++ b/src/a.test.ts\n@@ -0,0 +1 @@\n+it.skip("a", run)\n' \
+  gate --expect-head "$SHA" 2>/dev/null) || RC=$?
+[ "$RC" -eq 7 ] || fail "a skipped test should wait for a person, got $RC"
+echo "$OUT" | grep -q '^human-gate: tests — ' || fail "the skipped test must be named, got: $OUT"
+grep -q '^pr merge' "$GH_LOG" && fail "no held change may merge"
+teardown
+
 # 18 — a migration whose target env is allowed: the gate runs the configured
 #      command for each allowed env, then merges.
 head_setup
@@ -293,7 +312,7 @@ teardown
 
 # A real configured command still runs; a failed project check blocks the merge.
 head_setup
-jq '.verify_commands = ["", " ", "git rev-parse --verify nonexistent-ref"]' "$TMP/c.json" > "$TMP/failing.json"
+jq --arg c "! git merge-base --is-ancestor $SHA HEAD" '.verify_commands = ["", " ", $c]' "$TMP/c.json" > "$TMP/failing.json"
 RC=0; STUB_OID="$SHA" "$GATE" --config "$TMP/failing.json" --pr 1 --expect-head "$SHA" >/dev/null 2>&1 || RC=$?
 [ "$RC" -eq 2 ] || fail "failed configured project check must exit 2, got $RC"
 grep -q '^pr merge' "$GH_LOG" && fail "failed check must not merge"

@@ -131,8 +131,8 @@ const REVIEW_MEMORY = [
   // Truth-check brief is fixed (factory-review → Adversarial mode); a hand-written one once made over-building blocking.
   `Truth-check sub-agents get the fixed brief from factory-review → "Adversarial mode", verbatim. After collecting, reclass any Over-engineering Blocker to Should fix; it never decides merge or bounce.`,
   // Merge policy + migrations live in the gate (run-lanes.md → Merge protocol step 5).
-  `Merge only via factory-merge-gate.sh. Exit 7 = merge_policy says a human merges (money/auth/schema/size): Blocked with the 🙋 template quoting its human-gate lines; To unblock = merge it yourself, or comment done to approve.`,
-  `Exit 8 = 🙋 needs you (migration for a DB the robot may not touch, failed migrate, declared human step): Blocked with the 🙋 template, exact commands from its needs-you lines, label needs-you.`,
+  `Merge only via factory-merge-gate.sh. Exit 7 = merge_policy says a human merges (money/auth/schema/infra/dependencies/guards/tests/size): Blocked with the 🙋 template quoting its human-gate lines; To unblock = merge it yourself, or comment done to approve (someone other than the PR's author when approval-request says second_person).`,
+  `Exit 8 = 🙋 needs you (migration for a DB the robot may not touch, failed migrate, declared human step, a base that is broken without this PR): Blocked with the 🙋 template, exact commands from its needs-you lines, label needs-you.`,
 ]
 
 // GitHub budget (rate-limit-etiquette.md → "Price list"). Measured 2026-10-04: a

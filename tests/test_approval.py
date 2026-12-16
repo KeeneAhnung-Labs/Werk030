@@ -35,6 +35,29 @@ class ApprovalTests(unittest.TestCase):
     def test_current_request_allows_solo_owner(self):
         self.assertTrue(self.check()["approved"])
 
+    def red(self, approvers, alone=False):
+        request = approval.request_for("x/y", 9, HEAD, approval.scope_for(PLAN), another=True)
+        records = [comment("Reason tag: 🙋 needs you\n" + approval.marker(request), 1)]
+        records += [comment("done", 2 + i, login=login) for i, login in enumerate(approvers)]
+        return approval.validate(records, request, lambda login: "write", {"owner"}, lambda: alone)
+
+    def test_red_change_needs_someone_other_than_its_author(self):
+        verdict = self.red(["Owner"])
+        self.assertFalse(verdict["approved"])
+        self.assertIn("another person", verdict["why"])
+        self.assertEqual(self.red(["Owner", "colleague"])["approver"], "colleague")
+
+    def test_solo_owner_can_still_approve_a_red_change(self):
+        self.assertTrue(self.red(["owner"], alone=True)["approved"])
+
+    def test_only_red_holds_need_a_second_person(self):
+        for category, want in (("auth", True), ("infra", True), ("tests", True), ("size", False), ("default", False)):
+            self.assertEqual(approval.second_person({"human": [{"category": category, "why": "x"}]}), want, category)
+        self.assertFalse(approval.second_person({"human": [], "needs_you": ["run it"]}))
+
+    def test_request_without_the_second_person_mark_does_not_cover_a_red_change(self):
+        self.assertFalse(self.check(expected=dict(REQUEST, second_person=True))["approved"])
+
     def test_old_approval_never_covers_new_head(self):
         self.assertFalse(self.check(expected=dict(REQUEST, head="b" * 40))["approved"])
 
@@ -148,6 +171,28 @@ class GitHubTests(unittest.TestCase):
         self.assertTrue(self.github.check(9, HEAD, REQUEST["scope"])["approved"])
         self.assertTrue(any("--paginate" in c for c in self.calls))
         self.assertTrue(any("/collaborators/owner/permission" in c[-1] for c in self.calls))
+
+    def red_check(self, collaborators, **pr_fields):
+        """A red change the owner approved, read through the GitHub client."""
+        self.pr_page["data"]["repository"]["pullRequest"].update(pr_fields)
+        self.records[0]["body"] = approval.marker(dict(REQUEST, second_person=True))
+        base = self.github.read
+        people = [[{"login": login, "type": kind, "permissions": {"push": push}} for login, kind, push in collaborators]]
+        self.github.read = lambda *args: people if "/collaborators?" in args[-1] else base(*args)
+        return self.github.check(9, HEAD, REQUEST["scope"], another=True)["approved"]
+
+    def test_pr_opened_or_committed_by_the_approver_needs_another_person(self):
+        team = [("owner", "User", True), ("colleague", "User", True)]
+        opened = {"author": {"login": "owner", "__typename": "User"}}
+        bot = {"login": "factory", "__typename": "Bot"}
+        commit = {"commit": {"authors": {"nodes": [{"user": None}, {"user": {"login": "Owner"}}]}}}
+        self.assertFalse(self.red_check(team, **opened))
+        self.assertFalse(self.red_check(team, author=bot, commits={"nodes": [commit]}))
+        self.assertTrue(self.red_check(team, author=bot, commits={"nodes": []}))
+
+    def test_bots_and_readers_do_not_count_as_another_person(self):
+        others = [("owner", "User", True), ("factory[bot]", "Bot", True), ("visitor", "User", False)]
+        self.assertTrue(self.red_check(others, author={"login": "owner", "__typename": "User"}))
 
     def test_changed_remote_head_holds(self):
         self.pr_page["data"]["repository"]["pullRequest"]["headRefOid"] = "b" * 40

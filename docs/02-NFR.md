@@ -134,7 +134,7 @@ factory-board's own code, so the targets cap concurrency and idle processes as w
 
 | ID | Requirement | Target | Verified by | Prio |
 |---|---|---|---|---|
-| FNFR-90 | Proof bound to code | Every merged PR has verify-command output tied to its head SHA (existing merge gate) | Merge gate refuses without it | MVP |
+| FNFR-90 | Proof bound to code | Every merged PR has verify-command output tied to its head SHA and to the base SHA it merges into; a base that moves during the gate is verified again. A failure counts only when it repeats and the base alone passes *(revised 16 Dec 2026: the base SHA and the rerun)* | Merge gate refuses without it; `tests/test-merge-gate.sh` 27–30 | MVP |
 | FNFR-91 | Typed outputs | Lane and crew outputs are validated against schemas (e.g. factory-board's `STAGE_SCHEMA`). Invalid output is a failed run, never a silent pass | Fixture with malformed output | MVP |
 | FNFR-92 | Evals for non-code crews | The spec and launch crews each have a saved eval set (≥ 10 cases) that runs on every prompt/skill change; pass rate ≥ 90% | CI eval job | MVP |
 | FNFR-93 | Spec quality | ≥ 80% of proposed cards approved without edits after the first month (proposed) | Approval stats | F2 |

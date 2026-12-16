@@ -231,22 +231,27 @@ on the base branch**.
        --subject "<PR title>" --body-file <msg.md>
    <msg.md> = the PR's commit bullets, deduplicated, plus `Closes #<issue>` (writing-standard.md § 1).
    The gate takes the merge mutex, checks the PR head is still $HEAD, merges the CURRENT
-   base into a scratch worktree at $HEAD, runs `config.verify_commands`, and only then
-   squash-merges with `--match-head-commit $HEAD`. After a merge it runs `cleanup-wt --post-merge`
+   base into a scratch worktree at $HEAD, runs `config.verify_commands` (a failure is run
+   again), verifies again if the base moved meanwhile, and only then squash-merges with
+   `--match-head-commit $HEAD`. GitHub can't pin the base too, so turn on the branch rule
+   "require branches to be up to date" where people also merge by hand. After a merge it runs `cleanup-wt --post-merge`
    when the `.claude/hooks/cleanup-wt.py` hook is installed (local only; a cleanup failure never changes the exit). Route by exit code:
      9 → verification-readiness: halt the run and preserve card, approval, claims, and worktree. Repair `config.verify_commands` with the project's real checks, then restart explicitly. Never bounce to Build, retry a rebase, or bypass the gate.
      0 → merged; continue to step 4
-     2 → the branch no longer builds against the base → **rebase pass** (see [run-halts.md](run-halts.md) → The rebase pass)
+     2 → the branch no longer builds against the base: a verify command failed twice here and
+          passes on the base alone → **rebase pass** (see [run-halts.md](run-halts.md) → The rebase pass)
      3 → GitHub refused after a green verify (branch protection, required check)
           → Blocked with the §4 template; this one really is a human's
-     4 → another card holds the merge lock → leave the card in Review, next wave retries
+     4 → another card holds the merge lock, or the base kept moving during verify → leave the card in Review, next wave retries
      5 → the base does not merge in cleanly → **rebase pass** (see [run-halts.md](run-halts.md) → The rebase pass)
      6 → the PR head is not the commit you reviewed (a push after review, or during
           verify). Your evidence is void: leave the card in Review with a `[reviewer]`
           comment naming both shas; the next wave reviews the new head
      7 → merge_policy: a human merges this one. Stdout carries one
-          `human-gate: <money|auth|schema|size|default|policy> — <evidence>` line per
-          hit. Card Review → **Blocked** with the 🙋 template: `Why blocked` names the
+          `human-gate: <money|auth|schema|infra|dependencies|guards|tests|size|default|policy>
+          — <evidence>` line per hit. When `approval-request:` says `"second_person":true`,
+          `done` counts only from someone who neither opened the PR nor wrote a commit in
+          it: name that in `To unblock`. Card Review → **Blocked** with the 🙋 template: `Why blocked` names the
           category and evidence; `To unblock` = "[ ] review PR #<P> and merge it
           yourself" OR "[ ] comment `done` to approve — the next wave merges it";
           label `needs-you`, `blocked-by: -`. A human merge moves the card to Done the
@@ -255,7 +260,8 @@ on the base branch**.
      8 → 🙋 needs you. Stdout carries one `needs-you: <command>` line per human step
           (migration for an env outside `migrations.allowed_envs`, an allowed migrate
           command that failed, a `needs-you:` line in the PR body,
-          `migrations.human_steps`). Card Review → **Blocked** with the 🙋 template
+          `migrations.human_steps`, or a verify command that fails on the base without
+          this PR: a person fixes the base, then comments `done`). Card Review → **Blocked** with the 🙋 template
           (block-template.md → "🙋 Needs you"), the commands copied verbatim into
           `To unblock`, label `needs-you` on issue and PR, `blocked-by: -`. When the
           human comments `done` after the current pinned request, the wave planner

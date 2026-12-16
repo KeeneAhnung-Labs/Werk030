@@ -2,12 +2,12 @@ use regex::Regex;
 use serde_json::{json, Value};
 use std::fs;
 
+use super::merge_holds::{holds, LOCKFILES};
+
 const DEFAULT_AUTO_MAX_LINES: i64 = 400;
 
-const DEFAULT_SIZE_EXCLUDE: &[&str] = &[
-    "**/package-lock.json", "**/yarn.lock", "**/pnpm-lock.yaml", "**/bun.lockb", "**/bun.lock",
-    "**/npm-shrinkwrap.json", "**/Cargo.lock", "**/poetry.lock", "**/uv.lock", "**/Pipfile.lock",
-    "**/Gemfile.lock", "**/composer.lock", "**/go.sum", "**/Podfile.lock", "**/pubspec.lock",
+// Left out of the size count by default, together with LOCKFILES.
+const GENERATED: &[&str] = &[
     "**/generated/**", "**/__generated__/**", "**/*.generated.*", "**/*.gen.*",
     "**/*.min.js", "**/*.min.css", "**/*.map", "**/*.pb.go", "**/*_pb2.py",
     "**/__snapshots__/**", "**/*.snap",
@@ -35,7 +35,7 @@ fn glob_re(pattern: &str) -> Regex {
     Regex::new(&out).unwrap()
 }
 
-fn matches_globs(path: &str, globs: &[&str]) -> Option<String> {
+pub(super) fn matches_globs(path: &str, globs: &[&str]) -> Option<String> {
     for g in globs { if glob_re(g).is_match(path) { return Some(g.to_string()); } }
     None
 }
@@ -86,7 +86,7 @@ pub fn run(config_path: &str, meta_path: &str, diff_path: &str) -> i32 {
     let files_arr = meta.get("files").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]);
     let excl_arr: Vec<&str> = policy.get("size_exclude").and_then(Value::as_array)
         .map(|a| a.iter().filter_map(Value::as_str).collect())
-        .unwrap_or_else(|| DEFAULT_SIZE_EXCLUDE.to_vec());
+        .unwrap_or_else(|| [LOCKFILES, GENERATED].concat());
     let (size, mig_lines) = if !files_arr.is_empty() && files_arr.iter().all(|f| f.get("additions").is_some()) {
         let (mut s, mut m) = (0i64, 0i64);
         for f in files_arr {
@@ -127,6 +127,9 @@ pub fn run(config_path: &str, meta_path: &str, diff_path: &str) -> i32 {
             if let Some(h) = hit { human.push(json!({"category": cat, "why": h})); }
         }
     }
+
+    // Outside always_human on purpose: a config that replaces those categories keeps these.
+    human.extend(holds(&paths, &diff));
 
     let mut run: Vec<Value> = Vec::new();
     let mut needs: Vec<String> = Vec::new();

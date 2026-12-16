@@ -40,8 +40,28 @@ def scope_for(plan):
     return hashlib.sha256(json.dumps(relevant, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def request_for(repo, pr, head, scope):
-    return {"repo": repo.lower(), "pr": int(pr), "head": head, "scope": scope}
+# Holds about size or acceptance. Every other category is a red change (AGENTS.md → Change lanes).
+NOT_RED = {"size", "default", "business"}
+
+
+def second_person(plan):
+    """Whether someone other than the PR's own people has to approve."""
+    return any(hold.get("category") not in NOT_RED for hold in plan.get("human", []))
+
+
+def request_for(repo, pr, head, scope, another=False):
+    request = {"repo": repo.lower(), "pr": int(pr), "head": head, "scope": scope}
+    return dict(request, second_person=True) if another else request
+
+
+def people_behind(pr):
+    """Logins of the people whose account opened the PR or wrote a commit in it."""
+    author = pr.get("author") or {}
+    logins = [author.get("login")] if author.get("__typename") == "User" else []
+    # shortcut: the last 100 commits, page them if PRs ever grow past that.
+    for node in (pr.get("commits") or {}).get("nodes") or []:
+        logins += [(who.get("user") or {}).get("login") for who in node["commit"]["authors"]["nodes"]]
+    return {login.lower() for login in logins if login}
 
 
 def marker(request):
@@ -87,8 +107,10 @@ def trusted_blocks(comments, permission):
     return result
 
 
-def validate(comments, expected, permission):
-    """Pure verdict; permission(login) is a current repository permission lookup."""
+def validate(comments, expected, permission, authors=frozenset(), alone=lambda: False):
+    """Pure verdict; permission(login) is a current repository permission lookup.
+
+    authors are the people behind the PR; alone() says nobody else could approve (solo owner)."""
     def hold(why):
         return {"approved": False, "why": why}
 
@@ -115,6 +137,7 @@ def validate(comments, expected, permission):
             return hold("requester authority could not be verified")
         if not isinstance(request_comment.get("source"), int) or not request_comment.get("id"):
             return hold("request identity is missing")
+        own = None
         for comment in comments:
             if (not comment.get("id") or not DONE.fullmatch(comment.get("body") or "")
                     or comment.get("source") != request_comment.get("source")):
@@ -125,9 +148,14 @@ def validate(comments, expected, permission):
             author = comment.get("user") or {}
             if (author.get("type") == "User" and author.get("login")
                     and permission(author["login"]) in ("write", "maintain", "admin")):
+                if request.get("second_person") and author["login"].lower() in authors and not alone():
+                    own = author["login"]
+                    continue
                 return {"approved": True, "why": "trusted human confirmed the current request",
                         "request": request, "requestId": request_comment.get("id"),
                         "approvalId": comment.get("id"), "approver": author["login"]}
+        if own:
+            return hold(f"{own} is behind this PR; a red change needs done from another person with write access")
         return hold("waiting for a trusted human to comment done on the current request")
     except (ValueError, TypeError, KeyError):
         return hold("approval evidence is incomplete or unreadable")
@@ -142,7 +170,7 @@ class GitHub:
 
     @staticmethod
     def read(*args):
-        kind = ("approval" if "graphql" in args else "comments" if "--paginate" in args
+        kind = ("approval" if "graphql" in args else "comments" if "/comments?" in args[-1]
                 else "permission" if args[-1].endswith("/permission") else "json")
         return github_read.read(list(args), kind)[1]
 
@@ -153,6 +181,13 @@ class GitHub:
             value = self.read("api", f"repos/{self.repo}/collaborators/{login}/permission")
             self.permissions[login] = value.get("permission")
         return self.permissions[login]
+
+    def alone(self, authors):
+        """True when everyone who can approve is behind the PR, as with a solo owner."""
+        pages = self.read("api", "--paginate", "--slurp", f"repos/{self.repo}/collaborators?per_page=100")
+        writers = {user["login"].lower() for page in pages for user in page
+                   if user["type"] == "User" and user["permissions"]["push"]}
+        return writers <= authors
 
     def comments(self, number):
         pages = self.read("api", "--paginate", "--slurp",
@@ -171,7 +206,8 @@ class GitHub:
         # read in this same head-pinned snapshot.
         query = '''query($owner:String!,$repo:String!,$pr:Int!,$endCursor:String){
           repository(owner:$owner,name:$repo){defaultBranchRef{name}
-            pullRequest(number:$pr){headRefOid state baseRefName body
+            pullRequest(number:$pr){headRefOid state baseRefName body author{login __typename}
+            commits(last:100){nodes{commit{authors(first:10){nodes{user{login}}}}}}
             closingIssuesReferences(first:100,after:$endCursor){
               pageInfo{hasNextPage endCursor} nodes{number repository{nameWithOwner}}
             }}}}'''
@@ -201,10 +237,10 @@ class GitHub:
             raise ValueError("unreadable PR head, base or body")
         if base != default:
             issues |= body_links(body, self.repo)
-        return head, issues
+        return head, issues, people_behind(pr)
 
-    def check(self, number, head=None, scope=None, issue=None):
-        current_head, issues = self.pr(number)
+    def check(self, number, head=None, scope=None, issue=None, another=False):
+        current_head, issues, authors = self.pr(number)
         if issue is not None and issue not in issues:
             return {"approved": False, "why": "request issue is not linked to this PR"}
         if head is not None and current_head != head:
@@ -215,7 +251,9 @@ class GitHub:
         expected = {"repo": self.repo, "pr": number, "head": current_head}
         if scope is not None:
             expected["scope"] = scope
-        return validate(comments, expected, self.permission)
+        if another:
+            expected["second_person"] = True
+        return validate(comments, expected, self.permission, authors, lambda: self.alone(authors))
 
 
 def main():
@@ -230,7 +268,8 @@ def main():
     if args.request:
         if not args.pr or not args.head or not SHA.fullmatch(args.head) or not args.plan:
             ap.error("request requires --pr, full --head and --plan")
-        print(marker(request_for(args.repo, args.pr, args.head, scope_for(json.loads(args.plan)))))
+        plan = json.loads(args.plan)
+        print(marker(request_for(args.repo, args.pr, args.head, scope_for(plan), second_person(plan))))
         return
     if args.deps:
         graph = json.load(sys.stdin)
@@ -258,7 +297,8 @@ def main():
     if not args.pr or not args.head or not args.plan:
         ap.error("check requires --pr, --head and --plan")
     try:
-        result = GitHub(args.repo).check(args.pr, args.head, scope_for(json.loads(args.plan)))
+        plan = json.loads(args.plan)
+        result = GitHub(args.repo).check(args.pr, args.head, scope_for(plan), another=second_person(plan))
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
         result = {"approved": False, "why": "approval evidence could not be verified"}
     print(json.dumps(result))

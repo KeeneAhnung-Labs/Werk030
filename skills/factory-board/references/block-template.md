@@ -150,8 +150,11 @@ repost the same pending request on every poll or retry. Generic credential or
 product blocks without a PR remain manual; a bare `done` does not automate them.
 
 **Resume.** A human with current repository write, maintain or admin permission
-comments `done` after the newest request, in the same thread. This supports a solo
-owner approving their own PR. The planner verifies identity, permission, linked
+comments `done` after the newest request, in the same thread. When the request says
+`"second_person":true` (any hold except size, default or business), that person must
+not have opened the PR or written a commit in it; say so in the checklist: `- [ ] Someone
+other than <PR author> comments done`. A solo owner, with nobody else who can write,
+may still approve their own PR. The planner verifies identity, permission, linked
 PR and current full head before putting the card in `resume`; the Reviewer then
 re-runs the merge gate. The gate also verifies the current policy and human steps,
 re-verifies against the base, re-runs allowed migrations, and rechecks approval
