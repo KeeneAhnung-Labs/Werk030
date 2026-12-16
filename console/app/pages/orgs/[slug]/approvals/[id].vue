@@ -6,13 +6,12 @@ const slug = route.params.slug as string
 const id = route.params.id as string
 useHead({ title: 'Review approval' })
 
-type Card = { title?: string; problem?: string; fix?: string; ac?: string; risk?: string }
 interface Approval {
-  id: string; kind: string; status: string; payload: { cards?: Card[] }; decisionReason: string | null
+  id: string; kind: string; status: string; payload: ApprovalPayload; decisionReason: string | null
   createdAt: string; requestedBy: { id: string; name: string; kind: string } | null
 }
 const { data: approval, failed, pending, refresh } = await useApi<Approval>(`/api/orgs/${slug}/approvals/${id}`)
-const cards = computed<Card[]>(() => approval.value?.payload?.cards ?? [])
+const details = computed(() => approvalDetails(approval.value?.payload))
 const FIELDS = [['Problem', 'problem'], ['Solution', 'fix'], ['Acceptance criteria', 'ac']] as const
 
 const reason = ref('')
@@ -50,8 +49,15 @@ async function decide(decision: 'approved' | 'rejected' | 'sent-back') {
         </p>
       </div>
 
-      <FactoryState v-if="!cards.length" :icon="FileQuestion" title="No proposed cards" hint="This request has no card details to review." />
-      <article v-for="(card, i) in cards" :key="i" class="space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
+      <FactoryState v-if="!details.reviewable" :icon="FileQuestion" title="Nothing to review here"
+        hint="This request carries no details, so it cannot be approved. Send it back or reject it." />
+      <section v-if="details.prUrl || details.note" class="space-y-2 rounded-lg border border-border bg-card p-4 text-sm">
+        <h2 v-if="details.title || details.prUrl" class="text-base font-semibold">{{ details.title ?? 'Pull request' }}</h2>
+        <p v-if="details.note" class="whitespace-pre-wrap break-words"><span v-if="details.from" class="font-medium">{{ details.from }}: </span>{{ details.note }}</p>
+        <a v-if="details.prUrl" :href="details.prUrl" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center font-medium text-primary underline">Open the pull request</a>
+      </section>
+      <article v-for="(card, i) in details.cards" :key="i" class="space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
         <h2 class="text-base font-semibold">{{ card.title ?? 'Untitled card' }}</h2>
         <dl class="space-y-2">
           <template v-for="[label, key] in FIELDS" :key="key">
@@ -69,7 +75,7 @@ async function decide(decision: 'approved' | 'rejected' | 'sent-back') {
           <UTextarea v-model="reason" :rows="3" autofocus />
         </UFormGroup>
         <div class="flex flex-wrap gap-3">
-          <UButton color="success" :loading="busy" @click="decide('approved')"><CheckCircle class="size-4" aria-hidden="true" /> Approve</UButton>
+          <UButton color="success" :loading="busy" :disabled="!details.reviewable" @click="decide('approved')"><CheckCircle class="size-4" aria-hidden="true" /> Approve</UButton>
           <UButton color="gray" variant="outline" :disabled="busy || (choosing === 'sent-back' && !reason.trim())" @click="decide('sent-back')"><CornerUpLeft class="size-4" aria-hidden="true" /> Send back</UButton>
           <UButton color="error" variant="outline" :disabled="busy || (choosing === 'rejected' && !reason.trim())" @click="decide('rejected')"><XCircle class="size-4" aria-hidden="true" /> Reject</UButton>
         </div>

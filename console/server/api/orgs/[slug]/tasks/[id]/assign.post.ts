@@ -1,7 +1,8 @@
 import { eq, and, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDb } from '../../../../../db'
-import { tasks, agents, memberships, orgs, runs, activity } from '../../../../../db/schema'
+import { tasks, agents, memberships, orgs, activity } from '../../../../../db/schema'
+import { queueRun, wakeWorkers } from '../../../../../utils/run-queue'
 
 const body = z.object({ assigneeId: z.string().uuid() })
 
@@ -39,20 +40,8 @@ export default defineEventHandler(async (event) => {
     const [agent] = await db.select().from(agents)
       .where(and(eq(agents.id, parsed.data.assigneeId), eq(agents.orgId, org.id)))
     if (agent && !agent.pausedAt && task.status !== 'running') {
-      await db.insert(runs).values({
-        orgId: org.id,
-        taskId,
-        agentId: agent.id,
-        model: agent.model,
-        status: 'queued',
-      })
-      // Nudge workers via NATS if available (fire-and-forget)
-      try {
-        const { connect } = await import('@nats-io/transport-node')
-        const nc = await connect({ servers: process.env.NATS_URL ?? 'nats://localhost:4222', timeout: 2000 })
-        await nc.publish('factory.wake', new TextEncoder().encode(taskId))
-        await nc.drain()
-      } catch { /* workers will catch it on the 30 s poll */ }
+      await queueRun(db, org.id, taskId, agent)
+      await wakeWorkers(taskId)
     }
 
     return { assigned: true }

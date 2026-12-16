@@ -6,7 +6,7 @@ useHead({ title: 'Runs' })
 
 interface Run {
   id: string; status: string; agentName: string | null; cardTitle: string | null; cardNumber: number | null
-  costUsd: string | null; startedAt: string | null; finishedAt: string | null; createdAt: string
+  costUsd: string | null; startedAt: string | null; finishedAt: string | null; createdAt: string; exitState: string | null
 }
 const { data, failed, pending, refresh } = await useApi<Run[]>(`/api/orgs/${slug}/runs`)
 const runs = computed(() => data.value ?? [])
@@ -65,9 +65,13 @@ onUnmounted(() => { ws?.close(); ws = null })
         <tbody>
           <tr v-for="r in runs" :key="r.id" class="border-t border-border hover:bg-accent/40 [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-middle">
             <td><UBadge :color="RUN_COLOR[r.status] ?? 'gray'" size="xs" variant="soft" :class="r.status === 'running' ? 'animate-pulse' : ''">{{ r.status }}</UBadge></td>
-            <td class="max-w-[16rem]">
+            <td class="min-w-[14rem] max-w-[16rem]">
               <span v-if="r.cardTitle" class="block truncate" :title="r.cardTitle"><span class="font-mono text-muted-foreground">#{{ r.cardNumber }}</span> {{ r.cardTitle }}</span>
               <span v-else class="text-muted-foreground">No linked card</span>
+              <p v-if="r.exitState" class="mt-0.5 max-h-24 overflow-y-auto whitespace-normal break-words text-xs"
+                :class="r.status === 'failed' ? 'text-error' : 'text-muted-foreground'">{{ r.exitState }}</p>
+              <a v-if="pullRequestLink(r.exitState)" :href="pullRequestLink(r.exitState)" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center text-xs font-medium text-primary underline">Open pull request</a>
             </td>
             <td class="text-xs text-muted-foreground">{{ r.agentName ?? NONE }}</td>
             <td class="text-xs text-muted-foreground" data-allow-mismatch="text">{{ timeAgo(r.startedAt) }}</td>

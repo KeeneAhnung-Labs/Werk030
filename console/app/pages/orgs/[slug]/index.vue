@@ -53,6 +53,8 @@ const setup = computed(() => {
   <div class="px-4 py-6 md:px-6 space-y-6">
     <h1 class="text-xl font-semibold tracking-tight">Dashboard</h1>
 
+    <FactoryNeedsYou :slug="slug" />
+
     <section aria-labelledby="waiting-title" class="space-y-3">
       <h2 id="waiting-title" class="text-sm font-semibold">Waiting for approval</h2>
       <FactoryLoadError v-if="approvals.failed.value" what="approvals" @retry="approvals.refresh" />

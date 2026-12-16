@@ -15,6 +15,7 @@ export default defineEventHandler(async (event) => {
         inputTokens: runs.inputTokens, outputTokens: runs.outputTokens,
         costUsd: runs.costUsd, startedAt: runs.startedAt, finishedAt: runs.finishedAt,
         createdAt: runs.createdAt,
+        exitState: runs.exitState,
         agentName: agents.name,
         cardTitle: cards.title,
         cardNumber: cards.githubNumber,
