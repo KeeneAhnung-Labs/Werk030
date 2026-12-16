@@ -330,6 +330,9 @@ called) catches up. Still open from 1: `approval_requests`. The items below are 
 1. **Two drifting copies** of the lane glue: `stf/src/cmd/impl/*` (embedded with `include_str!`)
    and `scripts/factory-*`. 11 of 12 pairs differ today, and only `github_read.py` is identical. Keep one
    source; the shim should call the binary.
+   **Done 16 Dec 2026.** `status_render`, `github_read` and `skills_ready` are embedded from `scripts/`. `lane`,
+   `approval`, `status` and `collect-state` still exist twice, because the script hands over to the binary;
+   `tests/test_lane_script_copies.py` and `tests/test_opencode_lane.py` fail when a pair differs.
 2. Default model IDs are hardcoded (`agents.model` default `claude-sonnet-4-6`, crew prompts). Put
    them in config. This also matters for agent-neutrality later.
 3. `spike/adapter` and the `@paperclipai/adapter-claude-local` plan: the package isn't in

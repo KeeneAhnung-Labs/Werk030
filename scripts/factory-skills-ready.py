@@ -436,6 +436,5 @@ def main(argv=None):
         return 64
 
 if __name__ == '__main__':
-    # Runs here, not via `factory skills-ready`: that embeds an older copy without
-    # factory-github-read.py beside it, so --hydrate fails.
+    # Runs here, not via `factory skills-ready`: that embeds this file, so it would only call itself.
     sys.exit(main())
