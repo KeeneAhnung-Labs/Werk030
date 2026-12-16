@@ -287,6 +287,13 @@ and no permission mode is set for it. Items 3, 5 and 6 below are as found; 3 was
 
 ### 8.2 Security (convention, not enforcement)
 
+**Fixed 16 Dec 2026: the audit-log half of 1, and items 2 and 3** (migration `0012`, `server/middleware/org.ts`,
+`server/api/github/webhook.post.ts`, `tests/integration/guards.test.ts`). The database refuses changes to old
+`activity` rows, for the table's owner too; an owner can still drop the trigger, so a separate application role
+is open until there is a production host (D4). A webhook delivery that cannot be saved answers 500 and is safe to
+send again, but GitHub does not resend by itself: someone presses "Redeliver", or the poll sync (§8.1.6, never
+called) catches up. Still open from 1: `approval_requests`. The items below are as found.
+
 1. Audit log append-only by convention only: the `REVOKE` is commented out
    (`migrations/0001_initial.sql:49-50`). The `approval_requests` REVOKE doesn't bind the table owner,
    and the decide endpoints update it anyway.

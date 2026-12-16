@@ -31,8 +31,9 @@ export default defineEventHandler(async (event) => {
   try {
     member = await findMember(useDb(), session.zitadelId, { slug })
   } catch (err) {
+    // Who may enter is unknown, so nobody does. `_degraded` is for data, never for an access check (FNFR-31).
     console.error('[org guard]', err)
-    return { _degraded: true }
+    throw createError({ statusCode: 503 })
   }
   // 404, not 403: outsiders must not learn which orgs exist (FNFR-31)
   if (!member) throw createError({ statusCode: 404 })

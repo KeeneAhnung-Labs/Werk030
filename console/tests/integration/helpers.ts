@@ -22,7 +22,7 @@ export async function cookieFor(zitadelId: string, secret = SECRET): Promise<str
 
 export async function startConsole(env: TestEnv, port: number): Promise<{ kill: () => void }> {
   const server = Bun.spawn(['node', ENTRY], {
-    env: { ...process.env, PORT: String(port), NODE_ENV: 'production', DATABASE_URL: env.pgUrl, NATS_URL: env.natsUrl, SESSION_SECRET: SECRET },
+    env: { ...process.env, PORT: String(port), NODE_ENV: 'production', DATABASE_URL: env.pgUrl, NATS_URL: env.natsUrl, SESSION_SECRET: SECRET, GITHUB_WEBHOOK_SECRET: SECRET },
     stdout: 'ignore', stderr: 'inherit',
   })
   for (let i = 0; i < 100; i++) {
