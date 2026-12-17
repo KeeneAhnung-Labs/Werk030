@@ -1,5 +1,6 @@
 // HTTP authorization matrix against a production build (dev mock login is compiled out there).
 // Run: bun run build && bun test tests/integration/authz.test.ts   (skipped when there is no build)
+import { returnPage } from '../../server/utils/session'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -59,6 +60,14 @@ describe.skipIf(!existsSync(ENTRY))('authorization over HTTP', () => {
       expect(res.status).toBe(302)
       expect(res.headers.get('location')).toBe('/api/auth/login')
     }
+  })
+
+  test('a signed-out person comes back to the page they asked for, and only to our own pages', async () => {
+    const cookies = async (path: string) => (await call(null, 'GET', path)).headers.getSetCookie().find((c) => c.startsWith('after_login='))
+    expect(await cookies('/orgs/acme/approvals/1?x=y')).toStartWith(`after_login=${encodeURIComponent('/orgs/acme/approvals/1')};`)
+    expect(await cookies('/api/orgs/acme/agents')).toBeUndefined()
+    expect(returnPage('/orgs/acme/approvals/1')).toBe('/orgs/acme/approvals/1')
+    for (const bad of [undefined, '', '//evil.example', 'https://evil.example', '/orgs//evil.example@x', '/orgs/..\\evil', '/api/auth/login', '/me/inbox\n']) expect(returnPage(bad)).toBe('/orgs')
   })
 
   test('an outsider gets 404 on every org route', async () => {

@@ -98,11 +98,15 @@ describe.skipIf(noDocker)('agent sandbox (real Docker)', () => {
 
   test('Stop kills the container', async () => {
     const stop = new AbortController()
-    setTimeout(() => stop.abort(), 1500)
-    const started = Date.now()
-    await expect(runInSandbox('stopme', ws, ['sleep', '120'], stop.signal)).rejects.toThrow('sandbox failed')
-    expect(Date.now() - started).toBeLessThan(20_000)
-    expect(execFileSync('docker', ['ps', '-q', '--filter', 'name=factory-run-stopme']).toString()).toBe('')
+    const up = () => execFileSync('docker', ['ps', '-q', '--filter', 'name=factory-run-stopme']).toString()
+    const run = runInSandbox('stopme', ws, ['sleep', '120'], stop.signal).catch((e: Error) => e.message)
+    for (let i = 0; i < 100 && !up(); i++) await Bun.sleep(200)
+    expect(up()).not.toBe('')
+    const stopped = Date.now()
+    stop.abort()
+    expect(await run).toContain('sandbox failed')
+    expect(Date.now() - stopped).toBeLessThan(20_000)
+    expect(up()).toBe('')
     expect(left('stopme')).toEqual([])
   }, 60_000)
 

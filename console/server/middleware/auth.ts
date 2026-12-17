@@ -1,5 +1,5 @@
-import { deleteCookie, getCookie, getHeader, sendRedirect } from 'h3'
-import { DEV_SESSION, SESSION_COOKIE, readSession, type SessionData } from '../utils/session'
+import { deleteCookie, getCookie, getHeader, sendRedirect, setCookie } from 'h3'
+import { DEV_SESSION, RETURN_COOKIE, SESSION_COOKIE, readSession, returnPage, type SessionData } from '../utils/session'
 import { isAgentPath } from '../utils/access'
 import { verifyAgentToken, type AgentClaims } from '../utils/agent-token'
 
@@ -43,5 +43,8 @@ export default defineEventHandler(async (event) => {
     return
   }
   if (raw) deleteCookie(event, SESSION_COOKIE)
+  // So a link in a mail still opens its decision after signing in (FNFR-83)
+  const page = returnPage(path.split('?')[0])
+  if (page !== '/orgs') setCookie(event, RETURN_COOKIE, page, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 600, path: '/' })
   return sendRedirect(event, '/api/auth/login')
 })

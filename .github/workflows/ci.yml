@@ -62,14 +62,21 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: console
         run: bun run build
+      - name: A browser for the phone and accessibility tests (FNFR-81, FNFR-82)
+        if: runner.os == 'Linux'
+        working-directory: console
+        run: bunx playwright install --with-deps --only-shell chromium
       - name: Console tests
+        if: runner.os != 'Linux'
         working-directory: console
         run: bun test tests
-      - name: Coverage report (FNFR-72 reporting; the threshold comes in Phase 5)
+      - name: Console tests, with the coverage limit on the domain modules (FNFR-72)
         if: runner.os == 'Linux'
         working-directory: console
         run: |
+          set -o pipefail
           bun test tests --coverage 2>&1 | tee coverage.txt
+          bun tests/coverage-gate.ts coverage.txt
           { echo '### bun test coverage'; echo '```'; grep -E '^(File|All files|-)' coverage.txt || tail -40 coverage.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: crews dependencies (locked)

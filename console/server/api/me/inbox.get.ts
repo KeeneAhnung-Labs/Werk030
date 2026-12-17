@@ -1,4 +1,4 @@
-import { eq, and, desc } from 'drizzle-orm'
+import { eq, and, desc, getTableColumns } from 'drizzle-orm'
 import { useDb } from '../../db'
 import { approvalRequests, principals, memberships, orgs, tasks, cards } from '../../db/schema'
 
@@ -16,27 +16,17 @@ export default defineEventHandler(async (event) => {
   try {
     const db = useDb()
     // Only approvals assigned to me in orgs I still belong to
-    const rows = (await db.select({ approval: approvalRequests, orgSlug: orgs.slug, orgName: orgs.name }).from(approvalRequests)
+    const rows = await db.select({ ...getTableColumns(approvalRequests), orgSlug: orgs.slug, orgName: orgs.name, taskTitle: cards.title }).from(approvalRequests)
       .innerJoin(orgs, eq(orgs.id, approvalRequests.orgId))
       .innerJoin(memberships, and(
         eq(memberships.principalId, approvalRequests.assigneeId),
         eq(memberships.orgId, approvalRequests.orgId),
       ))
       .innerJoin(principals, eq(principals.id, memberships.principalId))
+      .leftJoin(tasks, eq(tasks.id, approvalRequests.taskId)).leftJoin(cards, eq(cards.id, tasks.cardId))
       .where(and(eq(principals.zitadelId, session.zitadelId), eq(approvalRequests.status, 'pending')))
-      .orderBy(desc(approvalRequests.createdAt)).limit(50)).map((r) => ({ ...r.approval, orgSlug: r.orgSlug, orgName: r.orgName }))
-    const enriched = await Promise.all(rows.map(async (r) => {
-      let taskTitle: string | null = null
-      if (r.taskId) {
-        const [t] = await db.select({ cardId: tasks.cardId }).from(tasks).where(eq(tasks.id, r.taskId))
-        if (t?.cardId) {
-          const [c] = await db.select({ title: cards.title }).from(cards).where(eq(cards.id, t.cardId))
-          taskTitle = c?.title ?? null
-        }
-      }
-      return { ...r, taskTitle, kindLabel: KIND_LABELS[r.kind] ?? r.kind }
-    }))
-    return enriched
+      .orderBy(desc(approvalRequests.createdAt)).limit(50)
+    return rows.map((r) => ({ ...r, kindLabel: KIND_LABELS[r.kind] ?? r.kind }))
   } catch (err: unknown) {
     if ((err as { statusCode?: number }).statusCode) throw err
     return { _degraded: true }

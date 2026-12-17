@@ -50,8 +50,8 @@ cd console && bun test tests
 # Integration tests (need Docker running)
 cd console && bun test tests/integration
 
-# E2E tests (need running server)
-cd console && playwright test
+# Browser and speed tests (need Docker, a build and a browser; skipped without them)
+cd console && bun run build && bunx playwright install chromium && bun test tests/integration/browser.test.ts tests/integration/speed.test.ts
 
 # crews linting + tests
 cd crews && uv run ruff check . && uv run pytest -m "not live"

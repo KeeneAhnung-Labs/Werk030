@@ -3,8 +3,9 @@ import { and, eq } from 'drizzle-orm'
 import { approvalRequests, repoLinks, type Run, type Task } from '../db/schema'
 import type { Db } from '../db'
 import { logActivity } from './activity'
+import { approvalLink } from './approval-link'
 import { approverFor, ownerOf, type Decider } from './approver'
-import { recordNotification, sendEmail } from './email'
+import { consoleUrl, recordNotification, sendEmail } from './email'
 import { issueWriter } from './github-issues'
 import { GITHUB, type GitHubIo } from './github-token'
 import { mirrorItem } from './mirror'
@@ -15,11 +16,12 @@ export interface Request { number: number; title: string; url: string; labels: s
 
 type Writer = Awaited<ReturnType<typeof issueWriter>>
 
-async function ask(db: Db, run: Run, to: Decider, kind: 'spec-approval' | 'agent-ask', taskId: string, payload: object): Promise<void> {
+async function ask(db: Db, run: Run, to: Decider, kind: 'spec-approval' | 'agent-ask', taskId: string, payload: object): Promise<string> {
   const [row] = await db.insert(approvalRequests)
     .values({ orgId: run.orgId, kind, taskId, runId: run.id, requestedBy: run.agentId, assigneeId: to.id, payload }).returning({ id: approvalRequests.id })
   await recordNotification(db, { orgId: run.orgId, recipientId: to.id, kind, refId: row!.id })
   await logActivity(db, { orgId: run.orgId, actorId: run.agentId, action: 'approval_requested', targetType: 'approval_request', targetId: row!.id, detail: { kind } })
+  return row!.id
 }
 
 /** One card: the issue, the link to its request, then the approval. Returns "#12", with a note when the link failed. */
@@ -58,16 +60,18 @@ export async function proposeCards(
   const writer = await issueWriter(link, io)
 
   const question = decision || missing
+  let page = consoleUrl('/me/inbox')
   if (question) {
     await writer.comment(request.number, `[spec-agent] [${decision ? 'pending decision' : 'needs info'}]\n${question}`)
-    await db.transaction((tx) => ask(tx, run, to, 'agent-ask', task.id, { from: 'Spec agent', text: question, issue_title: request.title, issue_url: request.url }))
+    const id = await db.transaction((tx) => ask(tx, run, to, 'agent-ask', task.id, { from: 'Spec agent', text: question, issue_title: request.title, issue_url: request.url }))
+    page = await approvalLink(db, id)
   }
   const numbers: string[] = []
   for (const card of cards) numbers.push(await fileCard(db, run, link, request, writer, card, to))
 
   if (to.email) {
     const what = question ? 'The spec agent has a question about a request.' : `${cards.length} proposed card(s) wait for your decision.`
-    sendEmail(to.email, `Needs your decision: ${question ? 'Agent question' : 'Approve cards'}`, `${what}\n\nOpen your inbox: /me/inbox`)
+    sendEmail(to.email, `Needs your decision: ${question ? 'Agent question' : 'Approve cards'}`, `${what}\n\nDecide here: ${page}`)
       .catch((e) => console.error('[spec] email error', e))
   }
   return question ? { summary: 'the request needs an answer first', question } : { summary: `proposed ${numbers.join(', ')}` }

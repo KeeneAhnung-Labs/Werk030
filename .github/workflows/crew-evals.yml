@@ -1,0 +1,39 @@
+# FNFR-92: the spec and launch crews answer their saved cases with a real model on every change to a prompt.
+# Off until the owner adds the secret ANTHROPIC_API_KEY and sets the repository variable CREW_EVALS to "on".
+# Push only: a pull request from a fork gets no secrets. About 20 model calls per run.
+name: crew evals
+
+on:
+  push:
+    paths:
+      - crews/crews/**
+      - crews/evals/**
+      - crews/uv.lock
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crew-evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    name: crew evals
+    if: ${{ vars.CREW_EVALS == 'on' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.23"
+      - name: Run the spec and launch cases
+        working-directory: crews
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          uv sync --locked
+          uv run python evals/run.py

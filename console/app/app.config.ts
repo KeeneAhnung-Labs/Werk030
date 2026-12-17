@@ -22,7 +22,8 @@ export default defineAppConfig({
       variant: { solid: 'shadow-none' },
     },
     input: { ...flatField, placeholder },
-    select: { ...flatField, placeholder },
+    // A select shows its placeholder as text, so it needs the colour itself
+    select: { ...flatField, placeholder: 'text-gray-500 dark:text-gray-400' },
     textarea: { ...flatField, placeholder },
     modal: { rounded: 'rounded-xl' },
   },

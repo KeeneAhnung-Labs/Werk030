@@ -10,6 +10,10 @@ export interface SessionData {
 export const SESSION_COOKIE = 'session'
 const MAX_AGE = 60 * 60 * 8
 
+/** The page a signed-out person asked for, kept in a cookie while they sign in. Only our own pages: anything else is /orgs. */
+export const RETURN_COOKIE = 'after_login'
+export const returnPage = (path: string | undefined) => (path && /^\/(orgs|me)\/[\w/-]+$/.test(path) ? path : '/orgs')
+
 // Sealed (encrypted + signed) so a client can neither read nor forge it. Fails closed without a secret.
 function sessionConfig(secret: string) {
   if (secret.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters')

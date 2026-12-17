@@ -7,7 +7,7 @@ const slug = computed(() => route.params.slug as string | undefined)
 
 // Pending approval count for the nav badge, only on org routes
 const { data: approvals, execute } = useFetch<Array<{ status: string }>>(
-  () => `/api/orgs/${slug.value}/approvals`, { server: false, immediate: false, watch: false },
+  () => `/api/orgs/${slug.value}/approvals?status=pending`, { server: false, immediate: false, watch: false },
 )
 // client only: a count fetched during SSR would not match the first client render
 onMounted(() => watch(() => [slug.value, route.path], () => { if (slug.value) execute() }, { immediate: true }))
