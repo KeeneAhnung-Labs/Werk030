@@ -2,7 +2,7 @@
 import { z } from 'zod'
 
 export const MESSAGE_KINDS = ['ask', 'answer', 'blocked'] as const
-export const AGENT_ROLES = ['spec-agent', 'build-agent', 'qa-agent', 'review-agent', 'launch-agent', 'marketing-agent'] as const
+export const AGENT_ROLES = ['spec-agent', 'build-agent', 'qa-agent', 'review-agent', 'launch-agent', 'marketing-agent', 'summary-agent'] as const
 export const MAX_TEXT = 4000
 export const MAX_LINKS = 5
 /** Agent-only exchanges one thread may hold before it stops and goes to a human (own setting, not FNFR-25's card-bounce cap of 3). */

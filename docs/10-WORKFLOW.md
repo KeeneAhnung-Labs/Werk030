@@ -224,6 +224,7 @@ if the login page fails, and create the console PKCE app to get your `ZITADEL_CL
 | `/orgs/[slug]/repos` | Linked repos and GitHub App status |
 | `/orgs/[slug]/routines` | Scheduled agent routines |
 | `/orgs/[slug]/cards` | GitHub card mirror (issues/PRs by org) |
+| `/orgs/[slug]/summary` | The last Friday summary: shipped, blocked, spend against budget |
 | `/orgs/[slug]/lessons` | Lessons register — record learnings from runs |
 | `/orgs/[slug]/settings` | Brand voice, locale, timezone |
 | `/me/inbox` | Approvals assigned to you |

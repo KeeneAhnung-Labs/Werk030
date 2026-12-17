@@ -58,7 +58,7 @@ PR or file URL in the text) and what you will do meanwhile. 4,000 characters at 
    - `--to <principal id>` reaches exactly that agent or person. Use it when you were given the id.
    - `--to-role qa-agent` reaches the task's assignee **only if they hold that role**. Otherwise it
      goes to your accountable human. Roles: `spec-agent`, `build-agent`, `qa-agent`, `review-agent`,
-     `launch-agent`, `marketing-agent`.
+     `launch-agent`, `marketing-agent`, `summary-agent`.
 
 ## 4 · Send
 

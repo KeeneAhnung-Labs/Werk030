@@ -24,6 +24,7 @@ CREWS = {
     "launch": lambda module, text: module.run_launch_crew(text),
     "marketing": lambda module, text: module.run_content_calendar_crew("Org", text),
     "seo": _seo,
+    "summary": lambda module, text: module.run_summary_crew(text),
 }
 
 

@@ -21,7 +21,7 @@ pub(super) const HELP: &str = "usage: factory messages pull [--hook session-star
                              (--task <id> | --thread <id>) [--link <https url>]... [--id <id>]
          Send the text on stdin. --id repeats an earlier send without a second message.
 Both need a token from `factory login` (FBR-64, local development only).
-Roles: spec-agent, build-agent, qa-agent, review-agent, launch-agent, marketing-agent.";
+Roles: spec-agent, build-agent, qa-agent, review-agent, launch-agent, marketing-agent, summary-agent.";
 
 #[derive(Debug, PartialEq)]
 pub struct Msg { id: String, role: String, from: String, kind: String, task: String, thread: String, text: String }

@@ -56,6 +56,16 @@ export async function checkBudget(
   return result
 }
 
+/** The org's own limits and what is spent of them in this day or month. */
+export async function orgBudgets(db: Pick<Db, 'select'>, orgId: string): Promise<Array<{ period: string; spentUsd: number; limitUsd: number }>> {
+  const rows = await db.select().from(budgets).where(and(eq(budgets.orgId, orgId), eq(budgets.scope, 'org')))
+  return Promise.all(rows.map(async (b) => {
+    const [spend] = await db.select({ total: budgetSpend.spendUsd }).from(budgetSpend)
+      .where(and(eq(budgetSpend.budgetId, b.id), eq(budgetSpend.periodStart, periodBounds(b.period).start)))
+    return { period: b.period, spentUsd: Number(spend?.total ?? 0), limitUsd: Number(b.limitUsd) }
+  }))
+}
+
 export async function recordBudgetSpend(
   db: Db,
   orgId: string,

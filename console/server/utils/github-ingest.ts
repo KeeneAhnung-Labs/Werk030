@@ -21,7 +21,7 @@ const isRequest = (link: RepoLink, item: GitHubItem) =>
 export async function ingest(
   tx: Db, link: RepoLink, kind: 'issue' | 'pr', item: GitHubItem, mergedAt?: string | null,
 ): Promise<Note[]> {
-  const cardId = await mirrorItem(tx, link, kind, item)
+  const cardId = await mirrorItem(tx, link, kind, item, mergedAt)
   if (kind === 'issue' && isRequest(link, item)) await startSpec(tx, { orgId: link.orgId, cardId, actorId: null })
   const notes = kind === 'pr' ? await requestAcceptance(tx, link, item) : []
   // A comment on a PR merged before the repo was linked is no launch

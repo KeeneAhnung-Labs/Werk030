@@ -1,8 +1,9 @@
-// Routine scheduler: a due routine creates one task for its agent (FBR-41, FBR-42, FNFR-22)
+// Routine scheduler: a due routine creates one task for its agent and queues its run (FBR-41, FBR-42, FNFR-22)
 import { and, eq, isNotNull, isNull, lte, ne, or } from 'drizzle-orm'
 import type { Db } from '../server/db/index'
 import { routines, tasks, activity, agents, type Routine } from '../server/db/schema'
 import { ensureAgentPrincipal } from '../server/utils/member'
+import { queueRun } from '../server/utils/run-queue'
 import { nextRun } from '../shared/cron'
 
 
@@ -41,8 +42,9 @@ async function fire(db: Db, routine: Routine, now: Date): Promise<void> {
 
     await ensureAgentPrincipal(tx, agent)
     const [task] = await tx.insert(tasks).values({
-      orgId: routine.orgId, assigneeId: agent.id, handoff: routine.taskTemplate,
+      orgId: routine.orgId, assigneeId: agent.id, handoff: { description: routine.name, ...(routine.taskTemplate as object), routine: routine.kind },
     }).returning({ id: tasks.id })
+    await queueRun(tx, routine.orgId, task!.id, agent, null)
     await tx.insert(activity).values({
       orgId: routine.orgId, actorId: agent.id,
       action: 'routine.fired', targetType: 'routine', targetId: routine.id,

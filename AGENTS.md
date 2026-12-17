@@ -278,6 +278,7 @@ factory.crew.spec                     workers → crews (HMAC-signed)
 factory.crew.launch                   workers → crews (HMAC-signed)
 factory.crew.marketing-content        workers → crews (HMAC-signed)
 factory.crew.marketing-seo            workers → crews (HMAC-signed)
+factory.crew.summary                  workers → crews (HMAC-signed)
 factory.agent.msg.{orgId}.{principalId}   console → no consumer yet, IDs only (FBR-64)
 ```
 

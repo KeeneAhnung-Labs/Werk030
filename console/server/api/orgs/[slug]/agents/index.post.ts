@@ -7,7 +7,7 @@ import { requireOrgMember } from '../../../../utils/rbac'
 
 const body = z.object({
   name: z.string().min(1).max(120),
-  agentRole: z.enum(['spec-agent', 'build-agent', 'qa-agent', 'review-agent', 'launch-agent', 'marketing-agent']),
+  agentRole: z.enum(['spec-agent', 'build-agent', 'qa-agent', 'review-agent', 'launch-agent', 'marketing-agent', 'summary-agent']),
   model: z.string().default('claude-sonnet-4-6'),
   skills: z.array(z.string()).default([]),
   accountableHumanId: z.string().uuid().optional(), // default: the person hiring

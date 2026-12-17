@@ -120,6 +120,20 @@
       "when": 1797487606725,
       "tag": "0017_card_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797488305549,
+      "tag": "0018_merged_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797488305964,
+      "tag": "0019_summary_agent",
+      "breakpoints": true
     }
   ]
 }

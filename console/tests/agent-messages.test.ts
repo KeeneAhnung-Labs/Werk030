@@ -97,7 +97,7 @@ describe('rate limiter', () => {
 
 describe('roles and the loop cap', () => {
   test('every agent role may send, people roles may not', () => {
-    for (const r of ['spec-agent', 'build-agent', 'qa-agent', 'review-agent', 'launch-agent', 'marketing-agent']) expect(canSendAgentMessage(r)).toBe(true)
+    for (const r of ['spec-agent', 'build-agent', 'qa-agent', 'review-agent', 'launch-agent', 'marketing-agent', 'summary-agent']) expect(canSendAgentMessage(r)).toBe(true)
     for (const r of ['owner', 'viewer', 'engineer']) expect(canSendAgentMessage(r)).toBe(false)
   })
   test('a thread holds six agent-only exchanges; the seventh stops it', () => {

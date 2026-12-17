@@ -13,6 +13,7 @@ from crews.launch import run_launch_crew
 from crews.marketing import run_content_calendar_crew
 from crews.seo import run_seo_check_crew
 from crews.spec import run_spec_crew
+from crews.summary import run_summary_crew
 
 load_dotenv()
 
@@ -73,6 +74,8 @@ async def _handle(subject: str, raw: bytes) -> dict:
             output = await asyncio.to_thread(
                 run_seo_check_crew, task.get("site_url", ""), task.get("org_name", ""), locale
             )
+        elif subject == "factory.crew.summary":
+            output = await asyncio.to_thread(run_summary_crew, text, locale)
         else:
             return {"run_id": run_id, "output": None, "error": f"unknown subject {subject}"}
         # crewAI returns a CrewOutput object, which json.dumps can't serialize.
@@ -98,7 +101,8 @@ async def _nats_loop():
         await _nc.subscribe("factory.crew.launch", cb=on_message)
         await _nc.subscribe("factory.crew.marketing-content", cb=on_message)
         await _nc.subscribe("factory.crew.marketing-seo", cb=on_message)
-        log.info("subscribed to factory.crew.{spec,launch,marketing-content,marketing-seo}")
+        await _nc.subscribe("factory.crew.summary", cb=on_message)
+        log.info("subscribed to factory.crew.{spec,launch,marketing-content,marketing-seo,summary}")
     except Exception:  # noqa: BLE001 - any NATS failure leaves the service running HTTP-only
         log.warning("NATS unavailable — crews service running HTTP-only")
 

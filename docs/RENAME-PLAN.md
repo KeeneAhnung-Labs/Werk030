@@ -315,6 +315,14 @@ Sending it back starts the agent again with the reason. Nothing is published. Un
 the pull request, and the agent's text was on no screen. Open: if the worker dies three times, the review keeps saying
 "No drafts yet"; sending it back starts the agent again. The agent reads the pull request, not the card it belongs to.
 
+**Added 17 Dec 2026: the Friday summary** (migrations `0018` and `0019`, `workers/summary.ts`, `crews/crews/summary.py`,
+`tests/integration/summary.test.ts`). A summary agent and a routine of the type "Friday summary" give the owner, the
+approver and the viewers one mail and the page `/orgs/{slug}/summary`. The figures and lists come from the database and
+from GitHub; the agent only writes the text, and without it the figures still arrive. Until then a due routine created a
+task that no agent ever started: this is fixed for every type of routine, and the monthly SEO review now starts the SEO
+crew. Open: there is no sponsor role in the console, so a sponsor is a viewer (FBR-05). Pull requests merged before this
+change have no merge date and are not counted.
+
 1. `claimNextRun` reads `rows.rows[0]` (node-postgres shape), but `useDb` is postgres-js
    (`console/workers/queue.ts:13-27`).
 2. Admission runs **after** the claim marks the run `running`, so the run counts itself (effective
