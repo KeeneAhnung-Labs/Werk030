@@ -2,11 +2,15 @@
 // FBR-14: Duplicate detection — rejects if an open issue with similar problem exists
 import { z } from 'zod'
 import { useDb } from '../../../../db'
-import { activity, orgs, repoLinks } from '../../../../db/schema'
+import { orgs, repoLinks } from '../../../../db/schema'
 import { and, eq } from 'drizzle-orm'
 import { getInstallationToken } from '../../../../utils/github-token'
 import { attachmentsMarkdown } from '../../../../../shared/attachments'
+import { berlinName } from '../../../../../shared/nickname'
+import { approverByEmail } from '../../../../utils/approver'
 import { attachmentsSchema } from '../../../../utils/attachments'
+import { fileRequest } from '../../../../utils/requests'
+import { wakeWorkers } from '../../../../utils/run-queue'
 
 async function checkForDuplicate(repo: string, problem: string, token: string): Promise<string | null> {
   // Search open issues for similar title (first 60 chars of problem)
@@ -19,7 +23,7 @@ async function checkForDuplicate(repo: string, problem: string, token: string): 
   return data.total_count > 0 && data.items[0] ? data.items[0].html_url : null
 }
 
-const body = z.object({
+const input = z.object({
   repo: z.string(),
   problem: z.string().min(10),
   expectedResult: z.string().min(10),
@@ -33,7 +37,7 @@ export default defineEventHandler(async (event) => {
   const session = event.context.session
   if (!session) throw createError({ status: 401 })
   const { slug } = event.context.params!
-  const data = body.safeParse(await readBody(event))
+  const data = input.safeParse(await readBody(event))
   if (!data.success) throw createError({ status: 422, message: data.error.message })
 
   try {
@@ -43,6 +47,9 @@ export default defineEventHandler(async (event) => {
     const [link] = await db.select().from(repoLinks).where(and(eq(repoLinks.orgId, org.id), eq(repoLinks.repo, data.data.repo)))
     if (!link) throw createError({ status: 422, message: 'Repo not linked to this org' })
 
+    const approver = await approverByEmail(db, org.id, data.data.approver)
+    if (!approver) throw createError({ status: 422, message: 'Nobody with this email can approve cards here. Use the address of an approver or the owner.' })
+
     const token = await getInstallationToken(link.githubInstallationId)
 
     // FBR-14: Duplicate detection
@@ -51,30 +58,21 @@ export default defineEventHandler(async (event) => {
       throw createError({ status: 409, message: `A similar open request already exists: ${duplicateUrl}` })
     }
 
-    const issueBody = [
+    const body = [
       `**Problem:** ${data.data.problem}`,
       `**Expected result:** ${data.data.expectedResult}`,
       data.data.brRef ? `**Requirement reference:** ${data.data.brRef}` : null,
-      `**Approver:** ${data.data.approver}`,
+      // The issue may be public: a nickname, never the address (FBR-45)
+      `**Approver:** ${berlinName(approver.id)} (a factory nickname; the console shows who it is)`,
       `**Urgency:** ${data.data.urgency}`,
       attachmentsMarkdown(data.data.attachments),
     ].filter(Boolean).join('\n\n')
 
-    const res = await fetch(`https://api.github.com/repos/${data.data.repo}/issues`, {
-      method: 'POST',
-      headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: data.data.problem.slice(0, 100), body: issueBody, labels: ['dept:business'] }),
+    const filed = await fileRequest(db, link, session.principalId, {
+      kind: 'business', title: data.data.problem.slice(0, 100), body, detail: { urgency: data.data.urgency }, approverId: approver.id,
     })
-    if (!res.ok) throw createError({ status: 502, message: `GitHub: ${res.status}` })
-    const issue = await res.json() as { number: number; html_url: string }
-
-    await db.insert(activity).values({
-      orgId: org.id, actorId: session.principalId,
-      action: 'request.business.created', targetType: 'github_issue',
-      detail: { repo: data.data.repo, issueNumber: issue.number, urgency: data.data.urgency },
-      evidenceUrl: issue.html_url,
-    })
-    return { issueUrl: issue.html_url, issueNumber: issue.number }
+    if (filed.taskId) await wakeWorkers(filed.taskId)
+    return filed
   } catch (err: unknown) {
     if ((err as { statusCode?: number }).statusCode) throw err
     return { _degraded: true }

@@ -2,7 +2,8 @@
 // the worker as the factory's GitHub App (FNFR-39). The agent never holds a token that can write.
 import { neutraliseMentions } from '../server/utils/mentions'
 import type { Run } from '../server/db/schema'
-import { branchFor, git, GITHUB, type GitHubIo, type RunSource, type Workspace } from './workspace'
+import { GITHUB, type GitHubIo } from '../server/utils/github-token'
+import { branchFor, git, type RunSource, type Workspace } from './workspace'
 import { SECRET_ENV } from './sandbox'
 
 function body(run: Run, source: RunSource, report: string): string {

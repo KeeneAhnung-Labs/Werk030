@@ -89,6 +89,10 @@ console/
       rbac.ts       requireOrgMember(event, orgId, role?)
       email.ts      sendEmail(to, subject, html)
       github-token.ts  getInstallationToken(installationId)
+      github-issues.ts  issueWriter(link): issue writes with a token for that one repository
+      requests.ts   fileRequest(): a request becomes an issue and starts the spec agent (FBR-10 to FBR-12)
+      propose-cards.ts  the spec agent's answer becomes issues under the request, each waiting for an approval
+      decide-approval.ts  decideApproval(): the decision and its GitHub change, together or not at all
     routes/
       _ws/runs.ts   WebSocket handler (nuxt-nats, Bun native WS)
   workers/          Bun process — imported by workers/index.ts

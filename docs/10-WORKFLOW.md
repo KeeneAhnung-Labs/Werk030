@@ -107,11 +107,13 @@ GSD creates `.planning/` with:
 2. Spec crew generates proposed dev cards
    (problem / context / fix / AC / risk per card)
 
-3. Human reviews and approves via:
+3. Each card is an issue in Backlog with the lane:spec label, under its request.
+   Human reviews and approves via:
    - Console: /orgs/acme/approvals/[id]
-   - Headless: factory factory-approval decide <id> approved
+     (the headless command refuses proposed cards: it cannot update GitHub)
 
-4. Approved cards land in GitHub Backlog with lane:spec label
+4. In the console, an approved card gets the `ready` label and can be started there;
+   a rejected one is closed and the request says why.
 
 5. Approver moves the cards to start from Backlog → Ready, top card first.
    A run never takes Backlog cards: moving a card to Ready is the go signal.
@@ -170,7 +172,9 @@ bash scripts/factory-run-trigger.sh acme spec \
 
 Crew types: `spec` | `launch` | `marketing-content` | `marketing-seo`
 
-### Approve a spec without the console
+### Decide an approval without the console
+
+Not for cards the spec agent proposed: those are decided in the console, which updates GitHub with them.
 
 ```bash
 # List pending approvals

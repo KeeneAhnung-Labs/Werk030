@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle, XCircle, CornerUpLeft, ChevronLeft, AlertTriangle, FileQuestion } from 'lucide-vue-next'
+import { CheckCircle, XCircle, CornerUpLeft, ChevronLeft, FileQuestion, Pencil } from 'lucide-vue-next'
 
 const route = useRoute()
 const slug = route.params.slug as string
@@ -12,7 +12,17 @@ interface Approval {
 }
 const { data: approval, failed, pending, refresh } = await useApi<Approval>(`/api/orgs/${slug}/approvals/${id}`)
 const details = computed(() => approvalDetails(approval.value?.payload))
-const FIELDS = [['Problem', 'problem'], ['Solution', 'fix'], ['Acceptance criteria', 'ac']] as const
+const FIELDS = [['Problem', 'problem'], ['Today', 'context'], ['Solution', 'fix'], ['Risk', 'risk']] as const
+
+// A proposed card can be changed before it is approved (FBR-13). `edit` is null until the person presses "Change".
+const proposed = computed(() => (approval.value?.kind === 'spec-approval' && details.value.request ? details.value.cards[0] : undefined))
+const edit = ref<(ProposedCard & { criteria: string }) | null>(null)
+const startEdit = () => { if (proposed.value) edit.value = { ...proposed.value, criteria: proposed.value.acceptance_criteria.join('\n') } }
+const changed = computed(() => {
+  if (!edit.value) return undefined
+  const { criteria, ...card } = edit.value
+  return { ...card, acceptance_criteria: criteria.split('\n').map(c => c.trim()).filter(Boolean) }
+})
 
 const reason = ref('')
 // "Reject" and "Send back" first ask for a reason, then submit on the second press
@@ -24,7 +34,7 @@ async function decide(decision: 'approved' | 'rejected' | 'sent-back') {
     choosing.value = decision
     return
   }
-  const ok = await run(() => $fetch(`/api/me/approvals/${id}/decide`, { method: 'POST', body: { decision, reason: reason.value.trim() || undefined } }),
+  const ok = await run(() => $fetch(`/api/me/approvals/${id}/decide`, { method: 'POST', body: { decision, reason: reason.value.trim() || undefined, card: decision === 'approved' ? changed.value : undefined } }),
     'Your decision was not saved', 'Decision saved')
   if (ok) await navigateTo(`/orgs/${slug}/approvals`)
 }
@@ -57,17 +67,28 @@ async function decide(decision: 'approved' | 'rejected' | 'sent-back') {
         <a v-if="details.prUrl" :href="details.prUrl" target="_blank" rel="noopener noreferrer"
           class="inline-flex items-center font-medium text-primary underline">Open the pull request</a>
       </section>
-      <article v-for="(card, i) in details.cards" :key="i" class="space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
-        <h2 class="text-base font-semibold">{{ card.title ?? 'Untitled card' }}</h2>
+      <p v-if="details.request" class="text-sm text-muted-foreground">
+        For request <a :href="details.request.url" target="_blank" rel="noopener noreferrer" class="font-medium text-primary underline">#{{ details.request.number }} {{ details.request.title }}</a>
+      </p>
+      <form v-if="edit" id="card-form" class="space-y-4" @submit.prevent="decide('approved')">
+        <UFormGroup label="Title" required><UInput v-model="edit.title" maxlength="200" required autofocus /></UFormGroup>
+        <UFormGroup v-for="[label, key] in FIELDS" :key="key" :label="label" required><UTextarea v-model="edit[key]" :rows="3" autoresize required /></UFormGroup>
+        <UFormGroup label="Acceptance criteria" required help="One per line."><UTextarea v-model="edit.criteria" :rows="4" autoresize required /></UFormGroup>
+      </form>
+      <article v-for="(card, i) in details.cards" v-else :key="i" class="space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
+        <h2 class="break-words text-base font-semibold">{{ card.title }}</h2>
         <dl class="space-y-2">
-          <template v-for="[label, key] in FIELDS" :key="key">
-            <div v-if="card[key]"><dt class="text-xs font-medium text-muted-foreground">{{ label }}</dt><dd>{{ card[key] }}</dd></div>
-          </template>
+          <div v-for="[label, key] in FIELDS" :key="key">
+            <dt class="text-xs font-medium text-muted-foreground">{{ label }}</dt>
+            <dd class="whitespace-pre-wrap break-words">{{ card[key] }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-muted-foreground">Acceptance criteria</dt>
+            <dd><ul class="list-disc space-y-1 pl-5"><li v-for="(c, n) in card.acceptance_criteria" :key="n" class="break-words">{{ c }}</li></ul></dd>
+          </div>
         </dl>
-        <p v-if="card.risk" class="flex items-start gap-1.5">
-          <AlertTriangle class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
-          <span><span class="font-medium">Risk:</span> {{ card.risk }}</span>
-        </p>
+        <p v-if="card.cites?.length" class="text-xs text-muted-foreground">Serves {{ card.cites.join(', ') }}</p>
+        <a v-if="details.issueUrl" :href="details.issueUrl" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center font-medium text-primary underline">Open the card on GitHub</a>
       </article>
 
       <template v-if="approval.status === 'pending'">
@@ -75,9 +96,11 @@ async function decide(decision: 'approved' | 'rejected' | 'sent-back') {
           <UTextarea v-model="reason" :rows="3" autofocus />
         </UFormGroup>
         <div class="flex flex-wrap gap-3">
-          <UButton color="success" :loading="busy" :disabled="!details.reviewable" @click="decide('approved')"><CheckCircle class="size-4" aria-hidden="true" /> Approve</UButton>
-          <UButton color="gray" variant="outline" :disabled="busy || (choosing === 'sent-back' && !reason.trim())" @click="decide('sent-back')"><CornerUpLeft class="size-4" aria-hidden="true" /> Send back</UButton>
-          <UButton color="error" variant="outline" :disabled="busy || (choosing === 'rejected' && !reason.trim())" @click="decide('rejected')"><XCircle class="size-4" aria-hidden="true" /> Reject</UButton>
+          <UButton v-if="edit" type="submit" form="card-form" size="lg" color="success" :loading="busy"><CheckCircle class="size-4" aria-hidden="true" /> Save and approve</UButton>
+          <UButton v-else size="lg" color="success" :loading="busy" :disabled="!details.reviewable" @click="decide('approved')"><CheckCircle class="size-4" aria-hidden="true" /> Approve</UButton>
+          <UButton v-if="proposed" size="lg" color="gray" variant="outline" :disabled="busy" @click="edit ? edit = null : startEdit()"><Pencil class="size-4" aria-hidden="true" /> {{ edit ? 'Undo changes' : 'Change' }}</UButton>
+          <UButton v-else size="lg" color="gray" variant="outline" :disabled="busy || (choosing === 'sent-back' && !reason.trim())" @click="decide('sent-back')"><CornerUpLeft class="size-4" aria-hidden="true" /> Send back</UButton>
+          <UButton size="lg" color="error" variant="outline" :disabled="busy || (choosing === 'rejected' && !reason.trim())" @click="decide('rejected')"><XCircle class="size-4" aria-hidden="true" /> Reject</UButton>
         </div>
       </template>
       <p v-else class="text-sm text-muted-foreground">

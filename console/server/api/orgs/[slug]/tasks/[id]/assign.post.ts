@@ -1,7 +1,8 @@
 import { eq, and, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDb } from '../../../../../db'
-import { tasks, agents, orgs, activity } from '../../../../../db/schema'
+import { tasks, agents, orgs } from '../../../../../db/schema'
+import { logActivity } from '../../../../../utils/activity'
 import { ensureAgentPrincipal, isMember } from '../../../../../utils/member'
 import { queueRun, stopOtherRuns, wakeWorkers } from '../../../../../utils/run-queue'
 
@@ -28,24 +29,23 @@ export default defineEventHandler(async (event) => {
     const [task] = await db.select().from(tasks).where(and(eq(tasks.id, taskId), eq(tasks.orgId, org.id)))
     if (!task) throw createError({ status: 404 })
 
-    if (agent) await ensureAgentPrincipal(db, agent)
-    await db.update(tasks)
-      .set({ assigneeId: parsed.data.assigneeId, updatedAt: sql`now()` })
-      .where(eq(tasks.id, taskId))
-
-    await db.insert(activity).values({
-      orgId: org.id, actorId: session.principalId,
-      action: 'task.assigned', targetType: 'task', targetId: taskId,
-      detail: { assigneeId: parsed.data.assigneeId, previousAssigneeId: task.assigneeId },
-    })
-
-    await stopOtherRuns(db, taskId, parsed.data.assigneeId)
-
     // If assignee is an agent and task is not running, queue a run
-    if (agent && task.status !== 'running') {
-      await queueRun(db, org.id, taskId, agent, session.principalId)
-      await wakeWorkers(taskId)
-    }
+    const starts = !!agent && task.status !== 'running'
+    // One transaction: a run that may not be queued leaves the task as it was
+    await db.transaction(async (tx) => {
+      if (agent) await ensureAgentPrincipal(tx, agent)
+      await tx.update(tasks)
+        .set({ assigneeId: parsed.data.assigneeId, updatedAt: sql`now()` })
+        .where(eq(tasks.id, taskId))
+      await logActivity(tx, {
+        orgId: org.id, actorId: session.principalId,
+        action: 'task.assigned', targetType: 'task', targetId: taskId,
+        detail: { assigneeId: parsed.data.assigneeId, previousAssigneeId: task.assigneeId },
+      })
+      await stopOtherRuns(tx, taskId, parsed.data.assigneeId)
+      if (agent && starts) await queueRun(tx, org.id, taskId, agent, session.principalId)
+    })
+    if (starts) await wakeWorkers(taskId)
 
     return { assigned: true }
   } catch (err: unknown) {

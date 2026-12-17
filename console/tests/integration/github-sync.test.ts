@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
 import { noDocker, startTestEnv, type TestEnv } from './helpers'
 import { pollGitHub } from '../../workers/github-sync'
-import type { GitHubIo } from '../../workers/workspace'
+import type { GitHubIo } from '../../server/utils/github-token'
 import { approvalRequests, cards, memberships, orgs, principals, repoLinks } from '../../server/db/schema'
 
 const MINUTE = 60_000

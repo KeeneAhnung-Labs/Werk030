@@ -245,12 +245,12 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FBR-03 | Phase 5 | Pending | no box |
 | FBR-04 | Phase 7 | Pending | no box; D6 resolved |
 | FBR-05 | Phase 4 | Pending | box 2.1; gap 8.2.2 |
-| FBR-10 | Phase 5 | Pending | boxes 2.2, 4.0b; D2 open |
-| FBR-11 | Phase 5 | Pending | boxes 2.2, 4.0b |
-| FBR-12 | Phase 5 | Pending | box 3.1; gap 8.1.6 |
-| FBR-13 | Phase 5 | Pending | box 2.4; D2 open |
+| FBR-10 | Phase 5 | Partial | form and labelled issue start the spec agent (16 Dec 2026). Gap: no issue template; D2 open, works console-only |
+| FBR-11 | Phase 5 | Partial | as FBR-10 |
+| FBR-12 | Phase 5 | Partial | cards filed as sub-issues (16 Dec 2026). Gap: no real model or GitHub yet |
+| FBR-13 | Phase 5 | Partial | approve, change or reject each card in the console (16 Dec 2026). Gap: the `ready` label does not move the card on a project board |
 | FBR-14 | Phase 7 | Pending | open (F2, plan 4.2-4.3) |
-| FBR-15 | Phase 5 | Pending | no box |
+| FBR-15 | Phase 5 | Partial | marked on the request and asked to the owner (16 Dec 2026) |
 | FBR-20 | Phase 4 | Pending | lanes exist; gap 8.1 |
 | FBR-21 | Phase 4 | Pending | lanes exist; gap 8.2.4 |
 | FBR-22 | Phase 5 | Pending | box 2.4; D2 open |
@@ -346,7 +346,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FNFR-83 | Phase 5 | Pending | box 2.4 |
 | FNFR-84 | Phase 5 | Pending | no box |
 | FNFR-90 | Phase 4 | Pending | merge gate exists |
-| FNFR-91 | Phase 5 | Pending | lane schemas exist |
+| FNFR-91 | Phase 5 | Partial | spec crew output is schema-checked twice (16 Dec 2026). Gap: launch drafts are free text |
 | FNFR-92 | Phase 5 | Pending | box 3.1 |
 | FNFR-93 | Phase 7 | Pending | open (F2) |
 | FNFR-94 | Phase 4 | Partial | QA loads it, a failure fails QA (16 Dec 2026). Gap: a real lane run |

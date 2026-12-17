@@ -9,7 +9,7 @@ import { promisify } from 'node:util'
 import { and, eq } from 'drizzle-orm'
 import { cards, repoLinks, type Task } from '../server/db/schema'
 import type { Db } from '../server/db/index'
-import { getInstallationToken } from '../server/utils/github-token'
+import { GITHUB, type GitHubIo } from '../server/utils/github-token'
 
 const exec = promisify(execFile)
 const REPO_NAME = /^[\w.-]+\/[\w.-]+$/
@@ -20,28 +20,22 @@ export interface RunSource {
   token?: string
   repo?: string
   installation?: number
-  card?: { number: number; title: string; url: string; body?: string }
+  card?: { number: number; title: string; url: string; body?: string; labels?: string[] }
   /** Public nickname of the person who answers for the run, never their name. */
   person?: string
 }
 
-export interface GitHubIo {
-  mint: typeof getInstallationToken
-  fetch: (url: string, init: RequestInit) => Promise<Response>
-}
-
-export const GITHUB: GitHubIo = { mint: getInstallationToken, fetch: (url, init) => fetch(url, init) }
-
 export interface Workspace { root: string; dir: string; gitDir: string; base: string }
 
-/** The issue's text, read when the run starts: GitHub owns it, so it is not stored here (FRN-01). */
-async function issueBody(repo: string, number: number, token: string, io: GitHubIo): Promise<string> {
+/** The issue's text and labels, read when the run starts: GitHub owns them, so they are not stored here (FRN-01). */
+async function readIssue(repo: string, number: number, token: string, io: GitHubIo): Promise<{ body: string; labels: string[] }> {
   const res = await io.fetch(`https://api.github.com/repos/${repo}/issues/${number}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
     signal: AbortSignal.timeout(30_000),
   })
   if (!res.ok) throw new Error(`could not read issue #${number} from GitHub: ${res.status}`)
-  return (await res.json() as { body?: string | null }).body ?? ''
+  const issue = await res.json() as { body?: string | null; labels?: Array<{ name: string }> }
+  return { body: issue.body ?? '', labels: (issue.labels ?? []).map((l) => l.name) }
 }
 
 export async function repoFor(db: Db, task: Task, io: GitHubIo = GITHUB): Promise<RunSource | null> {
@@ -58,7 +52,7 @@ export async function repoFor(db: Db, task: Task, io: GitHubIo = GITHUB): Promis
   const token = await io.mint(row.installation, { repositories: [row.repo.split('/')[1]], permissions: { contents: 'read', issues: 'read' } })
   return {
     url: `https://github.com/${row.repo}.git`, branch: row.branch, token, repo: row.repo, installation: row.installation,
-    card: { number: row.number, title: row.title, url: row.cardUrl, body: await issueBody(row.repo, row.number, token, io) },
+    card: { number: row.number, title: row.title, url: row.cardUrl, ...await readIssue(row.repo, row.number, token, io) },
   }
 }
 
