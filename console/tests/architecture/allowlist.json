@@ -1,20 +1,5 @@
 [
   {
-    "file": "server/api/github/webhook.post.ts",
-    "table": "approvalRequests",
-    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
-  },
-  {
-    "file": "server/api/github/webhook.post.ts",
-    "table": "cards",
-    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
-  },
-  {
-    "file": "server/api/github/webhook.post.ts",
-    "table": "notifications",
-    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
-  },
-  {
     "file": "server/api/me/approvals/[id]/decide.post.ts",
     "table": "activity",
     "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
@@ -62,11 +47,6 @@
   {
     "file": "server/api/orgs/[slug]/approvals/index.post.ts",
     "table": "activity",
-    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
-  },
-  {
-    "file": "server/api/orgs/[slug]/approvals/index.post.ts",
-    "table": "notifications",
     "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
   },
   {
@@ -142,11 +122,6 @@
   {
     "file": "server/utils/agent-messages.ts",
     "table": "approvalRequests",
-    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
-  },
-  {
-    "file": "workers/github-sync.ts",
-    "table": "cards",
     "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
   },
   {

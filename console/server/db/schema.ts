@@ -61,6 +61,8 @@ export const repoLinks = pgTable('repo_links', {
   rulesSkill: text('rules_skill'),
   protectedPaths: text('protected_paths').array().notNull().default([]),
   githubInstallationId: bigint('github_installation_id', { mode: 'number' }).notNull(),
+  // When the poll last read this repository from GitHub; null: never (FNFR-12)
+  syncedAt: timestamp('synced_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [unique().on(t.orgId, t.repo)])
 

@@ -63,7 +63,7 @@ describe.skipIf(noDocker)('guards', () => {
     const mergedPr = {
       action: 'closed',
       pull_request: {
-        number: 7, title: 'New page', html_url: 'https://example.test/pr/7', state: 'closed', merged: true,
+        number: 7, title: 'New page', html_url: 'https://example.test/pr/7', state: 'closed', merged_at: new Date(Date.now() + 60_000).toISOString(),
         updated_at: '2026-01-02T00:00:00Z', labels: [{ name: 'release:customer-facing' }],
       },
     }

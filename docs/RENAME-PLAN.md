@@ -271,7 +271,7 @@ in a clone of the card's repository inside one Docker container, may edit it, an
 draft PR; Stop kills the container; spec, launch and marketing runs call the crews service. Not yet run
 against real GitHub or a real model. Still open: the container's network is open; crew runs record no
 cost, and a stopped run usually records none; no console screen shows a crew's draft; no replay store and
-the subject is unsigned (5); GitHub poll sync and scoring are never called (6). The items below are as
+the subject is unsigned (5); scoring is never called (6). The items below are as
 found; 3 was partly fixed for routines.
 
 **Added 16 Dec 2026: runs survive a dead worker (FNFR-21)** (migration `0013`, `workers/queue.ts`). After 60 s
@@ -300,7 +300,9 @@ was stored but never enforced, so the API no longer takes it; limits live in `bu
    `workers/adapter.ts:39`). Any accented text fails verification. No nonce/replay store, and the
    subject isn't signed. *Fixed 11 Dec 2026 (encoding) and 16 Dec 2026 (each message works once, for the crew it was
    signed for; `crews/tests/test_auth.py`).*
-6. Crew dispatch is a stub and never called; GitHub poll sync and scoring are never called.
+6. Crew dispatch is a stub and never called; GitHub poll sync and scoring are never called. *Fixed 11 Dec 2026 (crews) and
+   16 Dec 2026 (poll sync: migration `0015`, `workers/github-sync.ts`). Until then it also filed PRs as issues and never
+   closed a card. Scoring is still never called.*
 
 ### 8.2 Security (convention, not enforcement)
 
@@ -308,8 +310,8 @@ was stored but never enforced, so the API no longer takes it; limits live in `bu
 `server/api/github/webhook.post.ts`, `tests/integration/guards.test.ts`). The database refuses changes to old
 `activity` rows, for the table's owner too; an owner can still drop the trigger, so a separate application role
 is open until there is a production host (D4). A webhook delivery that cannot be saved answers 500 and is safe to
-send again, but GitHub does not resend by itself: someone presses "Redeliver", or the poll sync (§8.1.6, never
-called) catches up. Still open from 1: `approval_requests`. The items below are as found.
+send again, but GitHub does not resend by itself: someone presses "Redeliver", or the poll sync (§8.1.6)
+catches up within 10 min. Still open from 1: `approval_requests`. The items below are as found.
 
 **Added 16 Dec 2026: role rules** (`server/utils/access.ts`, `tests/integration/authz.test.ts`). Until then every member
 who was not a viewer could write everywhere, so marketing could hire an agent and an engineer could accept a business

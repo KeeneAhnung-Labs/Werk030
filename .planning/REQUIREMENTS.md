@@ -255,7 +255,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FBR-21 | Phase 4 | Pending | lanes exist; gap 8.2.4 |
 | FBR-22 | Phase 5 | Pending | box 2.4; D2 open |
 | FBR-23 | Phase 4 | Partial | build, QA and review load it, a violation fails QA (16 Dec 2026). Gap: a real lane run |
-| FBR-24 | Phase 5 | Pending | box 2.2; gaps 8.1.6, 8.2.3 |
+| FBR-24 | Phase 5 | Partial | webhook and poll share one path (16 Dec 2026). Gap: not run against real GitHub |
 | FBR-25 | Phase 3 | Pending | lanes exist |
 | FBR-26 | Phase 3 | Pending | lanes exist |
 | FBR-30 | Phase 5 | Pending | boxes 2.4, 3.1; gap 8.1.6 |
@@ -301,7 +301,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FNFR-09 | Phase 6 | Pending | not measured (F2) |
 | FNFR-10 | Phase 5 | Pending | box 2.6 |
 | FNFR-11 | Phase 3 | Pending | box 2.3 |
-| FNFR-12 | Phase 5 | Pending | box 2.2; gaps 8.1.6, 8.2.3 |
+| FNFR-12 | Phase 5 | Partial | poll runs, at most 10 min (16 Dec 2026). Gap: lag not measured on real GitHub |
 | FNFR-13 | Phase 4 | Pending | gh-guard exists |
 | FNFR-14 | Phase 5 | Pending | box 2.6 |
 | FNFR-21 | Phase 3 | Pending | box 2.3; gap 8.1.1 |

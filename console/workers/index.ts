@@ -3,6 +3,7 @@ import { connect } from '@nats-io/transport-node'
 import { useDb } from '../server/db/index'
 import { claimNextRun, executeRun } from './queue'
 import { fireRoutines } from './routines'
+import { pollGitHub } from './github-sync'
 import { computeWeeklyMetrics } from './metrics'
 import { postActivityToSlack } from './slack'
 
@@ -47,6 +48,11 @@ async function main() {
     if (!shutdownRequested) fireRoutines(db).catch(console.error)
   }, 60_000)
 
+  // GitHub: catch what the webhook missed (FNFR-12); nothing to ask without the GitHub App
+  const githubInterval = setInterval(() => {
+    if (!shutdownRequested && process.env.GITHUB_APP_ID) pollGitHub(db).catch(console.error)
+  }, 60_000)
+
   // Slack: post new activity to the org channel every 15 s (no-op without SLACK_BOT_TOKEN)
   const slackInterval = setInterval(() => {
     if (!shutdownRequested) postActivityToSlack(db).catch(console.error)
@@ -66,6 +72,7 @@ async function main() {
     console.log('[workers] shutting down')
     clearInterval(pollInterval)
     clearInterval(routineInterval)
+    clearInterval(githubInterval)
     clearInterval(slackInterval)
     clearInterval(metricsInterval)
     // Give running work up to 28 s to finish before hard exit

@@ -1,9 +1,9 @@
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDb } from '../../../../db'
-import { orgs, approvalRequests, notifications, principals, activity, memberships, tasks, runs } from '../../../../db/schema'
+import { orgs, approvalRequests, principals, activity, memberships, tasks, runs } from '../../../../db/schema'
 import { canDecide } from '../../../../utils/access'
-import { sendEmail } from '../../../../utils/email'
+import { recordNotification, sendEmail } from '../../../../utils/email'
 
 const body = z.object({
   kind: z.enum(['spec-approval', 'business-acceptance', 'launch-review', 'merge-human-gate']),
@@ -49,12 +49,7 @@ export default defineEventHandler(async (event) => {
     }).returning()
     if (!row) throw createError({ status: 500, message: 'Insert failed' })
     // Insert notification row (deduplication handled downstream)
-    await db.insert(notifications).values({
-      orgId: org.id,
-      recipientId: data.assigneeId,
-      kind: data.kind,
-      refId: row.id,
-    })
+    await recordNotification(db, { orgId: org.id, recipientId: data.assigneeId, kind: data.kind, refId: row.id })
     // Activity log
     await db.insert(activity).values({
       orgId: org.id, actorId: requester.id,

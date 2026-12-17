@@ -4,7 +4,7 @@ import { GitBranch, Plus, ExternalLink } from 'lucide-vue-next'
 const slug = useRoute().params.slug as string
 useHead({ title: 'Repos' })
 
-interface RepoLink { id: string; repo: string; defaultBranch: string; verifyCommands: string[]; rulesSkill: string | null; githubInstallationId: number }
+interface RepoLink { id: string; repo: string; defaultBranch: string; verifyCommands: string[]; rulesSkill: string | null; githubInstallationId: number; syncedAt: string | null }
 const { data, failed, pending, refresh } = await useApi<RepoLink[]>(`/api/orgs/${slug}/repos`)
 const repos = computed(() => data.value ?? [])
 
@@ -55,6 +55,7 @@ async function addRepo() {
             <span class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{{ r.defaultBranch }}</span>
           </p>
           <p v-if="r.verifyCommands.length" class="mt-1 truncate font-mono text-xs text-muted-foreground">{{ r.verifyCommands.join(' · ') }}</p>
+          <p class="mt-0.5 text-xs text-muted-foreground">{{ r.syncedAt ? `Checked on GitHub ${timeAgo(r.syncedAt)}` : 'Not checked on GitHub yet' }}</p>
           <p v-if="r.rulesSkill" class="mt-0.5 text-xs text-muted-foreground">Skill: {{ r.rulesSkill }}</p>
         </div>
         <span class="shrink-0 text-xs text-muted-foreground tabular-nums">Installation {{ r.githubInstallationId }}</span>

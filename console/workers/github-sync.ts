@@ -1,55 +1,57 @@
-// Poll fallback: FNFR-12 ≤10 min cadence. Called by the W3 worker scheduler.
-import { useDb } from '../server/db'
-import { cards, orgs, repoLinks } from '../server/db/schema'
-import { eq, and } from 'drizzle-orm'
-import { getInstallationToken } from '../server/utils/github-token'
+// Poll fallback for lost webhooks (FNFR-12: at most 10 min behind). GitHub does not resend a failed delivery by itself.
+import { useDb, type Db } from '../server/db'
+import type { RepoLink } from '../server/db/schema'
+import { ingest } from '../server/utils/github-ingest'
+import { tellLaunchReviewers } from '../server/utils/launch-review'
+import type { GitHubItem } from '../server/utils/mirror'
+import { dueRepos, markSynced } from '../server/utils/repo-links'
+import { GITHUB, type GitHubIo } from './workspace'
 
-// shortcut: in-process map; resets on restart. Use DB column when W3 adds the scheduler.
-const lastPoll = new Map<string, number>()
-const POLL_INTERVAL_MS = 10 * 60 * 1000
+const EVERY_MS = 9 * 60_000 // the scheduler looks once a minute, so 10 min at most
+const OVERLAP_MS = 5 * 60_000 // GitHub's clock and ours differ; reading an item twice is harmless
+const PAGE = 100
 
-async function fetchGitHub(url: string, token: string) {
-  const res = await fetch(url, { headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github+json' } })
-  if (!res.ok) throw new Error(`GitHub ${url}: ${res.status}`)
-  return res.json()
-}
+/** The issues list holds PRs too, marked by `pull_request`. */
+type ListItem = GitHubItem & { pull_request?: { merged_at?: string | null } }
 
-export async function syncOrg(orgId: string): Promise<void> {
-  const db = useDb()
-  const links = await db.select().from(repoLinks).where(eq(repoLinks.orgId, orgId))
-  for (const link of links) {
-    const token = await getInstallationToken(link.githubInstallationId)
-    for (const kind of ['issues', 'pulls'] as const) {
-      const items = await fetchGitHub(
-        `https://api.github.com/repos/${link.repo}/${kind}?state=open&per_page=100`,
-        token,
-      ) as Array<Record<string, unknown>>
+/** Everything that changed since the last read; the first time also everything open, however old. */
+export async function syncRepo(db: Db, link: RepoLink, io: GitHubIo = GITHUB): Promise<void> {
+  const startedAt = new Date()
+  const token = await io.mint(link.githubInstallationId, {
+    repositories: [link.repo.split('/')[1]!], permissions: { issues: 'read', pull_requests: 'read' },
+  })
+  const since = link.syncedAt ? new Date(link.syncedAt.getTime() - OVERLAP_MS) : link.createdAt
+  const wanted = [`state=all&since=${since.toISOString()}`, ...(link.syncedAt ? [] : ['state=open'])]
+  for (const query of wanted) {
+    for (let page = 1; ; page++) {
+      const res = await io.fetch(`https://api.github.com/repos/${link.repo}/issues?${query}&sort=updated&direction=asc&per_page=${PAGE}&page=${page}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+        signal: AbortSignal.timeout(30_000),
+      })
+      if (!res.ok) throw new Error(`GitHub answered ${res.status} for the issues of ${link.repo}`)
+      const items = await res.json() as ListItem[]
       for (const item of items) {
-        await db.insert(cards).values({
-          orgId, repoLinkId: link.id,
-          githubNumber: item.number as number,
-          kind: kind === 'issues' ? 'issue' : 'pr',
-          status: item.state as string,
-          title: item.title as string,
-          url: item.html_url as string,
-          githubUpdatedAt: item.updated_at ? new Date(item.updated_at as string) : null,
-        }).onConflictDoUpdate({
-          target: [cards.repoLinkId, cards.githubNumber, cards.kind],
-          set: { status: item.state as string, title: item.title as string, url: item.html_url as string,
-                 githubUpdatedAt: item.updated_at ? new Date(item.updated_at as string) : null, syncedAt: new Date() },
-        })
+        const reviewers = await db.transaction((tx) => ingest(tx, link, item.pull_request ? 'pr' : 'issue', item, item.pull_request?.merged_at))
+        tellLaunchReviewers(reviewers, item.html_url)
       }
+      if (items.length < PAGE) break
     }
   }
+  // Only now: a read that failed halfway starts again from the same point
+  await markSynced(db, link.id, startedAt)
 }
 
-export async function pollAll(): Promise<void> {
-  const db = useDb()
-  const allOrgs = await db.select({ id: orgs.id }).from(orgs)
-  const now = Date.now()
-  for (const { id } of allOrgs) {
-    if ((lastPoll.get(id) ?? 0) + POLL_INTERVAL_MS > now) continue
-    lastPoll.set(id, now)
-    await syncOrg(id).catch(err => console.error(`syncOrg ${id}:`, err))
+let polling = false
+
+/** Called once a minute by the workers. One repository that fails does not hold up the others. */
+export async function pollGitHub(db: Db = useDb(), io: GitHubIo = GITHUB): Promise<void> {
+  if (polling) return
+  polling = true
+  try {
+    for (const link of await dueRepos(db, new Date(Date.now() - EVERY_MS))) {
+      await syncRepo(db, link, io).catch((err) => console.error(`[github sync] ${link.repo}:`, err instanceof Error ? err.message : err))
+    }
+  } finally {
+    polling = false
   }
 }
