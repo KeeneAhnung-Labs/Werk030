@@ -42,6 +42,7 @@ export default defineEventHandler(async (event) => {
       return { ok: true, decision, resumed }
     }
     await decideApproval(db, req, member.principalId, { ...parsed.data, decision })
+    if (req.kind === 'launch-review' && decision === 'sent-back') await wakeWorkers(req.taskId!)
     return { ok: true, decision }
   } catch (err: unknown) {
     if ((err as { statusCode?: number }).statusCode) throw err

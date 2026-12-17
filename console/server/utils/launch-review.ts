@@ -1,34 +1,74 @@
-// A merged customer-facing PR asks marketing to review its launch (FBR-30).
-import { and, eq, ne, sql } from 'drizzle-orm'
-import { approvalRequests, memberships, principals } from '../db/schema'
+// A merged customer-facing PR: the launch agent drafts the texts, marketing reviews them (FBR-30). Nothing here publishes (FBR-31).
+import { and, desc, eq, sql } from 'drizzle-orm'
+import { approvalRequests, type Run } from '../db/schema'
 import type { Db } from '../db'
+import { logActivity } from './activity'
+import { launchReviewer, requesterFor, type Decider } from './approver'
 import { recordNotification, type Note } from './email'
+import { readLaunchAnswer, type LaunchDrafts } from './launch-drafts'
+import { startLaunch } from './start-card'
 
-/** One launch review per PR and org, however often GitHub reports the merge (FNFR-22). Returns who to email. */
+interface Payload { pr_url: string; issue_title: string; drafts?: LaunchDrafts; text?: string }
+
+async function ask(tx: Db, orgId: string, to: Decider, by: string, taskId: string | null, payload: Payload, runId?: string): Promise<void> {
+  const [row] = await tx.insert(approvalRequests)
+    .values({ orgId, kind: 'launch-review', requestedBy: by, assigneeId: to.id, taskId, runId, payload }).returning({ id: approvalRequests.id })
+  await recordNotification(tx, { orgId, recipientId: to.id, kind: 'launch-review', refId: row!.id })
+  await logActivity(tx, { orgId, actorId: by, action: 'approval_requested', targetType: 'approval_request', targetId: row!.id, detail: { kind: 'launch-review' } })
+}
+
+const note = (to: Decider, what: string, prUrl: string): Note[] =>
+  to.email ? [{ to: to.email, subject: 'Review launch drafts', text: `${what}\n\nPull request: ${prUrl}\n\nOpen your inbox: /me/inbox` }] : []
+
+/**
+ * One launch review per PR and org, however often GitHub reports the merge (FNFR-22). It waits in the inbox at once, so a
+ * launch is not lost when the agent fails; the email comes with the drafts. Returns who to email now.
+ */
 export async function requestLaunchReview(
-  tx: Pick<Db, 'select' | 'insert' | 'execute'>, orgId: string, prUrl: string, title: string,
+  tx: Db, orgId: string, pr: { cardId: string; url: string; title: string; mergedAt: string },
 ): Promise<Note[]> {
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`launch-review:${orgId}:${prUrl}`}))`)
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`launch-review:${orgId}:${pr.url}`}))`)
   const [existing] = await tx.select({ id: approvalRequests.id }).from(approvalRequests).where(and(
-    eq(approvalRequests.orgId, orgId), eq(approvalRequests.kind, 'launch-review'),
-    sql`${approvalRequests.payload}->>'pr_url' = ${prUrl}`,
-  ))
-  if (existing) return []
-  // Find org's first marketing member as assignee
-  const [mkt] = await tx.select({ principalId: memberships.principalId, email: principals.email })
-    .from(memberships).innerJoin(principals, eq(principals.id, memberships.principalId))
-    .where(and(eq(memberships.orgId, orgId), eq(memberships.role, 'marketing')))
-  if (!mkt) return []
-  // The requester stands for the merge. Never the reviewer: nobody can decide their own request.
-  const [eng] = await tx.select({ id: principals.id }).from(principals)
-    .where(and(eq(principals.orgId, orgId), eq(principals.kind, 'human'), ne(principals.id, mkt.principalId)))
-  if (!eng) return []
-  const [row] = await tx.insert(approvalRequests).values({
-    orgId, kind: 'launch-review', requestedBy: eng.id, assigneeId: mkt.principalId,
-    payload: { pr_url: prUrl, issue_title: title },
-  }).returning()
-  await recordNotification(tx, { orgId, recipientId: mkt.principalId, kind: 'launch-review', refId: row!.id })
-  return mkt.email
-    ? [{ to: mkt.email, subject: 'Review launch drafts', text: `A customer-facing change was merged.\n\nPull request: ${prUrl}\n\nOpen your inbox: /me/inbox` }]
-    : []
+    eq(approvalRequests.orgId, orgId), eq(approvalRequests.kind, 'launch-review'), sql`${approvalRequests.payload}->>'pr_url' = ${pr.url}`,
+  )).limit(1)
+  const to = existing ? null : await launchReviewer(tx, orgId)
+  if (!to) return []
+  const launch = await startLaunch(tx, orgId, pr.cardId, `Merged on ${pr.mergedAt.slice(0, 10)}.`)
+  const by = await requesterFor(tx, orgId, to.id, [launch?.agentId])
+  if (!by) return []
+  await ask(tx, orgId, to, by, launch?.taskId ?? null, { pr_url: pr.url, issue_title: pr.title })
+  return launch ? [] : note(to, 'A customer-facing change was merged. No launch agent is hired, so there are no drafts.', pr.url)
+}
+
+/** Puts something on the task's review: the waiting one, or a new one after the last was sent back. Returns who to email. */
+async function update(db: Db, run: Run, news: Pick<Payload, 'drafts' | 'text'>, what: string): Promise<Note[]> {
+  return db.transaction(async (tx) => {
+    const [last] = await tx.select().from(approvalRequests).where(and(
+      eq(approvalRequests.orgId, run.orgId), eq(approvalRequests.taskId, run.taskId), eq(approvalRequests.kind, 'launch-review'),
+    )).orderBy(desc(approvalRequests.createdAt)).limit(1).for('update')
+    if (!last || ['approved', 'rejected'].includes(last.status)) return []
+    const { pr_url, issue_title } = last.payload as Payload
+    const payload = { pr_url, issue_title, ...news }
+    const to = await launchReviewer(tx, run.orgId, last.assigneeId)
+    if (!to) return []
+    if (last.status === 'pending') await tx.update(approvalRequests).set({ payload, runId: run.id }).where(eq(approvalRequests.id, last.id))
+    else await ask(tx, run.orgId, to, run.agentId, run.taskId, payload, run.id)
+    return note(to, what, pr_url)
+  })
+}
+
+/** Returns the words for the task and who to email. Throws when the answer is not drafts. */
+export async function saveDrafts(db: Db, run: Run, raw: string): Promise<{ text: string; notes: Note[] }> {
+  const { drafts, needs_info: missing } = readLaunchAnswer(raw)
+  if (!drafts) {
+    const text = `The launch agent needs to know: ${missing}\nWrite the answer and send it back.`
+    return { text, notes: await update(db, run, { text }, text) }
+  }
+  const text = [drafts.release_note, drafts.changelog, drafts.social_post, drafts.customer_message].join('\n\n')
+  return { text, notes: await update(db, run, { drafts }, 'The launch drafts are ready.') }
+}
+
+export async function saveFailure(db: Db, run: Run, why: string): Promise<Note[]> {
+  const text = `The launch agent could not write the drafts: ${why}\nSend it back to try again.`
+  return update(db, run, { text }, text)
 }

@@ -62,7 +62,9 @@ async def _handle(subject: str, raw: bytes) -> dict:
         if subject == "factory.crew.spec":
             output = await asyncio.to_thread(run_spec_crew, text)
         elif subject == "factory.crew.launch":
-            output = await asyncio.to_thread(run_launch_crew, text, locale)
+            output = await asyncio.to_thread(
+                run_launch_crew, text, locale, task.get("brand_voice", "")
+            )
         elif subject == "factory.crew.marketing-content":
             output = await asyncio.to_thread(
                 run_content_calendar_crew, task.get("org_name", ""), task.get("context", ""), locale

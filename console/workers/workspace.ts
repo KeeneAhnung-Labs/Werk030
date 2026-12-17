@@ -41,7 +41,7 @@ async function readIssue(repo: string, number: number, token: string, io: GitHub
 export async function repoFor(db: Db, task: Task, io: GitHubIo = GITHUB): Promise<RunSource | null> {
   if (!task.cardId) return null
   const [row] = await db.select({
-    number: cards.githubNumber, title: cards.title, cardUrl: cards.url,
+    number: cards.githubNumber, kind: cards.kind, title: cards.title, cardUrl: cards.url,
     repo: repoLinks.repo, branch: repoLinks.defaultBranch, installation: repoLinks.githubInstallationId,
   }).from(cards)
     .innerJoin(repoLinks, eq(repoLinks.id, cards.repoLinkId))
@@ -49,7 +49,7 @@ export async function repoFor(db: Db, task: Task, io: GitHubIo = GITHUB): Promis
   if (!row) throw new Error('the task\'s card or repository link was not found')
   if (!REPO_NAME.test(row.repo)) throw new Error(`not an owner/name repository: ${row.repo}`)
   // Read-only and this repository only; publishing mints its own token after the agent has exited (FNFR-33)
-  const token = await io.mint(row.installation, { repositories: [row.repo.split('/')[1]], permissions: { contents: 'read', issues: 'read' } })
+  const token = await io.mint(row.installation, { repositories: [row.repo.split('/')[1]], permissions: { contents: 'read', [row.kind === 'pr' ? 'pull_requests' : 'issues']: 'read' } })
   return {
     url: `https://github.com/${row.repo}.git`, branch: row.branch, token, repo: row.repo, installation: row.installation,
     card: { number: row.number, title: row.title, url: row.cardUrl, ...await readIssue(row.repo, row.number, token, io) },

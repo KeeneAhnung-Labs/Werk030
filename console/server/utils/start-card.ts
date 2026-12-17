@@ -1,7 +1,7 @@
 // "Start" on a card: the card gets a task, the task gets an agent, the run is queued.
 import { and, asc, desc, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { createError } from 'h3'
-import { agents, cards, runs, tasks } from '../db/schema'
+import { agents, cards, runs, tasks, type Agent } from '../db/schema'
 import type { Db } from '../db'
 import { logActivity } from './activity'
 import { ensureAgentPrincipal } from './member'
@@ -47,6 +47,13 @@ async function openTask(tx: Db, orgId: string, cardId: string, assigneeId: strin
   return created!.id
 }
 
+/** The org's longest-serving agent in this role that is not paused. */
+async function freeAgent(tx: Db, orgId: string, role: Agent['agentRole']): Promise<Agent | undefined> {
+  const [agent] = await tx.select().from(agents)
+    .where(and(eq(agents.orgId, orgId), eq(agents.agentRole, role), isNull(agents.pausedAt))).orderBy(asc(agents.createdAt)).limit(1)
+  return agent
+}
+
 /**
  * A new request goes to the org's spec agent, once (FBR-12). Returns the task, or null when it already has one or
  * no spec agent is free: then a person presses Start on the card.
@@ -57,13 +64,23 @@ export async function startSpec(
   return db.transaction(async (tx) => {
     await tx.select({ id: cards.id }).from(cards).where(eq(cards.id, cardId)).for('update')
     const [had] = await tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.cardId, cardId)).limit(1)
-    const [agent] = await tx.select({ id: agents.id }).from(agents)
-      .where(and(eq(agents.orgId, orgId), eq(agents.agentRole, 'spec-agent'), isNull(agents.pausedAt))).orderBy(asc(agents.createdAt)).limit(1)
+    const agent = await freeAgent(tx, orgId, 'spec-agent')
     if (had || !agent) return null
     const taskId = await startCard(tx, { orgId, cardId, agentId: agent.id, actorId })
     if (approverId) await tx.update(tasks).set({ handoff: { approverId } }).where(eq(tasks.id, taskId))
     return taskId
   })
+}
+
+/** A merged PR goes to the org's launch agent (FBR-30). Null when none is hired or free. Call once per PR: the caller checks. */
+export async function startLaunch(tx: Db, orgId: string, cardId: string, description: string): Promise<{ taskId: string; agentId: string } | null> {
+  const agent = await freeAgent(tx, orgId, 'launch-agent')
+  if (!agent) return null
+  await ensureAgentPrincipal(tx, agent)
+  const [task] = await tx.insert(tasks).values({ orgId, cardId, assigneeId: agent.id, handoff: { description } }).returning({ id: tasks.id })
+  await queueRun(tx, orgId, task!.id, agent, null)
+  await logActivity(tx, { orgId, actorId: agent.id, action: 'task.assigned', targetType: 'task', targetId: task!.id, detail: { assigneeId: agent.id, cardId } })
+  return { taskId: task!.id, agentId: agent.id }
 }
 
 /** A proposed card's task: nobody's yet, and nobody can start it before a person approves the card (run-queue.ts). */

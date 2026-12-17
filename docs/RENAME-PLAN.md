@@ -308,6 +308,13 @@ does not wait for the answer beyond the gate's `needs:acceptance` rule, and the 
 preview link appears only when the pull request has a line `Preview: https://…`; no lane writes one yet. QA agents
 that run from the console do not tick criteria.
 
+**Added 17 Dec 2026: a customer-facing merge gets launch drafts** (`server/utils/launch-review.ts`, `launch-drafts.ts`,
+`crews/crews/launch.py`, `tests/integration/launch.test.ts`). The merge puts one review in marketing's inbox and starts
+the org's launch agent. Its four drafts, or its question, appear on that review, in the org's language and brand voice.
+Sending it back starts the agent again with the reason. Nothing is published. Until then the review held only a link to
+the pull request, and the agent's text was on no screen. Open: if the worker dies three times, the review keeps saying
+"No drafts yet"; sending it back starts the agent again. The agent reads the pull request, not the card it belongs to.
+
 1. `claimNextRun` reads `rows.rows[0]` (node-postgres shape), but `useDb` is postgres-js
    (`console/workers/queue.ts:13-27`).
 2. Admission runs **after** the claim marks the run `running`, so the run counts itself (effective

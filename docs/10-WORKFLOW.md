@@ -131,6 +131,8 @@ GSD creates `.planning/` with:
 
 7. After merge:
    /factory-launch → generates launch copy (release note, changelog, LinkedIn post, customer message) in the org's locale
+   In the console: merging a PR labelled `release:customer-facing` starts the launch agent, and marketing
+   reviews the four drafts in the inbox. Copy them from there: nothing is published for you.
 ```
 
 ### For a GSD-planned phase
