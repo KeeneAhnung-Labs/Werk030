@@ -202,7 +202,7 @@ Workers run as a separate `bun workers/index.ts` process (same codebase, differe
 | `run-token.ts` | short-lived HMAC tokens agents present for mid-run callbacks |
 | `nats-pub.ts` | `publishRunStatus(orgId, runId, status, costUsd)` → `factory.run.status.{orgId}.{runId}` |
 | `routines.ts` | `fireRoutines()` — cron check, idempotency guard |
-| `github-sync.ts` | `syncOrg()` — polls GitHub App for card updates |
+| `github-sync.ts` | `pollGitHub()`: once a minute, reads each repository not read for 9 min; same path as the webhook (`server/utils/github-ingest.ts`) |
 | `metrics.ts` | `computeWeeklyMetrics()` — Sundays, writes `agent_metrics` rows |
 
 ### Concurrency rules (FNFR-08)

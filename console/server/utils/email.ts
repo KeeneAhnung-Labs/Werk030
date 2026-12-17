@@ -1,4 +1,11 @@
 import { createTransport } from 'nodemailer'
+import { notifications } from '../db/schema'
+import type { Db } from '../db'
+
+/** Notes that a person was told about something. */
+export async function recordNotification(tx: Pick<Db, 'insert'>, row: typeof notifications.$inferInsert): Promise<void> {
+  await tx.insert(notifications).values(row)
+}
 
 // shortcut: uses nodemailer (add to package.json if not present); upgrade to dedicated service when volume > 1k/day
 let _transport: ReturnType<typeof createTransport> | null = null

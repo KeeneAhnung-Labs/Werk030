@@ -1,0 +1,15 @@
+// News from GitHub, by webhook or by poll: the same item means the same thing and may arrive twice (FNFR-12, FNFR-22).
+import type { RepoLink } from '../db/schema'
+import type { Db } from '../db'
+import { requestLaunchReview } from './launch-review'
+import { mirrorItem, type GitHubItem } from './mirror'
+
+/** Call inside a transaction: all of it or nothing. `mergedAt` is null for anything but a merged PR. Returns who to email. */
+export async function ingest(
+  tx: Pick<Db, 'select' | 'insert' | 'execute'>, link: RepoLink, kind: 'issue' | 'pr', item: GitHubItem, mergedAt?: string | null,
+): Promise<string[]> {
+  await mirrorItem(tx, link, kind, item)
+  // A comment on a PR merged before the repo was linked is no launch
+  const launch = mergedAt && new Date(mergedAt) >= link.createdAt && item.labels?.some((l) => l.name === 'release:customer-facing')
+  return launch ? requestLaunchReview(tx, link.orgId, item.html_url, item.title) : []
+}

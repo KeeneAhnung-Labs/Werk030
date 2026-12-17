@@ -1,0 +1,1 @@
+ALTER TABLE "repo_links" ADD COLUMN "synced_at" timestamp with time zone;
