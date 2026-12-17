@@ -6,6 +6,13 @@ import { GITHUB, type GitHubIo } from '../server/utils/github-token'
 import { branchFor, git, type RunSource, type Workspace } from './workspace'
 import { SECRET_ENV } from './sandbox'
 
+/** The card's criteria, unticked, where QA puts its proof (skills/factory-board/references/writing-standard.md). */
+function criteria(card: RunSource['card']): string[] {
+  const section = card?.body?.split(/^## Acceptance Criteria\s*$/im)[1]?.split(/^#{1,2} /m)[0] ?? ''
+  const items = [...section.matchAll(/^\s*[-*] (?:\[[ xX]\] )?(.+)$/gm)].map((m) => `- [ ] ${neutraliseMentions(m[1]!.trim())}`)
+  return items.length ? ['## Acceptance criteria', '<!-- factory:ac -->', ...items, '<!-- /factory:ac -->', ''] : []
+}
+
 function body(run: Run, source: RunSource, report: string): string {
   const card = source.card ? `Refs #${source.card.number}. ` : ''
   return [
@@ -13,6 +20,7 @@ function body(run: Run, source: RunSource, report: string): string {
     source.person
       ? `Accountable person: **${source.person}** (a factory nickname; the console shows who it is).`
       : 'Accountable person: none set.', '',
+    ...criteria(source.card),
     '## Risk', '', 'No person has reviewed or tested this.',
     'Lane: not classified — treat as red until a person sets it.', '',
     '## Evidence', '', 'The agent\'s closing message, not verified:', '',

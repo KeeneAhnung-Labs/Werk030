@@ -253,7 +253,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FBR-15 | Phase 5 | Partial | marked on the request and asked to the owner (16 Dec 2026) |
 | FBR-20 | Phase 4 | Pending | lanes exist; gap 8.1 |
 | FBR-21 | Phase 4 | Pending | lanes exist; gap 8.2.4 |
-| FBR-22 | Phase 5 | Pending | box 2.4; D2 open |
+| FBR-22 | Phase 5 | Partial | the approver sees criteria, proof and screenshots, and decides (17 Dec 2026). Gap: no lane writes the preview link; D2 open |
 | FBR-23 | Phase 4 | Partial | build, QA and review load it, a violation fails QA (16 Dec 2026). Gap: a real lane run |
 | FBR-24 | Phase 5 | Partial | webhook and poll share one path (16 Dec 2026). Gap: not run against real GitHub |
 | FBR-25 | Phase 3 | Pending | lanes exist |
@@ -277,7 +277,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FBR-52 | Phase 4 | Pending | box 2.1; gap 8.2.1 |
 | FBR-53 | Phase 4 | Pending | no box |
 | FBR-54 | Phase 4 | Pending | no box |
-| FBR-60 | Phase 5 | Partial | cards and agent questions are decided from the inbox (16 Dec 2026). Gap: acceptance, launch drafts and budget raises |
+| FBR-60 | Phase 5 | Partial | cards and agent questions are decided from the inbox (16 Dec 2026). Deliveries too (17 Dec 2026). Gap: launch drafts and budget raises |
 | FBR-61 | Phase 7 | Pending | open (F2, plan 4.2-4.3) |
 | FBR-62 | Phase 7 | Pending | no box (F3) |
 | FBR-64 | Phases 3, 4, 5, 7 (slices) | Design accepted, spikes validated | Phase 3: agent principals, local session as run; Phase 4: send-message matrix row, fail-closed org check, device-flow `factory login`; Phase 5: `agent-ask` inbox item; Phase 7: long-lived agent key, gated on a decision |

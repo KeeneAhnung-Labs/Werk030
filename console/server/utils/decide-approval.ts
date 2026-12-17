@@ -8,12 +8,32 @@ import { issueWriter } from './github-issues'
 import { GITHUB, type GitHubIo } from './github-token'
 import { mirrorItem } from './mirror'
 import { cardIssue, type ProposedCard } from './proposed-card'
-import { finishTask } from './start-card'
+import { finishTask, reopenTask } from './start-card'
 
 export interface Decision { decision: 'approved' | 'rejected' | 'accepted' | 'sent-back'; reason?: string; card?: ProposedCard }
 
 /** The request a proposed card belongs to; missing on approvals that were not made by the spec agent. */
 const requestOf = (req: ApprovalRequest) => (req.payload as { request?: { number: number } }).request
+
+const githubRefused = (err: unknown) => {
+  console.error('[decide]', err)
+  return createError({ statusCode: 502, message: 'GitHub did not take the change, so nothing was decided. Try again.' })
+}
+
+/** Written on the pull request, where the person who merges sees it. Sent back: the reason stays with the task for the next run. */
+async function settleDelivery(tx: Db, req: ApprovalRequest, { decision, reason }: Decision, io: GitHubIo): Promise<void> {
+  if (decision === 'accepted') await finishTask(tx, req.orgId, req.taskId!)
+  else await reopenTask(tx, req.orgId, req.taskId!, { question: 'Does the delivery do what was asked?', answer: `No, sent back: ${reason}` })
+  const { pr_number: pr, head_sha: head } = req.payload as { pr_number?: number; head_sha?: string }
+  const [row] = await tx.select({ link: repoLinks }).from(tasks).innerJoin(cards, eq(cards.id, tasks.cardId)).innerJoin(repoLinks, eq(repoLinks.id, cards.repoLinkId))
+    .where(and(eq(tasks.id, req.taskId!), eq(tasks.orgId, req.orgId)))
+  if (!row || !pr) return
+  const at = head ? ` at ${head.slice(0, 7)}` : ''
+  try {
+    const issues = await issueWriter(row.link, io, 'pull_requests')
+    await issues.comment(pr, decision === 'accepted' ? `[approver] [accepted]${at}` : `[approver] [sent back]${at}\n${reason}`)
+  } catch (err) { throw githubRefused(err) }
+}
 
 /** Approved: the issue gets the edits and the `ready` label. Rejected: it closes, and the request says why. */
 async function settleCard(tx: Db, req: ApprovalRequest, { decision, reason, card: edited }: Decision, io: GitHubIo): Promise<void> {
@@ -31,10 +51,7 @@ async function settleCard(tx: Db, req: ApprovalRequest, { decision, reason, card
       await mirrorItem(tx, row.link, 'issue', await issues.edit(row.number, { state: 'closed', state_reason: 'not_planned' }))
       await issues.comment(request!.number, `[approver] [rejected] #${row.number} ${row.title}\n${reason}`)
     }
-  } catch (err) {
-    console.error('[decide]', err)
-    throw createError({ statusCode: 502, message: 'GitHub did not take the change, so nothing was decided. Try again.' })
-  }
+  } catch (err) { throw githubRefused(err) }
 }
 
 /** Closes a waiting request and logs it. The condition makes the second of two clicks lose. */
@@ -57,14 +74,15 @@ export async function decideApproval(db: Db, req: ApprovalRequest, actorId: stri
   if (req.kind === 'spec-approval' && requestOf(req) && !['approved', 'rejected'].includes(decision)) {
     throw createError({ statusCode: 422, message: 'Approve the card, change it and approve it, or reject it' })
   }
+  if (req.kind === 'business-acceptance' && !['accepted', 'sent-back'].includes(decision)) {
+    throw createError({ statusCode: 422, message: 'Accept the delivery or send it back' })
+  }
   await db.transaction(async (tx) => {
     await closeRequest(tx, req, actorId, {
       status: decision, decisionReason: reason ?? null, ...(card && { payload: { ...(req.payload as object), cards: [card] } }),
     }, card && { edited: true })
-    if (decision === 'accepted' && req.kind === 'business-acceptance' && req.taskId) {
-      await finishTask(tx, req.orgId, req.taskId)
-    }
     // Last, so a rollback has nothing on GitHub to take back
+    if (req.kind === 'business-acceptance' && req.taskId) await settleDelivery(tx, req, what, io)
     if (req.kind === 'spec-approval' && req.taskId) await settleCard(tx, req, what, io)
   })
 }

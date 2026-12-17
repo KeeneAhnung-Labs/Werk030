@@ -4,7 +4,7 @@ import { useDb } from '../../db'
 import { repoLinks } from '../../db/schema'
 import { eq } from 'drizzle-orm'
 import { ingest } from '../../utils/github-ingest'
-import { tellLaunchReviewers } from '../../utils/launch-review'
+import { sendNotes, type Note } from '../../utils/email'
 import type { GitHubItem } from '../../utils/mirror'
 
 function verifySignature(body: string, sig: string | null): boolean {
@@ -25,18 +25,18 @@ export default defineEventHandler(async (event) => {
 
   let payload: { action: string; [k: string]: unknown }
   try { payload = JSON.parse(rawBody) } catch { return { ok: true } }
-  if (!['opened', 'closed', 'edited', 'labeled', 'reopened'].includes(payload.action)) return { ok: true }
+  if (!['opened', 'closed', 'edited', 'labeled', 'unlabeled', 'reopened', 'ready_for_review', 'synchronize'].includes(payload.action)) return { ok: true }
 
   const pr = payload.pull_request as (GitHubItem & { merged_at?: string | null }) | undefined
   const item = (payload.issue ?? pr) as GitHubItem | undefined
   const repoName = (payload.repository as { full_name?: string } | undefined)?.full_name
   if (!item || !repoName) return { ok: true }
 
-  const reviewers: string[] = []
+  const notes: Note[] = []
   try {
     await useDb().transaction(async (tx) => {
       for (const link of await tx.select().from(repoLinks).where(eq(repoLinks.repo, repoName))) {
-        reviewers.push(...await ingest(tx, link, payload.issue ? 'issue' : 'pr', item, pr?.merged_at))
+        notes.push(...await ingest(tx, link, payload.issue ? 'issue' : 'pr', item, pr?.merged_at))
       }
     })
   } catch (err) {
@@ -44,6 +44,6 @@ export default defineEventHandler(async (event) => {
     console.error('[webhook] delivery not saved', err)
     throw createError({ statusCode: 500 })
   }
-  tellLaunchReviewers(reviewers, item.html_url)
+  sendNotes(notes)
   return { ok: true }
 })

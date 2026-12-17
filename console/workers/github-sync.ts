@@ -1,9 +1,9 @@
 // Poll fallback for lost webhooks (FNFR-12: at most 10 min behind). GitHub does not resend a failed delivery by itself.
 import { useDb, type Db } from '../server/db'
 import type { RepoLink } from '../server/db/schema'
+import { sendNotes } from '../server/utils/email'
 import { ingest } from '../server/utils/github-ingest'
 import { GITHUB, type GitHubIo } from '../server/utils/github-token'
-import { tellLaunchReviewers } from '../server/utils/launch-review'
 import type { GitHubItem } from '../server/utils/mirror'
 import { dueRepos, markSynced } from '../server/utils/repo-links'
 
@@ -20,19 +20,22 @@ export async function syncRepo(db: Db, link: RepoLink, io: GitHubIo = GITHUB): P
   const token = await io.mint(link.githubInstallationId, {
     repositories: [link.repo.split('/')[1]!], permissions: { issues: 'read', pull_requests: 'read' },
   })
+  async function read<T>(path: string): Promise<T> {
+    const res = await io.fetch(`https://api.github.com/repos/${link.repo}/${path}`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      signal: AbortSignal.timeout(30_000),
+    })
+    if (!res.ok) throw new Error(`GitHub answered ${res.status} for ${path.split('?')[0]} of ${link.repo}`)
+    return await res.json() as T
+  }
   const since = link.syncedAt ? new Date(link.syncedAt.getTime() - OVERLAP_MS) : link.createdAt
   const wanted = [`state=all&since=${since.toISOString()}`, ...(link.syncedAt ? [] : ['state=open'])]
   for (const query of wanted) {
     for (let page = 1; ; page++) {
-      const res = await io.fetch(`https://api.github.com/repos/${link.repo}/issues?${query}&sort=updated&direction=asc&per_page=${PAGE}&page=${page}`, {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-        signal: AbortSignal.timeout(30_000),
-      })
-      if (!res.ok) throw new Error(`GitHub answered ${res.status} for the issues of ${link.repo}`)
-      const items = await res.json() as ListItem[]
+      const items = await read<ListItem[]>(`issues?${query}&sort=updated&direction=asc&per_page=${PAGE}&page=${page}`)
       for (const item of items) {
-        const reviewers = await db.transaction((tx) => ingest(tx, link, item.pull_request ? 'pr' : 'issue', item, item.pull_request?.merged_at))
-        tellLaunchReviewers(reviewers, item.html_url)
+        if (item.pull_request && item.state === 'open') item.head = (await read<GitHubItem>(`pulls/${item.number}`)).head
+        sendNotes(await db.transaction((tx) => ingest(tx, link, item.pull_request ? 'pr' : 'issue', item, item.pull_request?.merged_at)))
       }
       if (items.length < PAGE) break
     }

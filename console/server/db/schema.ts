@@ -76,6 +76,7 @@ export const cards = pgTable('cards', {
   status: text('status'),
   title: text('title').notNull(),
   url: text('url').notNull(),
+  labels: text('labels').array().notNull().default([]),
   githubUpdatedAt: timestamp('github_updated_at', { withTimezone: true }),
   syncedAt: timestamp('synced_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [unique().on(t.repoLinkId, t.githubNumber, t.kind)])

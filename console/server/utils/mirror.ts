@@ -15,12 +15,16 @@ export interface GitHubItem {
   /** What the author is to the repository: OWNER, MEMBER, COLLABORATOR, or an outsider. */
   author_association?: string
   user?: { type?: string } | null
+  body?: string | null
+  // Pull requests only. The issues list has no `head`: the poll reads the pull request for it.
+  draft?: boolean
+  head?: { sha: string; repo?: { full_name: string } | null }
 }
 
 /** Returns the card's id. */
 export async function mirrorItem(tx: Pick<Db, 'insert' | 'select'>, link: RepoLink, kind: 'issue' | 'pr', item: GitHubItem): Promise<string> {
   const news = {
-    status: item.state, title: item.title, url: item.html_url,
+    status: item.state, title: item.title, url: item.html_url, labels: (item.labels ?? []).map((l) => l.name),
     githubUpdatedAt: item.updated_at ? new Date(item.updated_at) : null,
   }
   await tx.insert(cards).values({ orgId: link.orgId, repoLinkId: link.id, githubNumber: item.number, kind, ...news })

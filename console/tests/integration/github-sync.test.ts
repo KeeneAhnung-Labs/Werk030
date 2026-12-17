@@ -65,7 +65,7 @@ describe.skipIf(noDocker)('GitHub poll', () => {
   test('a missed close arrives, a PR is a PR, and only what changed is asked for', async () => {
     items = [issue(1, 'closed'), issue(300, 'open', at(0), { pull_request: { merged_at: null } })]
     await poll()
-    expect(asked.map((u) => u.searchParams.get('state'))).toEqual(['all'])
+    expect(asked.map((u) => u.searchParams.get('state') ?? u.pathname)).toEqual(['all', '/repos/acme/shop/pulls/300'])
     expect((await card(1))!.status).toBe('closed')
     expect((await card(300))!.kind).toBe('pr')
   })

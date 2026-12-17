@@ -72,6 +72,20 @@ export async function openProposedTask(tx: Db, orgId: string, cardId: string): P
   return task!.id
 }
 
+interface Answer { question: string; answer: string }
+
+/** What people told the agent about this task. Every later run on it reads this. */
+const withAnswer = (handoff: unknown, a: Answer) => {
+  const notes = (handoff ?? {}) as { answers?: Answer[] }
+  return { ...notes, answers: [...(notes.answers ?? []), a] }
+}
+
+/** The work is not done after all: a person can press Start again, and the agent reads why. */
+export async function reopenTask(tx: Db, orgId: string, taskId: string, why: Answer): Promise<void> {
+  const [task] = await tx.select().from(tasks).where(and(eq(tasks.id, taskId), eq(tasks.orgId, orgId))).for('update')
+  if (task) await tx.update(tasks).set({ handoff: withAnswer(task.handoff, why), status: 'pending', updatedAt: new Date() }).where(eq(tasks.id, taskId))
+}
+
 export async function finishTask(tx: Pick<Db, 'update'>, orgId: string, taskId: string): Promise<void> {
   await tx.update(tasks).set({ status: 'done', updatedAt: new Date() }).where(and(eq(tasks.id, taskId), eq(tasks.orgId, orgId)))
 }
@@ -86,12 +100,12 @@ export async function resumeWithAnswer(
 ): Promise<boolean> {
   const [task] = await tx.select().from(tasks).where(and(eq(tasks.id, a.taskId), eq(tasks.orgId, a.orgId))).for('update')
   if (!task) return false
-  const notes = (task.handoff ?? {}) as { answers?: object[] }
-  const handoff = { ...notes, answers: [...(notes.answers ?? []), { question: a.question, answer: a.answer }] }
   const [agent] = await tx.select().from(agents).where(and(eq(agents.id, a.agentId), eq(agents.orgId, a.orgId)))
   const [live] = await tx.select({ id: runs.id }).from(runs).where(and(eq(runs.taskId, task.id), inArray(runs.status, ['queued', 'running']))).limit(1)
   const resume = !!agent && task.assigneeId === agent.id && task.status !== 'done' && !live
-  await tx.update(tasks).set({ handoff, updatedAt: new Date(), ...(resume && { status: 'pending' as const }) }).where(eq(tasks.id, task.id))
+  await tx.update(tasks).set({
+    handoff: withAnswer(task.handoff, { question: a.question, answer: a.answer }), updatedAt: new Date(), ...(resume && { status: 'pending' as const }),
+  }).where(eq(tasks.id, task.id))
   if (resume) await queueRun(tx, a.orgId, task.id, agent, a.actorId)
   return resume
 }

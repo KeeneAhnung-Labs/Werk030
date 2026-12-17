@@ -299,6 +299,15 @@ CLI lanes do not see the approval; a worker that dies while filing leaves the re
 only approve or reject a question, and the agent never heard of it. Open: no agent in a run container can ask in the
 middle of a run; the question comes from the spec agent's result or from a local agent.
 
+**Added 17 Dec 2026: the approver accepts finished work** (`server/utils/acceptance.ts`, `delivery.ts`, migration
+`0017`, `tests/integration/acceptance.test.ts`). When a pull request for a card labelled `needs:acceptance` has every
+criterion proved, or is marked ready, the card's approver is asked. The page shows each criterion with its proof,
+the screenshots and the preview link. The answer is written on the pull request; a reason for sending back also goes
+to the agent's next run, which a person starts. Until then nothing created such a request. Open: the merge itself
+does not wait for the answer beyond the gate's `needs:acceptance` rule, and the gate does not read the answer. The
+preview link appears only when the pull request has a line `Preview: https://…`; no lane writes one yet. QA agents
+that run from the console do not tick criteria.
+
 1. `claimNextRun` reads `rows.rows[0]` (node-postgres shape), but `useDb` is postgres-js
    (`console/workers/queue.ts:13-27`).
 2. Admission runs **after** the claim marks the run `running`, so the run counts itself (effective
