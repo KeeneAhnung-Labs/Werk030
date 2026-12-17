@@ -1,6 +1,6 @@
 // The one send path for agent messages (FADR-09 §1-§4). Routes call sendAgentMessage; nothing else writes messages.
 // Order: dedupe, role check, rate limit, resolve thread/task/recipient, one transaction, then best-effort comment + nudge.
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import {
   activity, agentMessageReceipts, agentMessages, agentThreads, approvalRequests, cards, memberships, principals, repoLinks, runs, tasks,
 } from '../db/schema'
@@ -131,7 +131,7 @@ const insertAsk = (tx: Db, from: AgentMember, taskId: string, assigneeId: string
   tx.insert(approvalRequests).values({ orgId: from.orgId, kind: 'agent-ask', taskId, requestedBy: from.principalId, assigneeId, payload })
 
 // Best effort after commit: the message is already recorded, so neither failure loses it (handoff.post.ts does the same).
-async function postComment(db: Db, from: AgentMember, taskId: string, body: SendBody): Promise<'posted' | 'skipped' | 'failed'> {
+export async function postComment(db: Db, role: string, taskId: string, body: Pick<SendBody, 'kind' | 'text' | 'links'>): Promise<'posted' | 'skipped' | 'failed'> {
   try {
     const [t] = await db.select({ cardId: tasks.cardId }).from(tasks).where(eq(tasks.id, taskId))
     if (!t?.cardId) return 'skipped'
@@ -142,7 +142,7 @@ async function postComment(db: Db, from: AgentMember, taskId: string, body: Send
     const res = await fetch(`https://api.github.com/repos/${repo.repo}/issues/${card.n}/comments`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ body: githubComment(from.role, body.kind, neutraliseMentions(body.text), body.links) }),
+      body: JSON.stringify({ body: githubComment(role, body.kind, neutraliseMentions(body.text), body.links) }),
     })
     return res.ok ? 'posted' : 'failed'
   } catch { return 'failed' }
@@ -150,7 +150,7 @@ async function postComment(db: Db, from: AgentMember, taskId: string, body: Send
 
 // IDs only, never text (FADR-03): the recipient reads the message from the console.
 // shortcut: connects per message like assign.post.ts; reuse one connection before real volume
-async function nudge(orgId: string, toId: string, ids: object): Promise<'published' | 'failed'> {
+export async function nudge(orgId: string, toId: string, ids: object): Promise<'published' | 'failed'> {
   try {
     const { connect } = await import('@nats-io/transport-node')
     const nc = await connect({ servers: process.env.NATS_URL ?? 'nats://localhost:4222', timeout: 2000 })
@@ -191,10 +191,30 @@ export async function sendAgentMessage(db: Db, from: AgentMember, body: SendBody
   }
   if ('capped' in out) throw new MessageError(409, 'This thread has stopped and goes to a person')
   const [github, wake] = await Promise.all([
-    postComment(db, from, ctx.task.id, body),
+    postComment(db, from.role, ctx.task.id, body),
     nudge(from.orgId, to.id, { messageId: out.message.id, threadId: out.message.threadId, taskId: out.message.taskId }),
   ])
   return { message: view(out.message), duplicate: false, github, nudge: wake }
+}
+
+/** A person's answer in a thread. It opens a thread that had stopped, with a fresh count: a person has stepped in (FADR-09 §4). */
+export async function recordAnswer(tx: Db, a: { orgId: string; threadId: string; from: string; to: string; text: string }): Promise<typeof agentMessages.$inferSelect | null> {
+  const [thread] = await tx.update(agentThreads).set({ stoppedAt: null, agentExchanges: 0 })
+    .where(and(eq(agentThreads.id, a.threadId), eq(agentThreads.orgId, a.orgId))).returning()
+  if (!thread) return null
+  const [message] = await tx.insert(agentMessages).values({
+    orgId: a.orgId, threadId: thread.id, taskId: thread.taskId, kind: 'answer', fromPrincipalId: a.from, toPrincipalId: a.to, text: a.text,
+  }).returning()
+  await tx.insert(agentMessageReceipts).values({ messageId: message.id, principalId: a.to, orgId: a.orgId })
+  return message
+}
+
+/** The last messages of a thread, oldest first, for the person who has to answer. */
+export async function threadTail(db: Db, orgId: string, threadId: string): Promise<Array<{ from: string; kind: string; text: string }>> {
+  const rows = await db.select({ from: principals.name, kind: agentMessages.kind, text: agentMessages.text }).from(agentMessages)
+    .innerJoin(principals, eq(principals.id, agentMessages.fromPrincipalId))
+    .where(and(eq(agentMessages.threadId, threadId), eq(agentMessages.orgId, orgId))).orderBy(desc(agentMessages.createdAt)).limit(10)
+  return rows.reverse()
 }
 
 /** Oldest first, at most 20, for the recipient only. */
@@ -202,7 +222,7 @@ export async function listUnread(db: Db, me: { orgId: string; principalId: strin
   const rows = await db.select({
     id: agentMessages.id, threadId: agentMessages.threadId, taskId: agentMessages.taskId, kind: agentMessages.kind,
     text: agentMessages.text, links: agentMessages.links, createdAt: agentMessages.createdAt,
-    fromPrincipalId: agentMessages.fromPrincipalId, fromRole: principals.agentRole, fromName: principals.name,
+    fromPrincipalId: agentMessages.fromPrincipalId, fromRole: sql<string>`coalesce(${principals.agentRole}, 'person')`, fromName: principals.name,
   }).from(agentMessageReceipts)
     .innerJoin(agentMessages, eq(agentMessages.id, agentMessageReceipts.messageId))
     .innerJoin(principals, eq(principals.id, agentMessages.fromPrincipalId))

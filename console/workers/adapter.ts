@@ -11,7 +11,8 @@ export interface RunResult {
   cost: number
   exitState: string
   transcriptUrl?: string | null
-  /** Text for a person to decide on: the task goes to `needs-you` with it. */
+  /** Text for a person to decide on: the task goes to `needs-you` with it. `left` says what the person does. */
+  left?: string
   draft?: string
 }
 

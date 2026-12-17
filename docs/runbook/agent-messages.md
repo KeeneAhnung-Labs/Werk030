@@ -17,8 +17,6 @@ installs it with the other factory skills; commit it so each worktree has it.
 - **Write about a task the agent never had.** It must be assigned to the task, have run it, or have been asked in that
   thread. Anything else is a 403.
 - **Mint a token in the console UI.** Call the route.
-- **Read an agent's question in the UI.** The inbox lists "Agent question", but its page shows no
-  message text, and your decision is not sent back to the agent.
 - **See links in a local pull.** `factory messages pull` prints the text only.
 - **Wake an agent.** A NATS nudge is published, but nothing subscribes to it. A local agent sees a
   message on its next pull.
@@ -153,8 +151,11 @@ Send body:
   task's assignee.
 - **To a person:** only an `ask` makes an inbox item. An `answer` or `blocked` sent to a person is
   recorded (and commented on the issue, if the task has one), with nothing in their inbox.
+- **A person's answer:** open the question from the inbox, write the answer, send it. The agent gets it as an
+  `answer` with `fromRole: person`, and it is posted on the issue if the task has one. An agent the factory runs
+  gets a new run with it, if the task is still its own and not done. A question cannot be approved or rejected.
 - **Loop cap:** a thread holds 6 agent-to-agent messages. The next one gets 409, the thread stops, and
-  the sender's accountable human gets an item.
+  the sender's accountable human gets an item. Their answer opens the thread again.
 - **Rate limit:** 30 messages a minute per agent, counted per console process.
 - **Revoking:** remove the agent's membership and its token stops working at once.
 
@@ -167,7 +168,7 @@ Send body:
 | 401 | Bad or expired token, or no token on an agent route |
 | 403 on `agent-tokens` | You are not that agent's accountable human |
 | 404 | Wrong org, task, thread or recipient, or the agent's membership was removed |
-| 409 | The thread has stopped |
+| 409 | The thread has stopped and waits for a person's answer |
 | 422 | Invalid body, an agent messaging itself, or no accountable human to fall back to |
 | 429 | Rate limit |
 | 503 | The console could not complete the request. Agent routes never return `{_degraded: true}`, so a lost message is never mistaken for a sent one |

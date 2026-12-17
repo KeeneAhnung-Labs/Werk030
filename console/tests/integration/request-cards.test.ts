@@ -7,6 +7,7 @@ import { fileRequest } from '../../server/utils/requests'
 import { ingest } from '../../server/utils/github-ingest'
 import { decideApproval } from '../../server/utils/decide-approval'
 import { approverByEmail } from '../../server/utils/approver'
+import { answerAsk } from '../../server/utils/answer-ask'
 import { startCard } from '../../server/utils/start-card'
 import type { GitHubIo } from '../../server/utils/github-token'
 import { activity, agents, approvalRequests, cards, memberships, notifications, orgs, principals, repoLinks, runs, tasks, type RepoLink } from '../../server/db/schema'
@@ -42,7 +43,11 @@ describe.skipIf(noDocker)('request to cards', () => {
       })
     },
   }
-  const crews = Bun.serve({ port: 0, fetch: () => Response.json({ output: answer, error: null }) })
+  let told = '' // what the crew was given
+  const crews = Bun.serve({ port: 0, fetch: async (req) => {
+    told = (await req.json() as { task: { description: string } }).task.description
+    return Response.json({ output: answer, error: null })
+  } })
 
   /** A request from the console, up to the end of the spec agent's run. */
   async function request(approverId?: string) {
@@ -156,6 +161,47 @@ describe.skipIf(noDocker)('request to cards', () => {
       expect(waiting).toMatchObject([{ kind: 'agent-ask', assigneeId: id[who], taskId: filed.taskId }])
       expect(task.status).toBe('needs-you')
     }
+  })
+
+  test('answering the question starts the spec agent again, with the answer, for the same approver', async () => {
+    answer = propose({ cards: [], pending_decision: 'What price?' })
+    const { filed, waiting, task } = await request(id.owner)
+    expect((task.handoff as { left: string }).left).toContain('answers')
+    const by = { id: id.owner!, role: 'owner' }
+    expect(await answerAsk(env.db, waiting[0]!, by, 'Nine a month')).toEqual({ resumed: true })
+    expect(await approval(waiting[0]!.id)).toMatchObject({ status: 'answered', decisionReason: 'Nine a month' })
+    await expect(answerAsk(env.db, waiting[0]!, by, 'again')).rejects.toThrow('already decided')
+
+    answer = propose()
+    const next = await claimNextRun(env.db)
+    expect(next).toMatchObject({ taskId: filed.taskId, agentId: id['spec-agent'], startedBy: id.owner })
+    await executeRun(env.db, next!, io)
+    expect(told).toContain('Asked: What price?\nA person answered: Nine a month')
+    const cardsNow = await env.db.select().from(approvalRequests).where(eq(approvalRequests.runId, next!.id))
+    expect(cardsNow.map((a) => [a.kind, a.assigneeId])).toEqual(Array(2).fill(['spec-approval', id.owner]))
+  })
+
+  test('an answer never restarts finished work, a card someone else has, or an agent that is already on it', async () => {
+    const asked = async (over: object, live = false) => {
+      const [t] = await env.db.insert(tasks).values({ orgId: id.org!, assigneeId: id['build-agent'], ...over }).returning()
+      if (live) await env.db.insert(runs).values({ orgId: id.org!, taskId: t!.id, agentId: id['build-agent']!, model: 'm' })
+      const [req] = await env.db.insert(approvalRequests).values({ orgId: id.org!, kind: 'agent-ask', taskId: t!.id, requestedBy: id['build-agent']!, assigneeId: id.owner!, payload: { text: 'q' } }).returning()
+      const { resumed } = await answerAsk(env.db, req!, { id: id.owner!, role: 'owner' }, 'a')
+      const [after] = await env.db.select().from(tasks).where(eq(tasks.id, t!.id))
+      expect(after!.handoff).toEqual({ answers: [{ question: 'q', answer: 'a' }] }) // kept for the next run either way
+      return [resumed, (await env.db.select().from(runs).where(eq(runs.taskId, t!.id))).length]
+    }
+    expect(await asked({ status: 'needs-you' })).toEqual([true, 1])
+    expect(await asked({ status: 'done' })).toEqual([false, 0])
+    expect(await asked({ assigneeId: id.engineer })).toEqual([false, 0])
+    expect(await asked({ status: 'running' }, true)).toEqual([false, 1])
+  })
+
+  test('a question cannot be approved or rejected', async () => {
+    answer = propose({ cards: [], needs_info: 'Which format?' })
+    const { waiting } = await request()
+    await expect(decideApproval(env.db, waiting[0]!, id.approver!, { decision: 'approved' }, io)).rejects.toThrow('needs an answer')
+    expect((await approval(waiting[0]!.id)).status).toBe('pending')
   })
 
   test('an answer that is not in the card format fails the run and files nothing', async () => {

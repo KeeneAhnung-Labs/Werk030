@@ -37,13 +37,13 @@ the GitHub comment against GitHub, and the hooks inside a live session (last don
 | §2 Issue comment with mentions neutralised | Built, unit-tested only |
 | §3.1 Wake row for console-dispatched agents, NATS nudge | Nudge published (IDs only). No wake row, and nothing subscribes |
 | §3.2 Browser push with a recipient check | Not built |
-| §3.3 Unread messages in the next run's context | Not built |
+| §3.3 Unread messages in the next run's context | Partial: a person's answer is (16 Dec 2026). Messages from other agents are not |
 | §3.4 Local pull through session hooks | Built, opt-in. Links are not printed, and `install.sh` does not add the hooks |
 | §3.4 Pull step in workflow-backend lanes | Not built |
 | §3.5 Receipts, at-least-once delivery | Built |
 | §4 Messages marked as data; FNFR-35 red-team case | Marking built. Repeatable fixture since 16 Dec 2026 (`tests/fixtures/injection.json`); the one real-model sample was by hand |
-| §4 A decision goes to a human | Partial: only an `ask` to a person, or a role nobody on the task holds. An `answer` or `blocked` to a person makes no inbox item. The approval page shows no message text, and the decision is not sent back to the agent |
-| §4 Loop cap | Partial: fixed at 6, not a setting. The item carries the thread id, not its history |
+| §4 A decision goes to a human | Partial: only an `ask` to a person, or a role nobody on the task holds. An `answer` or `blocked` to a person makes no inbox item. Since 16 Dec 2026 the person writes an answer on the approval page. It goes back into the thread, and a hired agent that still has the task gets a new run with it |
+| §4 Loop cap | Partial: fixed at 6, not a setting. The page shows the last 10 messages of the thread, and an answer opens it again with a fresh count (16 Dec 2026) |
 | §4 Rate limit | Built, counted per console process |
 | §4 Org checks | Built. The agent path fails closed (503, never `{_degraded: true}`) |
 | §5 `factory login` with a short-lived token | Built: token pasted by hand, no UI to mint it, signed with `RUN_TOKEN_SECRET` unless `AGENT_TOKEN_SECRET` is set |

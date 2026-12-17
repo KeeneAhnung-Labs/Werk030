@@ -9,6 +9,7 @@ useHead({ title: 'Review approval' })
 interface Approval {
   id: string; kind: string; status: string; payload: ApprovalPayload; decisionReason: string | null
   createdAt: string; requestedBy: { id: string; name: string; kind: string } | null
+  thread: Array<{ from: string; kind: string; text: string }>
 }
 const { data: approval, failed, pending, refresh } = await useApi<Approval>(`/api/orgs/${slug}/approvals/${id}`)
 const details = computed(() => approvalDetails(approval.value?.payload))
@@ -38,6 +39,15 @@ async function decide(decision: 'approved' | 'rejected' | 'sent-back') {
     'Your decision was not saved', 'Decision saved')
   if (ok) await navigateTo(`/orgs/${slug}/approvals`)
 }
+
+// A question gets an answer, not a verdict
+const asks = computed(() => approval.value?.kind === 'agent-ask')
+const answer = ref('')
+async function sendAnswer() {
+  const ok = await run(() => $fetch(`/api/me/approvals/${id}/decide`, { method: 'POST', body: { decision: 'answered', reason: answer.value.trim() } }),
+    'Your answer was not sent', 'Answer sent')
+  if (ok) await navigateTo('/me/inbox')
+}
 </script>
 
 <template>
@@ -59,13 +69,20 @@ async function decide(decision: 'approved' | 'rejected' | 'sent-back') {
         </p>
       </div>
 
-      <FactoryState v-if="!details.reviewable" :icon="FileQuestion" title="Nothing to review here"
+      <FactoryState v-if="!details.reviewable && !asks" :icon="FileQuestion" title="Nothing to review here"
         hint="This request carries no details, so it cannot be approved. Send it back or reject it." />
       <section v-if="details.prUrl || details.note" class="space-y-2 rounded-lg border border-border bg-card p-4 text-sm">
         <h2 v-if="details.title || details.prUrl" class="text-base font-semibold">{{ details.title ?? 'Pull request' }}</h2>
         <p v-if="details.note" class="whitespace-pre-wrap break-words"><span v-if="details.from" class="font-medium">{{ details.from }}: </span>{{ details.note }}</p>
         <a v-if="details.prUrl" :href="details.prUrl" target="_blank" rel="noopener noreferrer"
           class="inline-flex items-center font-medium text-primary underline">Open the pull request</a>
+      </section>
+      <a v-if="asks && details.issueUrl" :href="details.issueUrl" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center text-sm font-medium text-primary underline">Open the request on GitHub</a>
+      <section v-if="approval.thread.length > 1" class="space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
+        <h2 class="text-base font-semibold">Messages so far</h2>
+        <ol class="space-y-3">
+          <li v-for="(m, n) in approval.thread" :key="n" class="whitespace-pre-wrap break-words"><span class="font-medium">{{ m.from }}: </span>{{ m.text }}</li>
+        </ol>
       </section>
       <p v-if="details.request" class="text-sm text-muted-foreground">
         For request <a :href="details.request.url" target="_blank" rel="noopener noreferrer" class="font-medium text-primary underline">#{{ details.request.number }} {{ details.request.title }}</a>
@@ -91,7 +108,13 @@ async function decide(decision: 'approved' | 'rejected' | 'sent-back') {
         <a v-if="details.issueUrl" :href="details.issueUrl" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center font-medium text-primary underline">Open the card on GitHub</a>
       </article>
 
-      <template v-if="approval.status === 'pending'">
+      <form v-if="approval.status === 'pending' && asks" class="space-y-4" @submit.prevent="sendAnswer">
+        <UFormGroup label="Your answer" required help="The agent gets this text. If the task has a GitHub issue, it is also posted there.">
+          <UTextarea v-model="answer" :rows="4" autoresize maxlength="4000" required />
+        </UFormGroup>
+        <UButton type="submit" size="lg" :loading="busy" :disabled="!answer.trim()">Send answer</UButton>
+      </form>
+      <template v-else-if="approval.status === 'pending'">
         <UFormGroup v-if="choosing" label="Reason" required help="Say what needs to change, then press the same button again.">
           <UTextarea v-model="reason" :rows="3" autofocus />
         </UFormGroup>

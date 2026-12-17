@@ -133,7 +133,7 @@ export async function sourceFor(
 /** The spec agent's answer to a request is cards, or a question: never just a text to read (FBR-12). */
 async function settleSpec(db: Db, run: Run, task: Task, source: RunSource, result: RunResult, io?: GitHubIo): Promise<RunResult> {
   const { summary, question } = await proposeCards(db, run, task, { ...source.card!, labels: source.card!.labels ?? [], repo: source.repo! }, result.draft!, io)
-  return { ...result, exitState: `done: ${summary}`, draft: question }
+  return { ...result, exitState: `done: ${summary}`, draft: question, left: 'A person answers the question in their inbox' }
 }
 
 export async function executeRun(db: Db, run: Run, io?: GitHubIo): Promise<void> {
@@ -203,7 +203,7 @@ export async function finishRun(
     .set({
       status: draft ? 'needs-you' : status === 'done' ? 'done' : 'pending',
       // Added to the request, not over it
-      ...(draft && { handoff: sql`coalesce(${tasks.handoff}, '{}'::jsonb) || ${JSON.stringify({ evidence: draft, left: 'A person reviews the draft', nextActorRole: 'human' })}::jsonb` }),
+      ...(draft && { handoff: sql`coalesce(${tasks.handoff}, '{}'::jsonb) || ${JSON.stringify({ evidence: draft, left: result.left ?? 'A person reviews the draft', nextActorRole: 'human' })}::jsonb` }),
       updatedAt: sql`now()`,
     })
     .where(eq(tasks.id, run.taskId))

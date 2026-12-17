@@ -75,3 +75,23 @@ export async function openProposedTask(tx: Db, orgId: string, cardId: string): P
 export async function finishTask(tx: Pick<Db, 'update'>, orgId: string, taskId: string): Promise<void> {
   await tx.update(tasks).set({ status: 'done', updatedAt: new Date() }).where(and(eq(tasks.id, taskId), eq(tasks.orgId, orgId)))
 }
+
+/**
+ * Keeps the answer with the task, so every later run on it reads it, and queues a run for the agent that asked.
+ * Returns false when there is nothing to go on with: the task is done or went to someone else, the agent already
+ * works on it, or it is not an agent the factory runs.
+ */
+export async function resumeWithAnswer(
+  tx: Db, a: { orgId: string; taskId: string; agentId: string; actorId: string; question: string; answer: string },
+): Promise<boolean> {
+  const [task] = await tx.select().from(tasks).where(and(eq(tasks.id, a.taskId), eq(tasks.orgId, a.orgId))).for('update')
+  if (!task) return false
+  const notes = (task.handoff ?? {}) as { answers?: object[] }
+  const handoff = { ...notes, answers: [...(notes.answers ?? []), { question: a.question, answer: a.answer }] }
+  const [agent] = await tx.select().from(agents).where(and(eq(agents.id, a.agentId), eq(agents.orgId, a.orgId)))
+  const [live] = await tx.select({ id: runs.id }).from(runs).where(and(eq(runs.taskId, task.id), inArray(runs.status, ['queued', 'running']))).limit(1)
+  const resume = !!agent && task.assigneeId === agent.id && task.status !== 'done' && !live
+  await tx.update(tasks).set({ handoff, updatedAt: new Date(), ...(resume && { status: 'pending' as const }) }).where(eq(tasks.id, task.id))
+  if (resume) await queueRun(tx, a.orgId, task.id, agent, a.actorId)
+  return resume
+}
