@@ -38,8 +38,8 @@ export const RUN_COLOR: Record<string, BadgeColor> = {
   queued: 'gray', running: 'primary', done: 'success', failed: 'error', cancelled: 'gray',
 }
 
-export interface ProposedCard { title?: string; problem?: string; fix?: string; ac?: string; risk?: string }
-export interface ApprovalPayload { cards?: ProposedCard[]; pr_url?: string; issue_title?: string; reason?: string; text?: string; from?: string }
+export interface ProposedCard { title: string; problem: string; context: string; fix: string; acceptance_criteria: string[]; risk: string; cites: string[] }
+export interface ApprovalPayload { cards?: ProposedCard[]; issue_url?: string; request?: { number: number; title: string; url: string }; pr_url?: string; issue_title?: string; reason?: string; text?: string; from?: string }
 
 const ASK_REASONS: Record<string, string> = {
   'thread-cap': 'The agents reached the message limit on this task without settling it.',
@@ -49,9 +49,10 @@ const ASK_REASONS: Record<string, string> = {
 export function approvalDetails(payload: ApprovalPayload | null | undefined) {
   const cards = payload?.cards ?? []
   // written by webhooks and agents: only https links become clickable
-  const prUrl = payload?.pr_url?.startsWith('https://') ? payload.pr_url : undefined
+  const web = (url?: string) => (url?.startsWith('https://') ? url : undefined)
+  const prUrl = web(payload?.pr_url)
   const note = payload?.text ?? (payload?.reason ? ASK_REASONS[payload.reason] ?? payload.reason : undefined)
-  return { cards, prUrl, title: payload?.issue_title, from: payload?.from, note, reviewable: cards.length > 0 || !!prUrl || !!note }
+  return { cards, prUrl, issueUrl: web(payload?.issue_url), request: web(payload?.request?.url) && payload?.request, title: payload?.issue_title, from: payload?.from, note, reviewable: cards.length > 0 || !!prUrl || !!note }
 }
 
 /** The last GitHub pull request address in a run's report; the worker appends its own at the end. */

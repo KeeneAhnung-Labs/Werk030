@@ -9,7 +9,8 @@ const slug = useRoute().params.slug as string
 const { data: repos, failed, pending, refresh } = await useApi<Array<{ repo: string }>>(`/api/orgs/${slug}/repos`)
 const repoOptions = computed(() => (repos.value ?? []).map(r => ({ label: r.repo, value: r.repo })))
 
-const result = ref<{ issueUrl: string; issueNumber: number } | null>(null)
+interface Filed { issueUrl: string; issueNumber: number; taskId: string | null }
+const result = ref<Filed | null>(null)
 const sending = ref(false)
 const error = ref('')
 
@@ -41,9 +42,9 @@ async function submit() {
   error.value = ''
   sending.value = true
   try {
-    const created = await $fetch<{ issueUrl?: string; issueNumber?: number }>(`/api/orgs/${slug}/requests/${props.endpoint}`, { method: 'POST', body: { ...props.form, attachments: files.value } })
+    const created = await $fetch<Partial<Filed>>(`/api/orgs/${slug}/requests/${props.endpoint}`, { method: 'POST', body: { ...props.form, attachments: files.value } })
     if (!created.issueUrl) throw new Error('degraded')
-    result.value = created as { issueUrl: string; issueNumber: number }
+    result.value = created as Filed
   } catch (e) {
     error.value = (e as { data?: { message?: string } }).data?.message ?? 'The request was not sent. Try again.'
   } finally {
@@ -61,7 +62,8 @@ async function submit() {
 
     <USkeleton v-if="pending" class="h-64 w-full rounded-xl" aria-label="Loading repositories" />
     <FactoryLoadError v-else-if="failed" what="repositories" @retry="refresh" />
-    <FactoryState v-else-if="result" :icon="CheckCircle2" title="Request sent" hint="It was created as a GitHub issue.">
+    <FactoryState v-else-if="result" :icon="CheckCircle2" title="Request sent"
+      :hint="result.taskId ? 'The spec agent is turning it into cards. The approver gets them in their inbox.' : 'It is a GitHub issue now, but no spec agent is free to turn it into cards. Hire or resume one, then press Start on the card.'">
       <UButton :to="result.issueUrl" target="_blank" variant="outline" size="sm">
         <ExternalLink class="size-3.5" aria-hidden="true" /> View issue #{{ result.issueNumber }}
       </UButton>

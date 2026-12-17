@@ -1,5 +1,5 @@
 // The one place a GitHub issue or PR becomes a card (FBR-24). GitHub owns it; the console keeps a copy (FRN-01).
-import { sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { cards, type RepoLink } from '../db/schema'
 import type { Db } from '../db'
 
@@ -11,9 +11,14 @@ export interface GitHubItem {
   state: string
   updated_at?: string | null
   labels?: Array<{ name: string }>
+  created_at?: string
+  /** What the author is to the repository: OWNER, MEMBER, COLLABORATOR, or an outsider. */
+  author_association?: string
+  user?: { type?: string } | null
 }
 
-export async function mirrorItem(tx: Pick<Db, 'insert'>, link: RepoLink, kind: 'issue' | 'pr', item: GitHubItem): Promise<void> {
+/** Returns the card's id. */
+export async function mirrorItem(tx: Pick<Db, 'insert' | 'select'>, link: RepoLink, kind: 'issue' | 'pr', item: GitHubItem): Promise<string> {
   const news = {
     status: item.state, title: item.title, url: item.html_url,
     githubUpdatedAt: item.updated_at ? new Date(item.updated_at) : null,
@@ -25,4 +30,7 @@ export async function mirrorItem(tx: Pick<Db, 'insert'>, link: RepoLink, kind: '
       // Old news that arrives late must not undo newer news
       setWhere: sql`coalesce(excluded.github_updated_at >= ${cards.githubUpdatedAt}, true)`,
     })
+  const [card] = await tx.select({ id: cards.id }).from(cards)
+    .where(and(eq(cards.repoLinkId, link.id), eq(cards.githubNumber, item.number), eq(cards.kind, kind)))
+  return card!.id
 }

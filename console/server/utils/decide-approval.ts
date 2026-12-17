@@ -1,0 +1,62 @@
+// One decision on one approval (FBR-13, FBR-22). GitHub and the console change together: if GitHub refuses, nothing is decided.
+import { and, eq } from 'drizzle-orm'
+import { createError } from 'h3'
+import { approvalRequests, cards, repoLinks, tasks, type ApprovalRequest } from '../db/schema'
+import type { Db } from '../db'
+import { logActivity } from './activity'
+import { issueWriter } from './github-issues'
+import { GITHUB, type GitHubIo } from './github-token'
+import { mirrorItem } from './mirror'
+import { cardIssue, type ProposedCard } from './proposed-card'
+import { finishTask } from './start-card'
+
+export interface Decision { decision: 'approved' | 'rejected' | 'accepted' | 'sent-back'; reason?: string; card?: ProposedCard }
+
+/** The request a proposed card belongs to; missing on approvals that were not made by the spec agent. */
+const requestOf = (req: ApprovalRequest) => (req.payload as { request?: { number: number } }).request
+
+/** Approved: the issue gets the edits and the `ready` label. Rejected: it closes, and the request says why. */
+async function settleCard(tx: Db, req: ApprovalRequest, { decision, reason, card: edited }: Decision, io: GitHubIo): Promise<void> {
+  const [row] = await tx.select({ number: cards.githubNumber, title: cards.title, link: repoLinks }).from(tasks)
+    .innerJoin(cards, eq(cards.id, tasks.cardId)).innerJoin(repoLinks, eq(repoLinks.id, cards.repoLinkId))
+    .where(and(eq(tasks.id, req.taskId!), eq(tasks.orgId, req.orgId)))
+  const request = requestOf(req)
+  if (!row || (decision !== 'approved' && !request)) return
+  try {
+    const issues = await issueWriter(row.link, io)
+    if (decision === 'approved') {
+      if (edited && request) await mirrorItem(tx, row.link, 'issue', await issues.edit(row.number, cardIssue(edited, request.number)))
+      await issues.label(row.number, ['ready'])
+    } else {
+      await mirrorItem(tx, row.link, 'issue', await issues.edit(row.number, { state: 'closed', state_reason: 'not_planned' }))
+      await issues.comment(request!.number, `[approver] [rejected] #${row.number} ${row.title}\n${reason}`)
+    }
+  } catch (err) {
+    console.error('[decide]', err)
+    throw createError({ statusCode: 502, message: 'GitHub did not take the change, so nothing was decided. Try again.' })
+  }
+}
+
+export async function decideApproval(db: Db, req: ApprovalRequest, actorId: string, what: Decision, io: GitHubIo = GITHUB): Promise<void> {
+  const { decision, reason, card } = what
+  if (req.kind === 'spec-approval' && requestOf(req) && !['approved', 'rejected'].includes(decision)) {
+    throw createError({ statusCode: 422, message: 'Approve the card, change it and approve it, or reject it' })
+  }
+  await db.transaction(async (tx) => {
+    // The condition makes the second of two clicks lose
+    const [won] = await tx.update(approvalRequests).set({
+      status: decision, decisionReason: reason ?? null, decidedAt: new Date(),
+      ...(card && { payload: { ...(req.payload as object), cards: [card] } }),
+    }).where(and(eq(approvalRequests.id, req.id), eq(approvalRequests.status, 'pending'))).returning({ id: approvalRequests.id })
+    if (!won) throw createError({ statusCode: 409, message: 'already decided' })
+    await logActivity(tx, {
+      orgId: req.orgId, actorId, action: `approval_${decision}`, targetType: 'approval_request', targetId: req.id,
+      detail: { kind: req.kind, reason: reason ?? null, ...(card && { edited: true }) },
+    })
+    if (decision === 'accepted' && req.kind === 'business-acceptance' && req.taskId) {
+      await finishTask(tx, req.orgId, req.taskId)
+    }
+    // Last, so a rollback has nothing on GitHub to take back
+    if (req.kind === 'spec-approval' && req.taskId) await settleCard(tx, req, what, io)
+  })
+}

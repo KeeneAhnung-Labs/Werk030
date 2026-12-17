@@ -29,3 +29,11 @@ export async function getInstallationToken(
   const { token } = await res.json() as { token: string }
   return token
 }
+
+/** Everything that talks to GitHub takes this, so a test can stand in for GitHub. */
+export interface GitHubIo {
+  mint: typeof getInstallationToken
+  fetch: (url: string, init: RequestInit) => Promise<Response>
+}
+
+export const GITHUB: GitHubIo = { mint: getInstallationToken, fetch: (url, init) => fetch(url, init) }

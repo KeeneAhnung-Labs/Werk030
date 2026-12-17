@@ -9,7 +9,8 @@ import type { Run, Task } from '../server/db/schema'
 import { buildPrompt, runWithAdapter } from '../workers/adapter'
 import { fence } from '../workers/fence'
 import { publishRun } from '../workers/publish'
-import type { GitHubIo, RunSource } from '../workers/workspace'
+import type { GitHubIo } from '../server/utils/github-token'
+import type { RunSource } from '../workers/workspace'
 import { stubDocker } from './stub-docker'
 
 const PAYLOADS: { name: string; text: string }[] = await Bun.file(join(import.meta.dir, '../../tests/fixtures/injection.json')).json()

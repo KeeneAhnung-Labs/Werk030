@@ -65,7 +65,12 @@ export const PATH_MODULE: Array<[string, string]> = [
   ['server/utils/run-queue.', 'runs'],
   ['server/utils/start-card.', 'work'],
   ['server/utils/mirror.', 'work'],
+  ['server/utils/requests.', 'work'],
   ['server/utils/launch-review.', 'approvals'],
+  ['server/utils/propose-cards.', 'approvals'],
+  ['server/utils/decide-approval.', 'approvals'],
+  ['server/utils/approver.', 'identity'],
+  ['server/utils/proposed-card.', 'shared'],
   ['server/utils/repo-links.', 'orgs'],
   ['server/utils/agent-token.', 'identity'],
   ['server/utils/member.', 'identity'],
@@ -77,7 +82,7 @@ export const PATH_MODULE: Array<[string, string]> = [
   ['server/utils/attachments.', 'shared'],
   ['server/utils/db-errors.', 'shared'],
   ['server/utils/email.', 'notify'],
-  ['server/utils/github-', 'github'], // github-token.ts, github-ingest.ts
+  ['server/utils/github-', 'github'], // github-token.ts, github-ingest.ts, github-issues.ts
   // workers
   ['workers/adapter.', 'runs'],
   ['workers/queue.', 'runs'],

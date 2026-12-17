@@ -2,10 +2,10 @@
 import { useDb, type Db } from '../server/db'
 import type { RepoLink } from '../server/db/schema'
 import { ingest } from '../server/utils/github-ingest'
+import { GITHUB, type GitHubIo } from '../server/utils/github-token'
 import { tellLaunchReviewers } from '../server/utils/launch-review'
 import type { GitHubItem } from '../server/utils/mirror'
 import { dueRepos, markSynced } from '../server/utils/repo-links'
-import { GITHUB, type GitHubIo } from './workspace'
 
 const EVERY_MS = 9 * 60_000 // the scheduler looks once a minute, so 10 min at most
 const OVERLAP_MS = 5 * 60_000 // GitHub's clock and ours differ; reading an item twice is harmless

@@ -1,5 +1,5 @@
 // "Start" on a card: the card gets a task, the task gets an agent, the run is queued.
-import { and, desc, eq, inArray, ne } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { createError } from 'h3'
 import { agents, cards, runs, tasks } from '../db/schema'
 import type { Db } from '../db'
@@ -7,7 +7,8 @@ import { logActivity } from './activity'
 import { ensureAgentPrincipal } from './member'
 import { queueRun } from './run-queue'
 
-export interface StartCard { orgId: string; cardId: string; agentId: string; actorId: string }
+/** `actorId` is null when news from GitHub started it: then the agent itself is the actor. */
+export interface StartCard { orgId: string; cardId: string; agentId: string; actorId: string | null }
 
 /** Throws 404 for anything outside the org, 409 or 422 when the card may not start. Returns the task id. */
 export async function startCard(db: Db, { orgId, cardId, agentId, actorId }: StartCard): Promise<string> {
@@ -28,7 +29,7 @@ export async function startCard(db: Db, { orgId, cardId, agentId, actorId }: Sta
     await ensureAgentPrincipal(tx, agent)
     const taskId = await openTask(tx, orgId, card.id, agent.id)
     await queueRun(tx, orgId, taskId, agent, actorId)
-    await logActivity(tx, { orgId, actorId, action: 'task.assigned', targetType: 'task', targetId: taskId, detail: { assigneeId: agent.id, cardId: card.id } })
+    await logActivity(tx, { orgId, actorId: actorId ?? agent.id, action: 'task.assigned', targetType: 'task', targetId: taskId, detail: { assigneeId: agent.id, cardId: card.id } })
     return taskId
   })
 }
@@ -44,4 +45,33 @@ async function openTask(tx: Db, orgId: string, cardId: string, assigneeId: strin
   }
   const [created] = await tx.insert(tasks).values({ orgId, cardId, assigneeId }).returning({ id: tasks.id })
   return created!.id
+}
+
+/**
+ * A new request goes to the org's spec agent, once (FBR-12). Returns the task, or null when it already has one or
+ * no spec agent is free: then a person presses Start on the card.
+ */
+export async function startSpec(
+  db: Db, { orgId, cardId, actorId, approverId }: { orgId: string; cardId: string; actorId: string | null; approverId?: string },
+): Promise<string | null> {
+  return db.transaction(async (tx) => {
+    await tx.select({ id: cards.id }).from(cards).where(eq(cards.id, cardId)).for('update')
+    const [had] = await tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.cardId, cardId)).limit(1)
+    const [agent] = await tx.select({ id: agents.id }).from(agents)
+      .where(and(eq(agents.orgId, orgId), eq(agents.agentRole, 'spec-agent'), isNull(agents.pausedAt))).orderBy(asc(agents.createdAt)).limit(1)
+    if (had || !agent) return null
+    const taskId = await startCard(tx, { orgId, cardId, agentId: agent.id, actorId })
+    if (approverId) await tx.update(tasks).set({ handoff: { approverId } }).where(eq(tasks.id, taskId))
+    return taskId
+  })
+}
+
+/** A proposed card's task: nobody's yet, and nobody can start it before a person approves the card (run-queue.ts). */
+export async function openProposedTask(tx: Db, orgId: string, cardId: string): Promise<string> {
+  const [task] = await tx.insert(tasks).values({ orgId, cardId }).returning({ id: tasks.id })
+  return task!.id
+}
+
+export async function finishTask(tx: Pick<Db, 'update'>, orgId: string, taskId: string): Promise<void> {
+  await tx.update(tasks).set({ status: 'done', updatedAt: new Date() }).where(and(eq(tasks.id, taskId), eq(tasks.orgId, orgId)))
 }

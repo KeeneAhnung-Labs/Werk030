@@ -7,7 +7,9 @@ import { issueRunToken } from './run-token'
 import { runWithAdapter, type RunResult } from './adapter'
 import { isCrewAgent, runCrew } from './crew'
 import { killLost } from './sandbox'
-import { repoFor, type GitHubIo, type RunSource } from './workspace'
+import { proposeCards } from '../server/utils/propose-cards'
+import type { GitHubIo } from '../server/utils/github-token'
+import { repoFor, type RunSource } from './workspace'
 import { checkBudget, recordBudgetSpend } from './budget'
 import { publishRunStatus } from './nats-pub'
 import { berlinName } from '../shared/nickname'
@@ -128,7 +130,13 @@ export async function sourceFor(
   return source && { ...source, person: person ? berlinName(person) : undefined }
 }
 
-export async function executeRun(db: Db, run: Run): Promise<void> {
+/** The spec agent's answer to a request is cards, or a question: never just a text to read (FBR-12). */
+async function settleSpec(db: Db, run: Run, task: Task, source: RunSource, result: RunResult, io?: GitHubIo): Promise<RunResult> {
+  const { summary, question } = await proposeCards(db, run, task, { ...source.card!, labels: source.card!.labels ?? [], repo: source.repo! }, result.draft!, io)
+  return { ...result, exitState: `done: ${summary}`, draft: question }
+}
+
+export async function executeRun(db: Db, run: Run, io?: GitHubIo): Promise<void> {
   const stop = holdRun(db, run)
   try {
     // Issue a short-lived run token (FNFR-33)
@@ -142,10 +150,11 @@ export async function executeRun(db: Db, run: Run): Promise<void> {
       .where(and(eq(agents.id, run.agentId), eq(agents.orgId, run.orgId)))
     if (!agent) throw new Error('agent not found')
 
-    const source = await sourceFor(db, run, task, agent.accountable)
-    const result = isCrewAgent(agent.role)
+    const source = await sourceFor(db, run, task, agent.accountable, io)
+    let result = isCrewAgent(agent.role)
       ? await runCrew(db, run, task, source, agent.role, stop.signal)
       : await runWithAdapter(run, task, source, stop)
+    if (agent.role === 'spec-agent' && source?.card && !(await stop.stopped())) result = await settleSpec(db, run, task, source, result, io)
     await finishRun(db, run, result)
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)

@@ -287,6 +287,14 @@ started it. An agent hired before this becomes a member with its next task and k
 owner can hire, change or retire an agent (FBR-47, §8.2). `agents.budget_daily_usd`
 was stored but never enforced, so the API no longer takes it; limits live in `budgets`.
 
+**Added 16 Dec 2026: a request becomes cards** (`server/utils/propose-cards.ts`, `decide-approval.ts`,
+`crews/crews/spec.py`, `tests/integration/request-cards.test.ts`). A request from the console, or an issue labelled
+`dept:business` or `dept:marketing` by someone who belongs to the repository, starts the org's spec agent once. Its
+cards are filed under the request and nobody can start one before a person approves it. If GitHub refuses a decision,
+nothing is decided. Until then the spec agent's answer was a text nobody could act on, and approving put the `ready`
+label on the request instead of on a card. Open: the label does not move a card on a GitHub project board, so the
+CLI lanes do not see the approval; a worker that dies while filing leaves the rest of the cards unfiled, and says so.
+
 1. `claimNextRun` reads `rows.rows[0]` (node-postgres shape), but `useDb` is postgres-js
    (`console/workers/queue.ts:13-27`).
 2. Admission runs **after** the claim marks the run `running`, so the run counts itself (effective

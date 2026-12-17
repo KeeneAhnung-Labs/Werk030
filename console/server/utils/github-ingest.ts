@@ -3,12 +3,24 @@ import type { RepoLink } from '../db/schema'
 import type { Db } from '../db'
 import { requestLaunchReview } from './launch-review'
 import { mirrorItem, type GitHubItem } from './mirror'
+import { startSpec } from './start-card'
+
+/**
+ * A request filed on GitHub (FBR-10, FBR-11). Starting an agent costs money, so only for people with a hand in the
+ * repository: an issue template puts its labels on anybody's issue. Requests from the console start their own agent.
+ */
+const isRequest = (link: RepoLink, item: GitHubItem) =>
+  item.state === 'open' && item.user?.type !== 'Bot'
+  && ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(item.author_association ?? '')
+  && !!item.created_at && new Date(item.created_at) >= link.createdAt // linking a repository must not start old ones
+  && !!item.labels?.some((l) => l.name === 'dept:business' || l.name === 'dept:marketing')
 
 /** Call inside a transaction: all of it or nothing. `mergedAt` is null for anything but a merged PR. Returns who to email. */
 export async function ingest(
-  tx: Pick<Db, 'select' | 'insert' | 'execute'>, link: RepoLink, kind: 'issue' | 'pr', item: GitHubItem, mergedAt?: string | null,
+  tx: Db, link: RepoLink, kind: 'issue' | 'pr', item: GitHubItem, mergedAt?: string | null,
 ): Promise<string[]> {
-  await mirrorItem(tx, link, kind, item)
+  const cardId = await mirrorItem(tx, link, kind, item)
+  if (kind === 'issue' && isRequest(link, item)) await startSpec(tx, { orgId: link.orgId, cardId, actorId: null })
   // A comment on a PR merged before the repo was linked is no launch
   const launch = mergedAt && new Date(mergedAt) >= link.createdAt && item.labels?.some((l) => l.name === 'release:customer-facing')
   return launch ? requestLaunchReview(tx, link.orgId, item.html_url, item.title) : []

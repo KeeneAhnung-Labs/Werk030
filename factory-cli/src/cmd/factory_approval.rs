@@ -89,19 +89,25 @@ fn decide(argv: &[&str]) -> i32 {
         return 1;
     }
 
-    // 2. Fetch org_id and kind
+    // 2. Fetch org_id, kind and whether it is a proposed card
     let meta_sql = format!(
-        "SELECT org_id, kind FROM approval_requests WHERE id = '{}';", id
+        "SELECT org_id, kind, COALESCE(payload->'request'->>'number', '') FROM approval_requests WHERE id = '{}';", id
     );
     let meta = match psql(&meta_sql) {
         Ok(s) => s,
         Err(e) => { eprintln!("error: {}", e); return 1; }
     };
-    let parts: Vec<&str> = meta.splitn(2, '|').collect();
-    let (org_id, kind) = match parts.as_slice() {
-        [o, k] => (*o, *k),
+    let parts: Vec<&str> = meta.splitn(3, '|').collect();
+    let (org_id, kind, request) = match parts.as_slice() {
+        [o, k, r] => (*o, *k, *r),
         _ => { eprintln!("error: could not read approval metadata"); return 1; }
     };
+
+    // Deciding a proposed card also changes its GitHub issue, and only the console does both
+    if kind == "spec-approval" && !request.is_empty() {
+        eprintln!("error: this is a proposed card: decide it in the console, which also updates GitHub");
+        return 1;
+    }
 
     let reason_sql = match &reason {
         Some(r) => format!("'{}'", r.replace('\'', "''")),

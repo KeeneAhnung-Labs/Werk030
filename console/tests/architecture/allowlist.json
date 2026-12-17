@@ -1,15 +1,5 @@
 [
   {
-    "file": "server/api/me/approvals/[id]/decide.post.ts",
-    "table": "activity",
-    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
-  },
-  {
-    "file": "server/api/me/approvals/[id]/decide.post.ts",
-    "table": "tasks",
-    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
-  },
-  {
     "file": "server/api/orgs/[slug]/agent-tokens.post.ts",
     "table": "activity",
     "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
@@ -65,16 +55,6 @@
     "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
   },
   {
-    "file": "server/api/orgs/[slug]/requests/business.post.ts",
-    "table": "activity",
-    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
-  },
-  {
-    "file": "server/api/orgs/[slug]/requests/marketing.post.ts",
-    "table": "activity",
-    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
-  },
-  {
     "file": "server/api/orgs/[slug]/resume.post.ts",
     "table": "activity",
     "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
@@ -86,11 +66,6 @@
   },
   {
     "file": "server/api/orgs/[slug]/runs/[id]/stop.post.ts",
-    "table": "activity",
-    "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
-  },
-  {
-    "file": "server/api/orgs/[slug]/tasks/[id]/assign.post.ts",
     "table": "activity",
     "reason": "pre-Phase 2 direct write; goes away when the owning module has a service"
   },
