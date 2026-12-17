@@ -1,5 +1,5 @@
 // Who decides about a request's cards (BRD §4.3): the person the request names, else the org's approver, else its owner.
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, ne } from 'drizzle-orm'
 import { memberships, principals } from '../db/schema'
 import type { Db } from '../db'
 import { canDecide } from './access'
@@ -26,4 +26,15 @@ export async function ownerOf(db: Pick<Db, 'select'>, orgId: string): Promise<De
 /** The address typed in the request form, as a member who may approve cards. */
 export async function approverByEmail(db: Pick<Db, 'select'>, orgId: string, email: string): Promise<Decider | null> {
   return (await people(db, orgId)).find((p) => p.email?.toLowerCase() === email.trim().toLowerCase()) ?? null
+}
+
+/** Who asks: the first candidate, else anyone but the person who decides. Nobody can decide their own request. */
+export async function requesterFor(
+  tx: Pick<Db, 'select'>, orgId: string, approverId: string, candidates: Array<string | null | undefined>,
+): Promise<string | null> {
+  const known = candidates.find((id) => id && id !== approverId)
+  if (known) return known
+  const [other] = await tx.select({ id: memberships.principalId }).from(memberships)
+    .where(and(eq(memberships.orgId, orgId), ne(memberships.principalId, approverId))).limit(1)
+  return other?.id ?? null
 }

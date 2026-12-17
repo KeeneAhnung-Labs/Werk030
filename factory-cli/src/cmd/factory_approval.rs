@@ -107,6 +107,10 @@ fn decide(argv: &[&str]) -> i32 {
         eprintln!("error: an agent's question needs an answer: write it in the console, which sends it to the agent");
         return 1;
     }
+    if kind == "business-acceptance" {
+        eprintln!("error: a delivery is accepted in the console, which shows the proof and tells the pull request");
+        return 1;
+    }
     // Deciding a proposed card also changes its GitHub issue, and only the console does both
     if kind == "spec-approval" && !request.is_empty() {
         eprintln!("error: this is a proposed card: decide it in the console, which also updates GitHub");

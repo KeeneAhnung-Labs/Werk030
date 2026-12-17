@@ -124,6 +124,11 @@ GSD creates `.planning/` with:
    /factory-qa     → tests the PR
    /factory-review → reviews + merge gate
 
+   A card labelled `needs:acceptance` also goes to its approver: when every criterion in the PR is
+   proved, or the PR is marked ready, the console asks them to accept it or send it back
+   (/orgs/acme/tasks/[id]/acceptance). The answer is written on the PR.
+   A line `Preview: https://…` in the PR text becomes the preview link.
+
 7. After merge:
    /factory-launch → generates launch copy (release note, changelog, LinkedIn post, customer message) in the org's locale
 ```
@@ -174,8 +179,8 @@ Crew types: `spec` | `launch` | `marketing-content` | `marketing-seo`
 
 ### Decide an approval without the console
 
-Not for cards the spec agent proposed, nor for an agent's question. Those are decided in the console, which updates
-GitHub and sends the answer to the agent.
+Not for cards the spec agent proposed, an agent's question, or a delivery to accept. Those are decided in the
+console, which updates GitHub and sends the answer to the agent.
 
 ```bash
 # List pending approvals

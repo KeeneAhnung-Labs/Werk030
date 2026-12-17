@@ -6,9 +6,9 @@ import type { GitHubItem } from './mirror'
 
 export interface IssueText { title?: string; body?: string; labels?: string[]; state?: 'closed'; state_reason?: 'not_planned' }
 
-/** Writes issues in one linked repository, with a token for that repository and nothing else (FNFR-33). */
-export async function issueWriter(link: Pick<RepoLink, 'repo' | 'githubInstallationId'>, io: GitHubIo = GITHUB) {
-  const token = await io.mint(link.githubInstallationId, { repositories: [link.repo.split('/')[1]!], permissions: { issues: 'write' } })
+/** Writes issues in one linked repository, with a token for that repository and nothing else (FNFR-33). `on`: GitHub has a separate permission for comments on a pull request. */
+export async function issueWriter(link: Pick<RepoLink, 'repo' | 'githubInstallationId'>, io: GitHubIo = GITHUB, on: 'issues' | 'pull_requests' = 'issues') {
+  const token = await io.mint(link.githubInstallationId, { repositories: [link.repo.split('/')[1]!], permissions: { [on]: 'write' } })
   async function call<T>(method: string, path: string, body: object): Promise<T> {
     const res = await io.fetch(`https://api.github.com/repos/${link.repo}/issues${path}`, {
       method, body: JSON.stringify(body), signal: AbortSignal.timeout(15_000),

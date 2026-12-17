@@ -2,12 +2,12 @@
 import { and, eq, ne, sql } from 'drizzle-orm'
 import { approvalRequests, memberships, principals } from '../db/schema'
 import type { Db } from '../db'
-import { recordNotification, sendEmail } from './email'
+import { recordNotification, type Note } from './email'
 
 /** One launch review per PR and org, however often GitHub reports the merge (FNFR-22). Returns who to email. */
 export async function requestLaunchReview(
   tx: Pick<Db, 'select' | 'insert' | 'execute'>, orgId: string, prUrl: string, title: string,
-): Promise<string[]> {
+): Promise<Note[]> {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`launch-review:${orgId}:${prUrl}`}))`)
   const [existing] = await tx.select({ id: approvalRequests.id }).from(approvalRequests).where(and(
     eq(approvalRequests.orgId, orgId), eq(approvalRequests.kind, 'launch-review'),
@@ -28,13 +28,7 @@ export async function requestLaunchReview(
     payload: { pr_url: prUrl, issue_title: title },
   }).returning()
   await recordNotification(tx, { orgId, recipientId: mkt.principalId, kind: 'launch-review', refId: row!.id })
-  return mkt.email ? [mkt.email] : []
-}
-
-/** After the commit: an email that fails must not undo the review. */
-export function tellLaunchReviewers(emails: string[], prUrl: string): void {
-  for (const email of emails) {
-    sendEmail(email, 'Review launch drafts', `A PR labelled release:customer-facing was merged.\n\nPR: ${prUrl}\n\nOpen your inbox: /me/inbox`)
-      .catch((e) => console.error('[launch review] email error', e))
-  }
+  return mkt.email
+    ? [{ to: mkt.email, subject: 'Review launch drafts', text: `A customer-facing change was merged.\n\nPull request: ${prUrl}\n\nOpen your inbox: /me/inbox` }]
+    : []
 }

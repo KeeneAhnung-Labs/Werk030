@@ -7,6 +7,13 @@ export async function recordNotification(tx: Pick<Db, 'insert'>, row: typeof not
   await tx.insert(notifications).values(row)
 }
 
+export interface Note { to: string; subject: string; text: string }
+
+/** After the commit: an email that fails must not undo what it is about. */
+export function sendNotes(notes: Note[]): void {
+  for (const n of notes) sendEmail(n.to, n.subject, n.text).catch((e) => console.error('[email] error', e))
+}
+
 // shortcut: uses nodemailer (add to package.json if not present); upgrade to dedicated service when volume > 1k/day
 let _transport: ReturnType<typeof createTransport> | null = null
 function transport() {
