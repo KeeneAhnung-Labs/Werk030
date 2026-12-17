@@ -5,11 +5,9 @@ import type { Run, Task } from '../server/db/schema'
 import type { Db } from '../server/db/index'
 import { issueRunToken } from './run-token'
 import { runWithAdapter, type RunResult } from './adapter'
-import { isCrewAgent, runCrew } from './crew'
+import { isCrewAgent } from './crew'
+import { runCrewAgent } from './crew-run'
 import { killLost } from './sandbox'
-import { sendNotes } from '../server/utils/email'
-import { saveDrafts, saveFailure } from '../server/utils/launch-review'
-import { proposeCards } from '../server/utils/propose-cards'
 import type { GitHubIo } from '../server/utils/github-token'
 import { repoFor, type RunSource } from './workspace'
 import { checkBudget, recordBudgetSpend } from './budget'
@@ -132,22 +130,8 @@ export async function sourceFor(
   return source && { ...source, person: person ? berlinName(person) : undefined }
 }
 
-/** The spec agent's answer to a request is cards, or a question: never just a text to read (FBR-12). */
-async function settleSpec(db: Db, run: Run, task: Task, source: RunSource, result: RunResult, io?: GitHubIo): Promise<RunResult> {
-  const { summary, question } = await proposeCards(db, run, task, { ...source.card!, labels: source.card!.labels ?? [], repo: source.repo! }, result.draft!, io)
-  return { ...result, exitState: `done: ${summary}`, draft: question, left: 'A person answers the question in their inbox' }
-}
-
-/** The launch agent's answer goes to the person who reviews it. A run of it without a merged PR keeps its plain draft. */
-async function settleLaunch(db: Db, run: Run, result: RunResult): Promise<RunResult> {
-  const { text, notes } = await saveDrafts(db, run, result.draft!)
-  sendNotes(notes)
-  return { ...result, exitState: 'done: launch drafts', draft: text, left: 'Marketing reviews the drafts in the inbox' }
-}
-
 export async function executeRun(db: Db, run: Run, io?: GitHubIo): Promise<void> {
   const stop = holdRun(db, run)
-  let role: string | undefined
   try {
     // Issue a short-lived run token (FNFR-33)
     const token = issueRunToken(run.id, run.agentId, RUN_TTL_SECONDS)
@@ -159,18 +143,14 @@ export async function executeRun(db: Db, run: Run, io?: GitHubIo): Promise<void>
     const [agent] = await db.select({ role: agents.agentRole, accountable: agents.accountableHumanId }).from(agents)
       .where(and(eq(agents.id, run.agentId), eq(agents.orgId, run.orgId)))
     if (!agent) throw new Error('agent not found')
-    role = agent.role
 
     const source = await sourceFor(db, run, task, agent.accountable, io)
-    let result = isCrewAgent(agent.role)
-      ? await runCrew(db, run, task, source, agent.role, stop.signal)
+    const result = isCrewAgent(agent.role)
+      ? await runCrewAgent(db, run, task, source, agent.role, stop, io)
       : await runWithAdapter(run, task, source, stop)
-    if (agent.role === 'spec-agent' && source?.card && !(await stop.stopped())) result = await settleSpec(db, run, task, source, result, io)
-    if (role === 'launch-agent' && !(await stop.stopped())) result = await settleLaunch(db, run, result)
     await finishRun(db, run, result)
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)
-    if (role === 'launch-agent' && !(await stop.stopped())) await saveFailure(db, run, msg).then(sendNotes).catch((e) => console.error('[launch]', e))
     await finishRun(db, run, { tokens: { input: 0, output: 0 }, cost: 0, exitState: `error: ${msg}`, transcriptUrl: null })
   } finally {
     stop.done()
@@ -212,11 +192,15 @@ export async function finishRun(
 
   // Update task status
   const draft = status === 'done' ? result.draft : undefined
+  const notes = {
+    ...(draft && { evidence: draft, left: result.left ?? 'A person reviews the draft', nextActorRole: 'human' }),
+    ...(result.summary && { summary: result.summary }),
+  }
   await db.update(tasks)
     .set({
       status: draft ? 'needs-you' : status === 'done' ? 'done' : 'pending',
       // Added to the request, not over it
-      ...(draft && { handoff: sql`coalesce(${tasks.handoff}, '{}'::jsonb) || ${JSON.stringify({ evidence: draft, left: result.left ?? 'A person reviews the draft', nextActorRole: 'human' })}::jsonb` }),
+      ...((draft || result.summary) && { handoff: sql`coalesce(${tasks.handoff}, '{}'::jsonb) || ${JSON.stringify(notes)}::jsonb` }),
       updatedAt: sql`now()`,
     })
     .where(eq(tasks.id, run.taskId))

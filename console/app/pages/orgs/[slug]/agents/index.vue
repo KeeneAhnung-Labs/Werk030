@@ -6,7 +6,7 @@ useHead({ title: 'Agents' })
 
 const ROLE_LABELS: Record<string, string> = {
   'spec-agent': 'Spec', 'build-agent': 'Build', 'qa-agent': 'QA',
-  'review-agent': 'Review', 'launch-agent': 'Launch', 'marketing-agent': 'Marketing',
+  'review-agent': 'Review', 'launch-agent': 'Launch', 'marketing-agent': 'Marketing', 'summary-agent': 'Summary',
 }
 interface Agent { id: string; name: string; agentRole: string; model: string | null; pausedAt: string | null; latestRunStatus: string | null }
 

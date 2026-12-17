@@ -13,6 +13,9 @@ const body = z.object({
   idempotencyWindowSeconds: z.number().int().positive().default(300),
 })
 
+/** These kinds are one agent's job; any agent can do the others. */
+const KIND_ROLE: Record<string, string> = { 'friday-summary': 'summary-agent', 'marketing-content': 'marketing-agent', 'marketing-seo': 'marketing-agent' }
+
 export default defineEventHandler(async (event) => {
   const session = event.context.session
   if (!session) throw createError({ status: 401 })
@@ -22,14 +25,19 @@ export default defineEventHandler(async (event) => {
   if (parsed.data.kind === 'cron' && !nextRun(parsed.data.cronExpr)) {
     throw createError({ status: 422, message: 'cronExpr must be a cron schedule, for example 0 9 * * 1' })
   }
+  if (parsed.data.kind === 'marketing-seo' && !String(parsed.data.taskTemplate.site_url ?? '').startsWith('https://')) {
+    throw createError({ status: 422, message: 'Give the https address of the page to check' })
+  }
   try {
     const db = useDb()
     const [org] = await db.select({ id: orgs.id }).from(orgs).where(eq(orgs.slug, event.context.params!.slug as string))
     if (!org) throw createError({ status: 404 })
     if (parsed.data.agentId) {
-      const [a] = await db.select({ id: agents.id }).from(agents)
+      const [a] = await db.select({ role: agents.agentRole }).from(agents)
         .where(and(eq(agents.id, parsed.data.agentId), eq(agents.orgId, org.id)))
       if (!a) throw createError({ statusCode: 422, message: 'Agent not found in this org' })
+      const role = KIND_ROLE[parsed.data.kind]
+      if (role && a.role !== role) throw createError({ statusCode: 422, message: `This routine needs a ${role.replace('-', ' ')}` })
     }
     const DEFAULT_CRON: Record<string, string> = {
       'friday-summary': '0 7 * * 5',

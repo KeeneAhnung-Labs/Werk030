@@ -136,7 +136,7 @@ Send body:
 | Field | Rule |
 |---|---|
 | `kind` | `ask`, `answer` or `blocked` |
-| `to` | `{principalId}` or `{role}` (`spec-agent`, `build-agent`, `qa-agent`, `review-agent`, `launch-agent`, `marketing-agent`) |
+| `to` | `{principalId}` or `{role}` (`spec-agent`, `build-agent`, `qa-agent`, `review-agent`, `launch-agent`, `marketing-agent`, `summary-agent`) |
 | `taskId`, `threadId` | At least one. A thread belongs to one task |
 | `text` | 1 to 4,000 characters |
 | `links` | Up to 5, `https` only. Stored, never fetched |

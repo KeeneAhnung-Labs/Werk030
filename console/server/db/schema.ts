@@ -19,7 +19,7 @@ export const principals = pgTable('principals', {
   email: text('email'),
   zitadelId: text('zitadel_id'),
   // agents only
-  agentRole: text('agent_role', { enum: ['spec-agent', 'build-agent', 'qa-agent', 'review-agent', 'launch-agent', 'marketing-agent'] }),
+  agentRole: text('agent_role', { enum: ['spec-agent', 'build-agent', 'qa-agent', 'review-agent', 'launch-agent', 'marketing-agent', 'summary-agent'] }),
   accountableHumanId: uuid('accountable_human_id'),
   runtime: text('runtime'),
   model: text('model'),
@@ -33,7 +33,7 @@ export const memberships = pgTable('memberships', {
   orgId: uuid('org_id').notNull().references(() => orgs.id),
   role: text('role', {
     enum: ['owner', 'engineer', 'approver', 'marketing', 'viewer',
-           'spec-agent', 'build-agent', 'qa-agent', 'review-agent', 'launch-agent', 'marketing-agent'],
+           'spec-agent', 'build-agent', 'qa-agent', 'review-agent', 'launch-agent', 'marketing-agent', 'summary-agent'],
   }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [unique().on(t.principalId, t.orgId)])
@@ -77,6 +77,7 @@ export const cards = pgTable('cards', {
   title: text('title').notNull(),
   url: text('url').notNull(),
   labels: text('labels').array().notNull().default([]),
+  mergedAt: timestamp('merged_at', { withTimezone: true }), // pull requests only
   githubUpdatedAt: timestamp('github_updated_at', { withTimezone: true }),
   syncedAt: timestamp('synced_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [unique().on(t.repoLinkId, t.githubNumber, t.kind)])
@@ -87,7 +88,7 @@ export const agents = pgTable('agents', {
   orgId: uuid('org_id').notNull().references(() => orgs.id),
   name: text('name').notNull(),
   agentRole: text('agent_role', {
-    enum: ['spec-agent', 'build-agent', 'qa-agent', 'review-agent', 'launch-agent', 'marketing-agent'],
+    enum: ['spec-agent', 'build-agent', 'qa-agent', 'review-agent', 'launch-agent', 'marketing-agent', 'summary-agent'],
   }).notNull(),
   runtime: text('runtime').notNull().default('claude-local'),
   model: text('model').notNull().default('claude-sonnet-4-6'),

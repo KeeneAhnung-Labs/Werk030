@@ -1,5 +1,6 @@
 // An agent run: claude in a throwaway container over a clone of the repo, then a draft PR (FNFR-39).
 // Spec, launch and marketing agents do not run here: see crew.ts.
+import type { Summary } from '../shared/summary'
 import type { Run, Task } from '../server/db/schema'
 import { dropNestedRepos, prepareWorkspace, releaseWorkspace, type RunSource, type Workspace } from './workspace'
 import { attemptId, runInSandbox } from './sandbox'
@@ -14,6 +15,8 @@ export interface RunResult {
   /** Text for a person to decide on: the task goes to `needs-you` with it. `left` says what the person does. */
   left?: string
   draft?: string
+  /** The Friday summary, kept with the task. */
+  summary?: Summary
 }
 
 export interface RunControl {

@@ -9,22 +9,26 @@ const KIND_LABELS: Record<string, string> = {
   'marketing-content': 'Weekly content', 'marketing-seo': 'Monthly SEO review',
 }
 interface Routine { id: string; name: string; kind: string; enabled: boolean; cronExpr: string | null; nextFireAt: string | null; agentId: string | null }
-interface Agent { id: string; name: string; pausedAt: string | null }
+// Same list as the API: these types are one agent's job
+const KIND_ROLE: Record<string, string> = { 'friday-summary': 'summary-agent', 'marketing-content': 'marketing-agent', 'marketing-seo': 'marketing-agent' }
+interface Agent { id: string; name: string; agentRole: string; pausedAt: string | null }
 
 const { data, failed, pending, refresh } = await useApi<Routine[]>(`/api/orgs/${slug}/routines`)
 const routines = computed(() => data.value ?? [])
+const form = reactive({ name: '', kind: 'cron', cronExpr: '0 9 * * 1', agentId: '' })
 const { data: roster, failed: rosterFailed, refresh: refreshRoster } = await useApi<Agent[]>(`/api/orgs/${slug}/agents`)
-const agentOptions = computed(() => (roster.value ?? []).map(a => ({ value: a.id, label: a.pausedAt ? `${a.name} (paused)` : a.name })))
+const agentOptions = computed(() => (roster.value ?? []).filter(a => !KIND_ROLE[form.kind] || a.agentRole === KIND_ROLE[form.kind]).map(a => ({ value: a.id, label: a.pausedAt ? `${a.name} (paused)` : a.name })))
 const agentName = (id: string) => roster.value?.find(a => a.id === id)?.name ?? NONE
 const orphans = computed(() => routines.value.filter(r => !r.agentId).length)
 
 const showCreate = ref(false)
-const form = reactive({ name: '', kind: 'cron', cronExpr: '0 9 * * 1', agentId: '' })
+const siteUrl = ref('')
+watch(() => form.kind, () => { if (!agentOptions.value.some(a => a.value === form.agentId)) form.agentId = '' })
 const kindOptions = Object.entries(KIND_LABELS).map(([value, label]) => ({ value, label }))
 const { busy, run } = useAction()
 
 async function create() {
-  if (await run(() => $fetch(`/api/orgs/${slug}/routines`, { method: 'POST', body: form }), 'Could not add the routine', 'Routine added')) {
+  if (await run(() => $fetch(`/api/orgs/${slug}/routines`, { method: 'POST', body: { ...form, taskTemplate: form.kind === 'marketing-seo' ? { site_url: siteUrl.value } : {} } }), 'Could not add the routine', 'Routine added')) {
     showCreate.value = false
     form.name = ''
     await refresh()
@@ -104,15 +108,16 @@ async function remove() {
       <UCard>
         <template #header><h2 class="font-semibold">Add routine</h2></template>
         <FactoryLoadError v-if="rosterFailed" what="agents" @retry="refreshRoster" />
-        <FactoryState v-else-if="!agentOptions.length" :icon="Bot" title="No agents yet" hint="A routine creates its task for an agent. Hire one first.">
+        <FactoryState v-else-if="!roster?.length" :icon="Bot" title="No agents yet" hint="A routine creates its task for an agent. Hire one first.">
           <UButton size="sm" :to="`/orgs/${slug}/agents`">Hire an agent</UButton>
         </FactoryState>
         <form v-else class="space-y-4" @submit.prevent="create">
           <UFormGroup label="Name" required><UInput v-model="form.name" required /></UFormGroup>
-          <UFormGroup label="Agent" required>
+          <UFormGroup label="Type"><USelect v-model="form.kind" :options="kindOptions" /></UFormGroup>
+          <UFormGroup label="Agent" required :help="agentOptions.length ? undefined : `Hire a ${KIND_ROLE[form.kind]?.replace('-', ' ')} first.`">
             <USelect v-model="form.agentId" :options="agentOptions" placeholder="Choose an agent" required />
           </UFormGroup>
-          <UFormGroup label="Type"><USelect v-model="form.kind" :options="kindOptions" /></UFormGroup>
+          <UFormGroup v-if="form.kind === 'marketing-seo'" label="Page to check" required><UInput v-model="siteUrl" type="url" pattern="https://.*" placeholder="https://" required /></UFormGroup>
           <UFormGroup v-if="form.kind === 'cron'" label="Schedule (cron)" help="0 9 * * 1 means Mondays at 09:00 UTC.">
             <UInput v-model="form.cronExpr" class="font-mono" />
           </UFormGroup>

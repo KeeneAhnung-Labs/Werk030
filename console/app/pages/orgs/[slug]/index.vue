@@ -10,7 +10,7 @@ interface Approval { id: string; kind: string; status: string; taskId: string | 
 interface Stats { dailyStats: Array<{ day: string; total: number; done: number }>; totals: { total: number; done: number }; successRate: number | null }
 
 const base = `/api/orgs/${slug}`
-const [agents, runs, approvals, spend, stats, repos, budgets] = await Promise.all([
+const [agents, runs, approvals, spend, stats, repos, budgets, week] = await Promise.all([
   useApi<Agent[]>(`${base}/agents`),
   useApi<Run[]>(`${base}/runs`),
   useApi<Approval[]>(`${base}/approvals`),
@@ -18,6 +18,7 @@ const [agents, runs, approvals, spend, stats, repos, budgets] = await Promise.al
   useApi<Stats>(`${base}/runs/stats`),
   useApi<unknown[]>(`${base}/repos`),
   useApi<unknown[]>(`${base}/budgets`),
+  useApi<{ summary: { headline?: string; facts: { to: string } } | null }>(`${base}/summary`),
 ])
 
 const waiting = computed(() => (approvals.data.value ?? []).filter(a => a.status === 'pending'))
@@ -76,6 +77,14 @@ const setup = computed(() => {
         See all {{ waiting.length }}
       </NuxtLink>
     </section>
+
+    <NuxtLink v-if="week.data.value?.summary" :to="`/orgs/${slug}/summary`" class="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm no-underline text-inherit hover:bg-accent/40">
+      <span class="min-w-0 flex-1">
+        <span class="block font-medium">Friday summary, {{ week.data.value.summary.facts.to }}</span>
+        <span v-if="week.data.value.summary.headline" class="block truncate text-muted-foreground">{{ week.data.value.summary.headline }}</span>
+      </span>
+      <span class="shrink-0 font-medium text-primary">Read</span>
+    </NuxtLink>
 
     <section v-if="setup.length" aria-labelledby="setup-title" class="space-y-3">
       <h2 id="setup-title" class="text-sm font-semibold">Finish setting up</h2>

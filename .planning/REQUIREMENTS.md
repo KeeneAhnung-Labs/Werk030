@@ -264,7 +264,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FBR-33 | Phase 7 | Pending | open (F2, plan 4.2-4.3) |
 | FBR-40 | Phase 3 | Pending | box 2.3; gap 8.1.4; D5 open |
 | FBR-41 | Phase 3 | Pending | box 2.5; gap 8.1.3 |
-| FBR-42 | Phase 5 | Pending | box 2.5 |
+| FBR-42 | Phase 5 | Partial | a due Friday routine drafts, stores and mails the summary (17 Dec 2026). Gap: not yet run with a real model |
 | FBR-43 | Phase 3 | Pending | box 2.3; gaps 8.1.1, 8.1.2 |
 | FBR-44 | Phase 3 | Pending | box 2.5 |
 | FBR-45 | Phase 3 | Pending | boxes 2.1, 2.3; gap 8.1.3 |
@@ -346,7 +346,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FNFR-83 | Phase 5 | Pending | box 2.4 |
 | FNFR-84 | Phase 5 | Pending | no box |
 | FNFR-90 | Phase 4 | Pending | merge gate exists |
-| FNFR-91 | Phase 5 | Partial | spec and launch crew output is schema-checked twice (17 Dec 2026). Gap: marketing drafts are free text |
+| FNFR-91 | Phase 5 | Partial | spec, launch and summary crew output is schema-checked twice (17 Dec 2026). Gap: marketing drafts are free text |
 | FNFR-92 | Phase 5 | Pending | box 3.1 |
 | FNFR-93 | Phase 7 | Pending | open (F2) |
 | FNFR-94 | Phase 4 | Partial | QA loads it, a failure fails QA (16 Dec 2026). Gap: a real lane run |

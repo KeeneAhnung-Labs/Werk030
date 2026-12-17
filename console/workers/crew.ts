@@ -12,7 +12,12 @@ const CREW_SUBJECTS: Record<string, string> = {
   'spec-agent': 'factory.crew.spec',
   'launch-agent': 'factory.crew.launch',
   'marketing-agent': 'factory.crew.marketing-content',
+  'summary-agent': 'factory.crew.summary',
 }
+
+/** A marketing agent has two jobs; the routine that started the task says which. */
+const subjectFor = (role: string, task: Task) =>
+  (task.handoff as { routine?: string } | null)?.routine === 'marketing-seo' ? 'factory.crew.marketing-seo' : CREW_SUBJECTS[role]!
 
 export const isCrewAgent = (role: string | null | undefined): boolean => Object.hasOwn(CREW_SUBJECTS, role ?? '')
 
@@ -22,24 +27,27 @@ export function signCrewTask(secret: string, ts: number, runId: string, subject:
   return 'sha256=' + createHmac('sha256', secret).update(`${ts}:${runId}:${subject}:${canonical}`).digest('hex')
 }
 
-async function crewTask(db: Db, run: Run, task: Task, source: RunSource | null): Promise<Record<string, string>> {
+async function crewTask(db: Db, run: Run, task: Task, source: RunSource | null, facts?: string): Promise<Record<string, string>> {
   const [org] = await db.select({ name: orgs.name, settings: orgs.settings }).from(orgs).where(eq(orgs.id, run.orgId))
   const card = source?.card
-  const handoff = (task.handoff ?? {}) as { description?: string; done?: string; evidence?: string; answers?: Array<{ question: string; answer: string }> }
+  const handoff = (task.handoff ?? {}) as { description?: string; done?: string; site_url?: string; evidence?: string; answers?: Array<{ question: string; answer: string }> }
   const answers = (handoff.answers ?? []).map((a) => `Asked: ${a.question}\nA person answered: ${a.answer}`)
   // What it wrote last time, so "shorter" means something
   if (answers.length && handoff.evidence) answers.unshift(`Your last answer:\n${handoff.evidence}`)
-  const text = [card && `${card.title}\n${card.url}`, card?.body, handoff.description ?? handoff.done, ...answers].filter(Boolean).join('\n\n')
+  const text = facts ?? [card && `${card.title}\n${card.url}`, card?.body, handoff.description ?? handoff.done, ...answers].filter(Boolean).join('\n\n')
   if (!text) throw new Error('the task has no text for the crew')
   const { locale = 'en', brandVoice = '' } = (org?.settings ?? {}) as { locale?: string; brandVoice?: string }
-  return { description: text, context: text, org_name: org?.name ?? '', locale, brand_voice: brandVoice, run_id: run.id }
+  return { description: text, context: text, org_name: org?.name ?? '', locale, brand_voice: brandVoice, site_url: handoff.site_url ?? '', run_id: run.id }
 }
 
-export async function runCrew(db: Db, run: Run, task: Task, source: RunSource | null, role: string, stop: AbortSignal): Promise<RunResult> {
+/** `facts` replaces the task's own text. */
+export async function runCrew(
+  db: Db, run: Run, task: Task, source: RunSource | null, role: string, stop: AbortSignal, facts?: string,
+): Promise<RunResult> {
   const secret = process.env.CREWS_SERVICE_SECRET
   if (!secret) throw new Error('CREWS_SERVICE_SECRET is required')
-  const payload = await crewTask(db, run, task, source)
-  const subject = CREW_SUBJECTS[role]!
+  const payload = await crewTask(db, run, task, source, facts)
+  const subject = subjectFor(role, task)
   const timestamp = Math.floor(Date.now() / 1000)
   const res = await fetch(`${process.env.CREWS_URL ?? 'http://localhost:8001'}/run`, {
     method: 'POST',
