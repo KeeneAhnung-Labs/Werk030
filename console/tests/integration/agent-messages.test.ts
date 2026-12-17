@@ -262,5 +262,28 @@ describe.skipIf(!existsSync(ENTRY))('agent messages over HTTP', () => {
       const theirs = await (await agent(name, 'GET', '/api/orgs/acme/messages/unread')).json() as { messages: Array<{ text: string }> }
       expect(theirs.messages.map(m => m.text)).toContain('yes, flaky')
     })
+    test('a person answers a stopped thread: the agent gets the answer and the agents may go on', async () => {
+      const asks = await env.db.select().from(approvalRequests).where(eq(approvalRequests.kind, 'agent-ask'))
+      const ask = asks.find(a => (a.payload as { reason?: string }).reason === 'thread-cap')!
+      const { threadId } = ask.payload as { threadId: string }
+      const page = await (await human('boss', 'GET', `/api/orgs/acme/approvals/${ask.id}`)).json() as { thread: Array<{ from: string; text: string }> }
+      expect(page.thread.at(-1)).toEqual({ from: 'P', kind: 'answer', text: 'n6' } as never)
+
+      const decide = (who: string, body: object) => human(who, 'POST', `/api/me/approvals/${ask.id}/decide`, body)
+      expect((await decide('rando', { decision: 'answered', reason: 'me first' })).status).toBe(404) // not asked
+      expect((await decide('boss', { decision: 'answered', reason: '  ' })).status).toBe(400)
+      expect((await decide('boss', { decision: 'approved' })).status).toBe(422)
+      expect(await (await decide('boss', { decision: 'answered', reason: 'Use Firefox' })).json()).toEqual({ ok: true, decision: 'answered', resumed: false })
+      expect((await decide('boss', { decision: 'answered', reason: 'twice' })).status).toBe(409)
+
+      const [thread] = await env.db.select().from(agentThreads).where(eq(agentThreads.id, threadId))
+      expect(thread).toMatchObject({ stoppedAt: null, agentExchanges: 0 })
+      const unread = await (await agent('P', 'GET', '/api/orgs/acme/messages/unread')).json() as { messages: Array<{ text: string; kind: string; fromPrincipalId: string }> }
+      expect(unread.messages).toContainEqual(expect.objectContaining({ text: 'Use Firefox', kind: 'answer', fromPrincipalId: id.boss, fromRole: 'person' }))
+    })
+    test('only a question can be answered', async () => {
+      const [other] = await env.db.insert(approvalRequests).values({ orgId: await orgId('acme'), kind: 'launch-review', requestedBy: id.P!, assigneeId: id.boss!, payload: { pr_url: 'https://x.example' } }).returning()
+      expect((await human('boss', 'POST', `/api/me/approvals/${other!.id}/decide`, { decision: 'answered', reason: 'x' })).status).toBe(422)
+    })
   })
 })

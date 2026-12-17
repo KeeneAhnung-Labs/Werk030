@@ -35,6 +35,11 @@ class Decide(unittest.TestCase):
         self.assertEqual((done.returncode, wrote), (1, False))
         self.assertIn("decide it in the console", done.stderr)
 
+    def test_a_question_is_refused_because_it_needs_an_answer(self):
+        done, wrote = self.decide("org|agent-ask|")
+        self.assertEqual((done.returncode, wrote), (1, False))
+        self.assertIn("needs an answer", done.stderr)
+
     def test_other_approvals_are_still_decided(self):
         for meta in ("org|launch-review|", "org|spec-approval|"):
             with self.subTest(meta=meta):

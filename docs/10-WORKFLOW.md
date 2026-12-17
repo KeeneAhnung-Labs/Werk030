@@ -174,7 +174,8 @@ Crew types: `spec` | `launch` | `marketing-content` | `marketing-seo`
 
 ### Decide an approval without the console
 
-Not for cards the spec agent proposed: those are decided in the console, which updates GitHub with them.
+Not for cards the spec agent proposed, nor for an agent's question. Those are decided in the console, which updates
+GitHub and sends the answer to the agent.
 
 ```bash
 # List pending approvals

@@ -295,6 +295,10 @@ nothing is decided. Until then the spec agent's answer was a text nobody could a
 label on the request instead of on a card. Open: the label does not move a card on a GitHub project board, so the
 CLI lanes do not see the approval; a worker that dies while filing leaves the rest of the cards unfiled, and says so.
 
+**Added 16 Dec 2026: an agent's question gets an answer** (`server/utils/answer-ask.ts`). Until then a person could
+only approve or reject a question, and the agent never heard of it. Open: no agent in a run container can ask in the
+middle of a run; the question comes from the spec agent's result or from a local agent.
+
 1. `claimNextRun` reads `rows.rows[0]` (node-postgres shape), but `useDb` is postgres-js
    (`console/workers/queue.ts:13-27`).
 2. Admission runs **after** the claim marks the run `running`, so the run counts itself (effective

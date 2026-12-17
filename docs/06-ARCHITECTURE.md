@@ -93,6 +93,7 @@ console/
       requests.ts   fileRequest(): a request becomes an issue and starts the spec agent (FBR-10 to FBR-12)
       propose-cards.ts  the spec agent's answer becomes issues under the request, each waiting for an approval
       decide-approval.ts  decideApproval(): the decision and its GitHub change, together or not at all
+      answer-ask.ts  answerAsk(): a person's answer goes to the agent, and a hired agent gets a new run
     routes/
       _ws/runs.ts   WebSocket handler (nuxt-nats, Bun native WS)
   workers/          Bun process — imported by workers/index.ts

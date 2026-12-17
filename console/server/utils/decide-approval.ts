@@ -37,22 +37,30 @@ async function settleCard(tx: Db, req: ApprovalRequest, { decision, reason, card
   }
 }
 
+/** Closes a waiting request and logs it. The condition makes the second of two clicks lose. */
+export async function closeRequest(
+  tx: Db, req: ApprovalRequest, actorId: string,
+  to: Pick<ApprovalRequest, 'status' | 'decisionReason'> & { payload?: object }, detail: object = {},
+): Promise<void> {
+  const [won] = await tx.update(approvalRequests).set({ ...to, decidedAt: new Date() })
+    .where(and(eq(approvalRequests.id, req.id), eq(approvalRequests.status, 'pending'))).returning({ id: approvalRequests.id })
+  if (!won) throw createError({ statusCode: 409, message: 'already decided' })
+  await logActivity(tx, {
+    orgId: req.orgId, actorId, action: `approval_${to.status}`, targetType: 'approval_request', targetId: req.id,
+    detail: { kind: req.kind, reason: to.decisionReason, ...detail },
+  })
+}
+
 export async function decideApproval(db: Db, req: ApprovalRequest, actorId: string, what: Decision, io: GitHubIo = GITHUB): Promise<void> {
   const { decision, reason, card } = what
+  if (req.kind === 'agent-ask') throw createError({ statusCode: 422, message: 'A question needs an answer, not a decision' })
   if (req.kind === 'spec-approval' && requestOf(req) && !['approved', 'rejected'].includes(decision)) {
     throw createError({ statusCode: 422, message: 'Approve the card, change it and approve it, or reject it' })
   }
   await db.transaction(async (tx) => {
-    // The condition makes the second of two clicks lose
-    const [won] = await tx.update(approvalRequests).set({
-      status: decision, decisionReason: reason ?? null, decidedAt: new Date(),
-      ...(card && { payload: { ...(req.payload as object), cards: [card] } }),
-    }).where(and(eq(approvalRequests.id, req.id), eq(approvalRequests.status, 'pending'))).returning({ id: approvalRequests.id })
-    if (!won) throw createError({ statusCode: 409, message: 'already decided' })
-    await logActivity(tx, {
-      orgId: req.orgId, actorId, action: `approval_${decision}`, targetType: 'approval_request', targetId: req.id,
-      detail: { kind: req.kind, reason: reason ?? null, ...(card && { edited: true }) },
-    })
+    await closeRequest(tx, req, actorId, {
+      status: decision, decisionReason: reason ?? null, ...(card && { payload: { ...(req.payload as object), cards: [card] } }),
+    }, card && { edited: true })
     if (decision === 'accepted' && req.kind === 'business-acceptance' && req.taskId) {
       await finishTask(tx, req.orgId, req.taskId)
     }

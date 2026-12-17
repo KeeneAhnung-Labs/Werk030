@@ -1,6 +1,7 @@
 import { eq, and } from 'drizzle-orm'
 import { useDb } from '../../../../db'
 import { orgs, approvalRequests, principals } from '../../../../db/schema'
+import { threadTail } from '../../../../utils/agent-messages'
 
 const requester = { id: principals.id, name: principals.name, kind: principals.kind }
 
@@ -22,7 +23,8 @@ export default defineEventHandler(async (event) => {
       .leftJoin(principals, eq(principals.id, approvalRequests.requestedBy))
       .where(and(eq(approvalRequests.id, event.context.params!.id as string), eq(approvalRequests.orgId, org.id)))
     if (!row) throw createError({ status: 404 })
-    return row
+    const threadId = (row.payload as { threadId?: string }).threadId
+    return { ...row, thread: threadId ? await threadTail(db, org.id, threadId) : [] }
   } catch (err: unknown) {
     if ((err as { statusCode?: number }).statusCode) throw err
     return { _degraded: true }

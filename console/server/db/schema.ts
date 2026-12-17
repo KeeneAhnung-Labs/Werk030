@@ -169,7 +169,7 @@ export const approvalRequests = pgTable('approval_requests', {
   requestedBy: uuid('requested_by').notNull().references(() => principals.id),
   assigneeId: uuid('assignee_id').notNull().references(() => principals.id),
   status: text('status', {
-    enum: ['pending', 'approved', 'rejected', 'accepted', 'sent-back'],
+    enum: ['pending', 'approved', 'rejected', 'accepted', 'sent-back', 'answered'],
   }).notNull().default('pending'),
   payload: jsonb('payload').notNull().default({}),
   decisionReason: text('decision_reason'),

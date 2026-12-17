@@ -25,8 +25,9 @@ export function signCrewTask(secret: string, ts: number, runId: string, subject:
 async function crewTask(db: Db, run: Run, task: Task, source: RunSource | null): Promise<Record<string, string>> {
   const [org] = await db.select({ name: orgs.name, settings: orgs.settings }).from(orgs).where(eq(orgs.id, run.orgId))
   const card = source?.card
-  const handoff = (task.handoff ?? {}) as { description?: string; done?: string }
-  const text = [card && `${card.title}\n${card.url}`, card?.body, handoff.description ?? handoff.done].filter(Boolean).join('\n\n')
+  const handoff = (task.handoff ?? {}) as { description?: string; done?: string; answers?: Array<{ question: string; answer: string }> }
+  const answers = (handoff.answers ?? []).map((a) => `Asked: ${a.question}\nA person answered: ${a.answer}`)
+  const text = [card && `${card.title}\n${card.url}`, card?.body, handoff.description ?? handoff.done, ...answers].filter(Boolean).join('\n\n')
   if (!text) throw new Error('the task has no text for the crew')
   const locale = (org?.settings as { locale?: string } | undefined)?.locale ?? 'en'
   return { description: text, context: text, org_name: org?.name ?? '', locale, run_id: run.id }
