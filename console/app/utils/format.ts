@@ -39,7 +39,9 @@ export const RUN_COLOR: Record<string, BadgeColor> = {
 }
 
 export interface ProposedCard { title: string; problem: string; context: string; fix: string; acceptance_criteria: string[]; risk: string; cites: string[] }
-export interface ApprovalPayload { cards?: ProposedCard[]; issue_url?: string; request?: { number: number; title: string; url: string }; pr_url?: string; issue_title?: string; reason?: string; text?: string; from?: string }
+/** Where each text goes is the reader's business; these names match crews/crews/launch.py. */
+export const LAUNCH_DRAFTS = { release_note: 'Release note', changelog: 'Changelog entry', social_post: 'Social post', customer_message: 'Customer message' } as const
+export interface ApprovalPayload { drafts?: Record<keyof typeof LAUNCH_DRAFTS, string>; cards?: ProposedCard[]; issue_url?: string; request?: { number: number; title: string; url: string }; pr_url?: string; issue_title?: string; reason?: string; text?: string; from?: string }
 
 const ASK_REASONS: Record<string, string> = {
   'thread-cap': 'The agents reached the message limit on this task without settling it.',
@@ -52,7 +54,7 @@ export function approvalDetails(payload: ApprovalPayload | null | undefined) {
   const web = (url?: string) => (url?.startsWith('https://') ? url : undefined)
   const prUrl = web(payload?.pr_url)
   const note = payload?.text ?? (payload?.reason ? ASK_REASONS[payload.reason] ?? payload.reason : undefined)
-  return { cards, prUrl, issueUrl: web(payload?.issue_url), request: web(payload?.request?.url) && payload?.request, title: payload?.issue_title, from: payload?.from, note, reviewable: cards.length > 0 || !!prUrl || !!note }
+  return { cards, drafts: payload?.drafts, prUrl, issueUrl: web(payload?.issue_url), request: web(payload?.request?.url) && payload?.request, title: payload?.issue_title, from: payload?.from, note, reviewable: cards.length > 0 || !!prUrl || !!note }
 }
 
 /** The last GitHub pull request address in a run's report; the worker appends its own at the end. */

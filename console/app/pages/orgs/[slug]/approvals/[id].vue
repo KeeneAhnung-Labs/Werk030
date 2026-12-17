@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle, XCircle, CornerUpLeft, ChevronLeft, FileQuestion, Pencil } from 'lucide-vue-next'
+import { CheckCircle, XCircle, Copy, CornerUpLeft, ChevronLeft, FileQuestion, Pencil } from 'lucide-vue-next'
 
 const route = useRoute()
 const slug = route.params.slug as string
@@ -24,6 +24,15 @@ const changed = computed(() => {
   const { criteria, ...card } = edit.value
   return { ...card, acceptance_criteria: criteria.split('\n').map(c => c.trim()).filter(Boolean) }
 })
+
+const launch = computed(() => approval.value?.kind === 'launch-review')
+const toast = useToast()
+async function copy(label: string, text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.add({ title: `${label} copied`, color: 'success' })
+  } catch { toast.add({ title: 'Could not copy. Select the text instead.', color: 'error' }) }
+}
 
 const reason = ref('')
 // "Reject" and "Send back" first ask for a reason, then submit on the second press
@@ -84,6 +93,20 @@ async function sendAnswer() {
           <li v-for="(m, n) in approval.thread" :key="n" class="whitespace-pre-wrap break-words"><span class="font-medium">{{ m.from }}: </span>{{ m.text }}</li>
         </ol>
       </section>
+      <template v-if="launch">
+        <p class="text-sm text-muted-foreground">
+          {{ details.drafts ? 'Nothing is published from here. Copy each text to where you post it.' : details.note ? '' : 'No drafts yet. The launch agent writes them; you get an email when they are ready.' }}
+        </p>
+        <template v-if="details.drafts">
+          <article v-for="(label, key) in LAUNCH_DRAFTS" :key="key" class="rounded-lg border border-border bg-card p-4 text-sm">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="text-base font-semibold">{{ label }}</h2>
+              <UButton size="lg" color="gray" variant="outline" :aria-label="`Copy ${label.toLowerCase()}`" @click="copy(label, details.drafts[key])"><Copy class="size-4" aria-hidden="true" /> Copy</UButton>
+            </div>
+            <p class="mt-2 whitespace-pre-wrap break-words">{{ details.drafts[key] }}</p>
+          </article>
+        </template>
+      </template>
       <p v-if="details.request" class="text-sm text-muted-foreground">
         For request <a :href="details.request.url" target="_blank" rel="noopener noreferrer" class="font-medium text-primary underline">#{{ details.request.number }} {{ details.request.title }}</a>
       </p>

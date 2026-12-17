@@ -258,8 +258,8 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FBR-24 | Phase 5 | Partial | webhook and poll share one path (16 Dec 2026). Gap: not run against real GitHub |
 | FBR-25 | Phase 3 | Pending | lanes exist |
 | FBR-26 | Phase 3 | Pending | lanes exist |
-| FBR-30 | Phase 5 | Pending | boxes 2.4, 3.1; gap 8.1.6 |
-| FBR-31 | Phase 5 | Pending | no box |
+| FBR-30 | Phase 5 | Partial | a merge starts the launch agent and its drafts are reviewed in the console (17 Dec 2026). Gap: not yet run with a real model |
+| FBR-31 | Phase 5 | Partial | the console and the crews have no way to publish (`launch.test.ts`, 17 Dec 2026). Gap: lane hooks do not refuse a release or publish command |
 | FBR-32 | Phase 7 | Pending | box 3.3 |
 | FBR-33 | Phase 7 | Pending | open (F2, plan 4.2-4.3) |
 | FBR-40 | Phase 3 | Pending | box 2.3; gap 8.1.4; D5 open |
@@ -277,7 +277,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FBR-52 | Phase 4 | Pending | box 2.1; gap 8.2.1 |
 | FBR-53 | Phase 4 | Pending | no box |
 | FBR-54 | Phase 4 | Pending | no box |
-| FBR-60 | Phase 5 | Partial | cards and agent questions are decided from the inbox (16 Dec 2026). Deliveries too (17 Dec 2026). Gap: launch drafts and budget raises |
+| FBR-60 | Phase 5 | Partial | cards and agent questions are decided from the inbox (16 Dec 2026). Deliveries too (17 Dec 2026). Launch drafts too. Gap: budget raises |
 | FBR-61 | Phase 7 | Pending | open (F2, plan 4.2-4.3) |
 | FBR-62 | Phase 7 | Pending | no box (F3) |
 | FBR-64 | Phases 3, 4, 5, 7 (slices) | Design accepted, spikes validated | Phase 3: agent principals, local session as run; Phase 4: send-message matrix row, fail-closed org check, device-flow `factory login`; Phase 5: `agent-ask` inbox item; Phase 7: long-lived agent key, gated on a decision |
@@ -346,7 +346,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FNFR-83 | Phase 5 | Pending | box 2.4 |
 | FNFR-84 | Phase 5 | Pending | no box |
 | FNFR-90 | Phase 4 | Pending | merge gate exists |
-| FNFR-91 | Phase 5 | Partial | spec crew output is schema-checked twice (16 Dec 2026). Gap: launch drafts are free text |
+| FNFR-91 | Phase 5 | Partial | spec and launch crew output is schema-checked twice (17 Dec 2026). Gap: marketing drafts are free text |
 | FNFR-92 | Phase 5 | Pending | box 3.1 |
 | FNFR-93 | Phase 7 | Pending | open (F2) |
 | FNFR-94 | Phase 4 | Partial | QA loads it, a failure fails QA (16 Dec 2026). Gap: a real lane run |

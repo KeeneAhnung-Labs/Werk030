@@ -26,6 +26,6 @@ export async function ingest(
   const notes = kind === 'pr' ? await requestAcceptance(tx, link, item) : []
   // A comment on a PR merged before the repo was linked is no launch
   const launch = mergedAt && new Date(mergedAt) >= link.createdAt && item.labels?.some((l) => l.name === 'release:customer-facing')
-  if (launch) notes.push(...await requestLaunchReview(tx, link.orgId, item.html_url, item.title))
+  if (launch) notes.push(...await requestLaunchReview(tx, link.orgId, { cardId, url: item.html_url, title: item.title, mergedAt }))
   return notes
 }

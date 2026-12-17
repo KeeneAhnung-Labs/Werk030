@@ -29,8 +29,8 @@ File a single GitHub issue in the same repo with:
 - Title: `[Launch] <PR title>`
 - Labels: `dept:marketing`
 - Body structured as below. The section headings stay in English, exactly as written, so
-  reviewers and tools can find each section (the launch crew in `crews/crews/launch.py` uses the
-  same headings). The draft text under each heading is in the locale.
+  reviewers and tools can find each section. (In the console the launch crew,
+  `crews/crews/launch.py`, returns the same four texts as fields, and no issue is filed.) The draft text under each heading is in the locale.
 - Assign to no one (marketing team picks it up).
 
 ```markdown

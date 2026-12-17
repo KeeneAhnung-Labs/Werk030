@@ -67,6 +67,7 @@ export const PATH_MODULE: Array<[string, string]> = [
   ['server/utils/mirror.', 'work'],
   ['server/utils/requests.', 'work'],
   ['server/utils/launch-review.', 'approvals'],
+  ['server/utils/launch-drafts.', 'shared'],
   ['server/utils/propose-cards.', 'approvals'],
   ['server/utils/decide-approval.', 'approvals'],
   ['server/utils/answer-ask.', 'approvals'],

@@ -25,12 +25,14 @@ export function signCrewTask(secret: string, ts: number, runId: string, subject:
 async function crewTask(db: Db, run: Run, task: Task, source: RunSource | null): Promise<Record<string, string>> {
   const [org] = await db.select({ name: orgs.name, settings: orgs.settings }).from(orgs).where(eq(orgs.id, run.orgId))
   const card = source?.card
-  const handoff = (task.handoff ?? {}) as { description?: string; done?: string; answers?: Array<{ question: string; answer: string }> }
+  const handoff = (task.handoff ?? {}) as { description?: string; done?: string; evidence?: string; answers?: Array<{ question: string; answer: string }> }
   const answers = (handoff.answers ?? []).map((a) => `Asked: ${a.question}\nA person answered: ${a.answer}`)
+  // What it wrote last time, so "shorter" means something
+  if (answers.length && handoff.evidence) answers.unshift(`Your last answer:\n${handoff.evidence}`)
   const text = [card && `${card.title}\n${card.url}`, card?.body, handoff.description ?? handoff.done, ...answers].filter(Boolean).join('\n\n')
   if (!text) throw new Error('the task has no text for the crew')
-  const locale = (org?.settings as { locale?: string } | undefined)?.locale ?? 'en'
-  return { description: text, context: text, org_name: org?.name ?? '', locale, run_id: run.id }
+  const { locale = 'en', brandVoice = '' } = (org?.settings ?? {}) as { locale?: string; brandVoice?: string }
+  return { description: text, context: text, org_name: org?.name ?? '', locale, brand_voice: brandVoice, run_id: run.id }
 }
 
 export async function runCrew(db: Db, run: Run, task: Task, source: RunSource | null, role: string, stop: AbortSignal): Promise<RunResult> {
