@@ -13,7 +13,7 @@ const base = `/api/orgs/${slug}`
 const [agents, runs, approvals, spend, stats, repos, budgets, week] = await Promise.all([
   useApi<Agent[]>(`${base}/agents`),
   useApi<Run[]>(`${base}/runs`),
-  useApi<Approval[]>(`${base}/approvals`),
+  useApi<Approval[]>(`${base}/approvals?status=pending`),
   useApi<{ spend_usd: number; cap_usd: number; over: boolean }>(`${base}/spend/today`),
   useApi<Stats>(`${base}/runs/stats`),
   useApi<unknown[]>(`${base}/repos`),
@@ -99,15 +99,17 @@ const setup = computed(() => {
       </ol>
     </section>
 
-    <dl class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border xl:grid-cols-4">
-      <NuxtLink v-for="m in metrics" :key="m.label" :to="m.to" class="flex flex-col items-stretch gap-1 bg-card p-4 no-underline text-inherit hover:bg-accent">
-        <dt class="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
-          {{ m.label }} <component :is="m.icon" class="size-4" aria-hidden="true" />
-        </dt>
-        <dd class="text-3xl font-semibold tabular-nums" :class="m.tone">{{ m.value }}</dd>
-        <dd class="text-xs text-muted-foreground">{{ m.hint }}</dd>
-      </NuxtLink>
-    </dl>
+    <ul class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border xl:grid-cols-4">
+      <li v-for="m in metrics" :key="m.label" class="flex">
+        <NuxtLink :to="m.to" class="flex min-w-0 flex-1 flex-col items-stretch gap-1 bg-card p-4 no-underline text-inherit hover:bg-accent">
+          <span class="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
+            {{ m.label }} <component :is="m.icon" class="size-4" aria-hidden="true" />
+          </span>
+          <span class="text-3xl font-semibold tabular-nums" :class="m.tone">{{ m.value }}</span>
+          <span class="text-xs text-muted-foreground">{{ m.hint }}</span>
+        </NuxtLink>
+      </li>
+    </ul>
 
     <div class="grid gap-6 lg:grid-cols-2">
       <section aria-labelledby="chart-title" class="min-w-0 space-y-3">

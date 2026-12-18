@@ -7,6 +7,9 @@ export async function recordNotification(tx: Pick<Db, 'insert'>, row: typeof not
   await tx.insert(notifications).values(row)
 }
 
+/** A mail needs a whole address: a path alone cannot be tapped. */
+export const consoleUrl = (path: string) => `${(process.env.CONSOLE_URL || 'http://localhost:3000').replace(/\/+$/, '')}${path}`
+
 export interface Note { to: string; subject: string; text: string }
 
 /** After the commit: an email that fails must not undo what it is about. */

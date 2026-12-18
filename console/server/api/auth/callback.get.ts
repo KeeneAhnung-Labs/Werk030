@@ -1,6 +1,6 @@
 import { Issuer, type TokenSet } from 'openid-client'
-import { getCookie } from 'h3'
-import { writeSession } from '../../utils/session'
+import { deleteCookie, getCookie } from 'h3'
+import { RETURN_COOKIE, returnPage, writeSession } from '../../utils/session'
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
@@ -50,5 +50,7 @@ export default defineEventHandler(async (event) => {
     name: String(claims.name ?? ''),
     expiresAt: tokens.expires_at ?? 0,
   })
-  return sendRedirect(event, '/orgs')
+  const page = returnPage(getCookie(event, RETURN_COOKIE))
+  deleteCookie(event, RETURN_COOKIE, { path: '/' })
+  return sendRedirect(event, page)
 })

@@ -3,7 +3,7 @@ import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { approvalRequests, cards, dailySpend, memberships, orgs, principals, repoLinks, tasks, type Run } from '../server/db/schema'
 import type { Db } from '../server/db/index'
-import type { Note } from '../server/utils/email'
+import { consoleUrl, type Note } from '../server/utils/email'
 import { readDelivery } from '../server/utils/delivery'
 import type { GitHubIo } from '../server/utils/github-token'
 import { pullRequestTexts } from '../server/utils/repo-files'
@@ -86,5 +86,5 @@ export async function summaryNotes(db: Db, run: Run, { facts, headline, text }: 
     text, `Shipped: ${facts.shipped.length}. Blocked: ${facts.blocked.length}. Spent: ${usd(facts.spentUsd)}.`,
     ...facts.budgets.map((b) => `${b.period} budget: ${usd(b.spentUsd)} of ${usd(b.limitUsd)}.`),
   ].filter(Boolean).join('\n')
-  return people.flatMap((p) => p.email ? [{ to: p.email, subject: `Friday summary: ${headline ?? `${facts.from} to ${facts.to}`}`, text: `${body}\n\nRead it all: /orgs/${p.slug}/summary` }] : [])
+  return people.flatMap((p) => p.email ? [{ to: p.email, subject: `Friday summary: ${headline ?? `${facts.from} to ${facts.to}`}`, text: `${body}\n\nRead it all: ${consoleUrl(`/orgs/${p.slug}/summary`)}` }] : [])
 }

@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDb } from '../../../../db'
 import { orgs, approvalRequests, principals, activity, memberships, tasks, runs } from '../../../../db/schema'
+import { approvalLink } from '../../../../utils/approval-link'
 import { canDecide } from '../../../../utils/access'
 import { recordNotification, sendEmail } from '../../../../utils/email'
 
@@ -64,7 +65,7 @@ export default defineEventHandler(async (event) => {
         'launch-review': 'Review launch drafts',
         'merge-human-gate': 'Approve merge',
       }
-      sendEmail(assignee.email, `Needs your decision: ${labels[data.kind]}`, `A new request is waiting for your decision.\n\nType: ${labels[data.kind]}\n\nOpen your inbox: /me/inbox`)
+      sendEmail(assignee.email, `Needs your decision: ${labels[data.kind]}`, `A new request is waiting for your decision.\n\nType: ${labels[data.kind]}\n\nDecide here: ${await approvalLink(db, row.id)}`)
         .catch((e) => console.error('[approval] email error', e))
     }
     return row

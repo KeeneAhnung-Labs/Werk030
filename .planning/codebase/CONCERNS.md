@@ -172,7 +172,7 @@ Sections 1–6 verify gaps already listed in `docs/RENAME-PLAN.md` §8 and `docs
 - Priority: High
 
 **E2E:**
-- What's not tested: Only `console/tests/e2e/README.md` exists in the e2e dir.
+- Covered since 17 Dec 2026 by `console/tests/integration/browser.test.ts` (decision pages, phone size, axe, taps). Not tested: signing in through ZITADEL.
 - Priority: Medium
 
 ## 7 · New Findings (not in RENAME-PLAN §8 or DELIVERY-PLAN §8–§9)

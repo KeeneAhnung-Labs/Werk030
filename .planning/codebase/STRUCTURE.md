@@ -61,7 +61,7 @@ Werk030/
 - `console/server/db/schema.ts`, `console/workers/queue.ts`, `console/workers/budget.ts`, `factory-cli/src/cmd/merge_gate.rs`
 
 **Testing:**
-- `console/tests/`, `console/tests/integration/`, `console/tests/e2e/`
+- `console/tests/`, `console/tests/integration/`
 - `tests/test-*.sh`, `tests/test_*.py`, `tests/fixtures/`
 - `crews/evals/`, `evals/`
 
@@ -73,7 +73,7 @@ Werk030/
 - Workers / utils: kebab-case `.ts` (`github-sync.ts`, `run-token.ts`)
 - Rust: snake_case (`merge_gate.rs`); CLI subcommand kebab-case (`merge-gate`)
 - Shims: `scripts/factory-<subcommand>.sh|.py`
-- Tests: `tests/test-<subject>.sh`, `tests/test_<subject>.py`, `console/tests/<subject>.test.ts`, `*.e2e.ts` for Playwright
+- Tests: `tests/test-<subject>.sh`, `tests/test_<subject>.py`, `console/tests/<subject>.test.ts`
 
 **Directories:** kebab-case; dynamic route segments `[slug]`, `[id]`; skills `factory-<lane>`.
 

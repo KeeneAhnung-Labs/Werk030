@@ -12,8 +12,7 @@
     "db:migrate": "drizzle-kit migrate",
     "workers:dev": "bun workers/index.ts",
     "test": "bun test tests",
-    "test:integration": "bun test tests/integration",
-    "test:e2e": "playwright test"
+    "test:integration": "bun test tests/integration"
   },
   "dependencies": {
     "@nats-io/transport-node": "^3.0.0",

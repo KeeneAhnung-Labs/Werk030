@@ -3,6 +3,7 @@ import { and, arrayContains, desc, eq, inArray, sql } from 'drizzle-orm'
 import { approvalRequests, cards, tasks, type RepoLink } from '../db/schema'
 import type { Db } from '../db'
 import { logActivity } from './activity'
+import { approvalLink } from './approval-link'
 import { approverFor, requesterFor } from './approver'
 import { isDelivered, readDelivery } from './delivery'
 import { recordNotification, type Note } from './email'
@@ -35,7 +36,7 @@ async function askFor(tx: Db, link: RepoLink, card: typeof cards.$inferSelect, p
     .values({ orgId: link.orgId, kind: 'business-acceptance', taskId, requestedBy: by, assigneeId: to.id, payload: full }).returning({ id: approvalRequests.id })
   await recordNotification(tx, { orgId: link.orgId, recipientId: to.id, kind: 'business-acceptance', refId: row!.id })
   await logActivity(tx, { orgId: link.orgId, actorId: by, action: 'approval_requested', targetType: 'approval_request', targetId: row!.id, detail: { kind: 'business-acceptance' } })
-  return to.email ? [{ to: to.email, subject: 'Needs your decision: Accept delivery', text: `${card.title} is ready for you to check.\n\nOpen your inbox: /me/inbox` }] : []
+  return to.email ? [{ to: to.email, subject: 'Needs your decision: Accept delivery', text: `${card.title} is ready for you to check.\n\nDecide here: ${await approvalLink(tx, row!.id)}` }] : []
 }
 
 /** Asks the approver of every card this pull request delivers that is labelled `needs:acceptance`. */

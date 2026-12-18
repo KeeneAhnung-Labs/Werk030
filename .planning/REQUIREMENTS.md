@@ -299,11 +299,11 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FNFR-07 | Phase 3 | Pending | baseline pending |
 | FNFR-08 | Phase 3 | Pending | box 2.3; gap 8.1.2 |
 | FNFR-09 | Phase 6 | Pending | not measured (F2) |
-| FNFR-10 | Phase 5 | Pending | box 2.6 |
+| FNFR-10 | Phase 5 | Done | `speed.test.ts` in CI: every list and the inbox under 300 ms (p95) at 10,000 tasks; locally the slowest was 140 ms (17 Dec 2026) |
 | FNFR-11 | Phase 3 | Pending | box 2.3 |
 | FNFR-12 | Phase 5 | Partial | poll runs, at most 10 min (16 Dec 2026). Gap: lag not measured on real GitHub |
 | FNFR-13 | Phase 4 | Pending | gh-guard exists |
-| FNFR-14 | Phase 5 | Pending | box 2.6 |
+| FNFR-14 | Phase 5 | Partial | `browser.test.ts`: inbox LCP 1.6 s with Lighthouse's mobile network and a slowed processor (17 Dec 2026). Gap: not yet measured on the production host |
 | FNFR-21 | Phase 3 | Pending | box 2.3; gap 8.1.1 |
 | FNFR-22 | Phase 3 | Pending | box 2.5 |
 | FNFR-23 | Phase 6 | Pending | open (plans 3.2, 4.1) |
@@ -336,18 +336,18 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FNFR-63 | Phase 7 | Pending | open (F2) |
 | FNFR-70 | Phase 2 | Met | CI runs typecheck, tests and the 500-line test (CI run of 7 Dec 2026). CI is not required before merge |
 | FNFR-71 | Phase 2 | Partial | ratchet: 37 allowlisted writes remain, shrinking in later phases (CI run of 7 Dec 2026) |
-| FNFR-72 | Phase 5 | Pending | no box |
+| FNFR-72 | Phase 5 | Done | `tests/coverage-gate.ts` in CI: at least 80% of the lines of each domain module (17 Dec 2026). API routes run in the server process and are not counted |
 | FNFR-74 | Phase 2 | Partial | CI matrix on both (CI run of 7 Dec 2026). Gap: console build and Docker suites run on Linux only; crews image not built in CI |
 | FNFR-75 | Phase 6 | Pending | box 3.2 partial |
 | FNFR-76 | Phase 7 | Pending | no box |
 | FNFR-80 | Phase 5 | Pending | box 2.6 |
-| FNFR-81 | Phase 5 | Pending | boxes 2.4, 2.6 |
-| FNFR-82 | Phase 5 | Pending | box 2.6 |
-| FNFR-83 | Phase 5 | Pending | box 2.4 |
+| FNFR-81 | Phase 5 | Done | `browser.test.ts` in CI at 375 px: nothing cut off, every control at least 44 px high (17 Dec 2026) |
+| FNFR-82 | Phase 5 | Partial | axe finds nothing on the inbox, dashboard, summary, request, approval and acceptance pages (17 Dec 2026). Gap: the manual keyboard pass |
+| FNFR-83 | Phase 5 | Partial | mails link to the decision itself, also after a sign-in; every decision is at most two more taps (17 Dec 2026). Gap: the check with the approver |
 | FNFR-84 | Phase 5 | Pending | no box |
 | FNFR-90 | Phase 4 | Pending | merge gate exists |
 | FNFR-91 | Phase 5 | Partial | spec, launch and summary crew output is schema-checked twice (17 Dec 2026). Gap: marketing drafts are free text |
-| FNFR-92 | Phase 5 | Pending | box 3.1 |
+| FNFR-92 | Phase 5 | Partial | `crews/evals/run.py` and the `crew evals` workflow (17 Dec 2026). Gap: off until the owner sets a model key, so no pass rate is known |
 | FNFR-93 | Phase 7 | Pending | open (F2) |
 | FNFR-94 | Phase 4 | Partial | QA loads it, a failure fails QA (16 Dec 2026). Gap: a real lane run |
 | FNFR-95 | Phase 4 | Pending | box 2.3 |

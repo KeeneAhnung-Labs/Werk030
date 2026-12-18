@@ -326,7 +326,9 @@ Allowed dependencies: `clap`, `serde`/`serde_json`, `anyhow`, `regex`, `globset`
 |---|---|---|---|
 | Unit | `bun test` | `console/tests/` | `cd console && bun test tests` |
 | Integration | `testcontainers` (GenericContainer postgres:16, nats:2) | `console/tests/integration/` | `cd console && bun test tests/integration` |
-| E2E | Playwright | `console/tests/e2e/` | `cd console && playwright test` |
+| E2E | Playwright's browser inside `bun test`, on the production build | `console/tests/integration/browser.test.ts` | `cd console && bun run build && bun test tests/integration/browser.test.ts` |
+| Speed | `bun test` at 10,000 tasks | `console/tests/integration/speed.test.ts` | the same, with `speed.test.ts` |
+| Crew evals | `crews/evals/run.py`, with a real model | `crews/evals/*/cases.json` | `cd crews && uv run python evals/run.py` |
 | Hook safety | bash | `tests/run-safety.sh` | `bash tests/run-safety.sh` |
 | factory unit | `cargo test` | `factory-cli/src/` | `cd factory-cli && cargo test` |
 | crews | pytest | `crews/tests/` | `cd crews && uv run pytest -m "not live"` |

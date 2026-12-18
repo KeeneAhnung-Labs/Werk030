@@ -323,6 +323,13 @@ task that no agent ever started: this is fixed for every type of routine, and th
 crew. Open: there is no sponsor role in the console, so a sponsor is a viewer (FBR-05). Pull requests merged before this
 change have no merge date and are not counted.
 
+**Added 17 Dec 2026: quality limits in CI** (`tests/integration/browser.test.ts`, `speed.test.ts`, `tests/coverage-gate.ts`,
+`crews/evals/run.py`). They replace the Playwright files, which needed a hand-made session and never ran in CI. They found
+and this change fixes: the approvals list took 2.5 s and the dashboard 1.7 s at 10,000 tasks (one query per row); mails named
+"/me/inbox", a path nobody can tap (now the full address of the decision, from `CONSOLE_URL`); a person who had to sign in
+first landed on the list of orgs; the dashboard figures were an invalid list for a screen reader; the select placeholder was
+too pale.
+
 1. `claimNextRun` reads `rows.rows[0]` (node-postgres shape), but `useDb` is postgres-js
    (`console/workers/queue.ts:13-27`).
 2. Admission runs **after** the claim marks the run `running`, so the run counts itself (effective
