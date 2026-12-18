@@ -1,6 +1,6 @@
 # Werk030 · How it works today
 
-**Describes:** `main` as of 18 December 2026 (`de36c78`) · **Read with:** [`RENAME-PLAN.md`](RENAME-PLAN.md) §8 (known gaps)
+**Describes:** `main` as of 18 December 2026 (`c561044`) · **Read with:** [`RENAME-PLAN.md`](RENAME-PLAN.md) §8 (known gaps)
 
 This page shows what the code does, not what is planned. The plan is [`03-DELIVERY-PLAN.md`](03-DELIVERY-PLAN.md).
 How to try each feature is in [`runbook/using-werk030.md`](runbook/using-werk030.md).
@@ -277,6 +277,9 @@ A person approves by commenting `done` on the pinned request. A risky change nee
 behind the PR, unless nobody else can write. A failing verify command is run twice before it counts, and then run on
 the base alone: if the base fails too, the card is blocked for a person (8) instead of blaming the PR.
 
+In an adopted repository `guard-outward` refuses `gh pr merge`, approving, releasing and publishing in **every** Claude
+Code session, the person's own too. `FACTORY_ALLOW_OUTWARD=1` turns it off. The gate itself is not affected.
+
 Other exits: 3 closed, 4 lock or base still moving, 9 verify config, 64 unreadable input, 79 halt.
 
 ## 12 · What protects what
@@ -286,7 +289,7 @@ Other exits: 3 closed, 4 lock or base still moving, 9 verify config, 64 unreadab
 | Hostile text in an issue or message | Fencing as data; the run holds no write token; draft PR only | Not tried against a real model |
 | An agent reaching the network (console runs) | Closed network, HTTPS to named hosts | A listed host can receive anything in the repository |
 | An agent reading secrets or deleting files (lanes) | Guard hooks | Hooks fail open on their own errors; a script can hide a command |
-| An agent merging, approving or publishing (lanes) | Branch rules on GitHub, where set. A hook for this is in an open PR, not on `main` | The lanes use the machine's `gh` login |
+| An agent merging, approving or publishing (Claude Code lanes) | The `guard-outward` hook refuses the plain commands; branch rules on GitHub, where set | A script can hide a command; Codex and OpenCode lanes run no hooks |
 | A cross-org read | Every `/api/orgs/:slug` route checks membership; a failed check refuses | |
 | A lost or forged webhook | Signature check; poll as backstop | |
 | A changed audit log | Database trigger | A table owner can drop the trigger |
