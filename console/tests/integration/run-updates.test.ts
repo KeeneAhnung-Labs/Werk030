@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { connect } from '@nats-io/transport-node'
+import { memberships, orgs, principals } from '../../server/db/schema'
 import { cookieFor, ENTRY, startConsole, startTestEnv, type TestEnv } from './helpers'
 import { seedPeople } from './seed-people'
 
@@ -31,6 +32,26 @@ describe.skipIf(!existsSync(ENTRY))('live run updates', () => {
     const timer = setInterval(() => nc.publish(`factory.run.status.${orgId}.r1`, '{"status":"done"}'), 100)
     try {
       expect(await within(5000, 'message', got)).toBe('{"status":"done"}')
+    } finally {
+      clearInterval(timer); ws.close(); await nc.close()
+    }
+  }, 20_000)
+
+  test('a signed-in person from another org is closed and gets no status', async () => {
+    const [other] = await env.db.insert(orgs).values({ slug: 'other', name: 'Other' }).returning()
+    const [them] = await env.db.insert(principals).values({ orgId: other!.id, kind: 'human', name: 'Outsider', zitadelId: 'outsider', email: 'outsider@example.test' }).returning()
+    await env.db.insert(memberships).values({ principalId: them!.id, orgId: other!.id, role: 'owner' })
+
+    const ws = open({ cookie: await cookieFor('outsider') })
+    const got: string[] = []
+    ws.onmessage = (e) => got.push(String(e.data))
+    const closed = new Promise<number>((done) => { ws.onclose = (e) => done(e.code) })
+    const nc = await connect({ servers: env.natsUrl })
+    const timer = setInterval(() => nc.publish(`factory.run.status.${orgId}.r1`, '{"status":"done"}'), 100)
+    try {
+      // two seconds of publishing, so a socket that was let in would have received something
+      const [code] = await Promise.all([Promise.race([closed, Bun.sleep(5000)]), Bun.sleep(2000)])
+      expect({ code, got }).toEqual({ code: 1008, got: [] })
     } finally {
       clearInterval(timer); ws.close(); await nc.close()
     }
