@@ -241,6 +241,15 @@ thread when it is built. Names written from pre-1.0 docs (`input-required`, `rol
 | **Issue comments only (today)** | No one is woken, there's no ask/answer threading, and tasks that have no GitHub issue are left out. |
 | **An MCP tool in the console for send and receive** | It is a client surface, not a transport. The `factory` CLI comes first because lane scripts and hooks already call it. An MCP tool can wrap the same route later without changing this decision. |
 
+**Re-checked 18 December 2026** against a proposal to adopt A2A now and to let agents exchange latent
+(model-internal vector) messages instead of text:
+
+| Proposal | Decision | Why |
+|---|---|---|
+| A2A server and client now | Not yet; the "Flip if" rule below still holds | No outside agent needs to talk to the factory. A gateway adds an inbound surface and a second authentication path |
+| Latent messages between agents | Rejected | A person could not read, audit or approve them; the data fences and guard hooks work on text; hosted model APIs do not expose the internals it needs |
+| More NATS delivery (JetStream) | Not yet | The "Flip if" rule names when |
+
 ## Consequences
 
 - **No new technology.** It uses Postgres, NATS, the console API and the `activity` → Slack worker

@@ -13,20 +13,11 @@ For the rationale and ADRs see `03-DELIVERY-PLAN.md §4`. For repo rules see `AG
 
 ## 1 · System map
 
-```
-Browser (English UI)
-  ↕ HTTPS
-console/ server  Nuxt 4 / Nitro BFF — API routes, auth, webhooks          :3000
-  ↕ Drizzle / Postgres                 ↕ NATS subjects
-console/ workers  Bun process — queue, runs, routines, budgets, metrics
-crews/            FastAPI + crewAI — spec, launch, marketing, SEO crews    :8001
-  ↕ Anthropic API
-Agent runs        claude -p in one Docker container per run — code work, a clone per run
-factory               Rust binary — merge-gate guard hooks, board scripts
-```
+Diagrams of the parts and of every flow are in [`11-HOW-IT-WORKS.md`](11-HOW-IT-WORKS.md) §1.
 
-Three long-running processes (console server, workers, crews) plus on-demand agent runs.
-They share one Postgres database and one NATS server. ZITADEL handles human auth at :8080.
+Three long-running processes (console server, workers, crews) plus one container per build, QA or review run.
+They share one Postgres database and one NATS server. ZITADEL handles human auth at :8080. The `factory` Rust binary
+holds the guard hooks and the board lanes' commands, including the merge gate.
 
 ---
 
@@ -214,19 +205,22 @@ Workers run as a separate `bun workers/index.ts` process (same codebase, differe
 
 - Max 4 runs total running simultaneously
 - Max 2 `opus` runs simultaneously
-- Admission check runs after claim; re-queues if caps exceeded
+- Admission and checkout share one database lock; a run that may not start stays `queued` with the reason
 
 ### NATS subjects
 
 | Subject pattern | Publisher | Consumer |
 |---|---|---|
 | `factory.run.status.{orgId}.{runId}` | `nats-pub.ts` | `_ws/runs.ts` → browser WS |
-| `factory.crew.spec` | `adapter.ts` dispatchToCrew | `crews/main.py` |
-| `factory.crew.launch` | `adapter.ts` dispatchToCrew | `crews/main.py` |
-| `factory.crew.marketing-content` | `adapter.ts` dispatchToCrew | `crews/main.py` |
+| `factory.crew.spec` | `workers/crew.ts` | `crews/main.py` |
+| `factory.crew.launch` | `workers/crew.ts` | `crews/main.py` |
+| `factory.crew.marketing-content` | `workers/crew.ts` | `crews/main.py` |
 | `factory.crew.marketing-seo` | `workers/crew.ts`, for a monthly SEO routine | `crews/main.py` |
 | `factory.crew.summary` | `workers/crew.ts` | `crews/main.py` |
+| `factory.wake` | console, on a new run | `workers/index.ts` |
 | `factory.agent.msg.{orgId}.{principalId}` | `server/utils/agent-messages.ts` (IDs only) | none yet (FBR-64, [FADR-09](adr/FADR-09-agent-messaging.md)) |
+
+The `factory.crew.*` names are the subject of a signed `POST /run` to the crews service today, not NATS messages.
 
 JetStream is enabled on the NATS server (`--jetstream` flag in compose). Pub/sub is used today; JetStream durable consumers are available for future at-least-once delivery.
 

@@ -230,6 +230,9 @@ if the login page fails, and create the console PKCE app to get your `ZITADEL_CL
 | `/me/inbox` | Approvals assigned to you |
 | `/orgs/[slug]/requests/new-business` | Submit a business request |
 | `/orgs/[slug]/requests/new-marketing` | Submit a marketing request |
+| `/orgs/[slug]/tasks/[id]/acceptance` | Accept a delivery or send it back |
+
+Step by step: [`runbook/using-werk030.md`](runbook/using-werk030.md). Diagrams: [`11-HOW-IT-WORKS.md`](11-HOW-IT-WORKS.md).
 
 ---
 
@@ -340,4 +343,4 @@ hosting target, TLS and backups is up to each operator.
 |---|---|
 | GitHub App installation ID per adopted repo | Auto-PR by the factory bot |
 | A hosting target for the stack | Running the console and crews outside a laptop |
-| The known gaps in `docs/RENAME-PLAN.md` §8 | End-to-end console runs, enforced isolation |
+| The known gaps in `docs/RENAME-PLAN.md` §8 | A first run against real GitHub, isolation for the lanes |

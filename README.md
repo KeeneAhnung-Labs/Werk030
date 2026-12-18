@@ -32,13 +32,17 @@ Approver files a business request
   Rust guard hooks (`factory hook …`).
 - `factory factory-adopt` installs the skills and hooks into a product repo;
   `factory update <repo>` refreshes an installed repo and migrates repos adopted under the old names.
-- The console: ZITADEL login, orgs, members, approvals, inbox, budgets, routines, run records.
-- The crews service: spec, launch, marketing and SEO crews behind HMAC-signed calls.
+- The console: ZITADEL login, orgs, roles, approvals and inbox, budgets, routines, the audit log. A request becomes
+  cards a person approves; a build run works in a closed container and opens a draft PR; the approver accepts the
+  result; a customer-facing merge gets launch drafts; a Friday summary reports the week.
+- The crews service: spec, launch, marketing, SEO and summary crews behind HMAC-signed calls.
 - A Slack team channel (`#software-factory`): console activity, board moves and `factory notify`
   lines, one thread per issue or task. Outbound only; decisions stay in the console
   ([runbook](docs/runbook/slack-channel.md)).
 
-What doesn't work yet is in [the honesty ledger](#the-honesty-ledger) below.
+How the parts fit, with diagrams: [`docs/11-HOW-IT-WORKS.md`](docs/11-HOW-IT-WORKS.md). How to use it:
+[`docs/runbook/using-werk030.md`](docs/runbook/using-werk030.md). What doesn't work yet is in
+[the honesty ledger](#the-honesty-ledger) below.
 
 ## Who's who
 
@@ -62,6 +66,9 @@ Needs Docker, Bun, Rust (stable) and, for crews, `uv`.
 ```bash
 # 1. Infrastructure: postgres, nats, zitadel, crews, mailpit (compose project "factory")
 docker compose up -d
+
+# Once: the image agent runs use
+docker build -f docker/Dockerfile.agent -t factory-agent docker
 
 # 2. Env (first time). Fill SESSION_SECRET and RUN_TOKEN_SECRET (32-byte random hex).
 #    Set the ZITADEL values for your local instance; see the comments in the file.
@@ -96,12 +103,11 @@ cd crews && uv run ruff check . && uv run pytest -m "not live"
 
 What does **not** work yet (details in [`docs/RENAME-PLAN.md` §8](docs/RENAME-PLAN.md)):
 
-- The console run path is not end to end: the queue claim, admission and agent-run steps have
-  known bugs, runs don't execute in a worktree of the target repo, and cost does not accrue.
-- The audit log is append-only by convention only, not enforced by the database.
-- Agent runs have no container or network isolation.
-- OPA policies exist but are never evaluated.
-- There is no CI.
+- Nothing has run against real GitHub with a real model yet.
+- Crew runs record no cost, so they do not count against a budget.
+- A card approved in the console does not move on a GitHub project board.
+- The board lanes have no container or network isolation; only console runs do.
+- Guard hooks fail open on their own errors, and OPA policies are never evaluated.
 - There is no production deploy; it runs locally with docker compose.
 
 ## Documentation
@@ -115,6 +121,8 @@ What does **not** work yet (details in [`docs/RENAME-PLAN.md` §8](docs/RENAME-P
 | [`docs/03-DELIVERY-PLAN.md`](docs/03-DELIVERY-PLAN.md) | Architecture, decisions `FADR-xx`, phases, progress |
 | [`docs/06-ARCHITECTURE.md`](docs/06-ARCHITECTURE.md) | Practical reference: stack, DB, auth, NATS, testing |
 | [`docs/09-FACTORY-ADOPTION.md`](docs/09-FACTORY-ADOPTION.md) | How to adopt Werk030 in a product repo |
+| [`docs/11-HOW-IT-WORKS.md`](docs/11-HOW-IT-WORKS.md) | What `main` does today, with diagrams |
+| [`docs/runbook/using-werk030.md`](docs/runbook/using-werk030.md) | Using the console, from a request to a shipped change |
 | [`docs/10-WORKFLOW.md`](docs/10-WORKFLOW.md) | The full workflow end to end |
 | [`docs/runbook/agent-messages.md`](docs/runbook/agent-messages.md) | Messages between agents through the console: early, local development only |
 | [`docs/runbook/slack-channel.md`](docs/runbook/slack-channel.md) | The Slack team channel: setup and the guideline for people and agents |
