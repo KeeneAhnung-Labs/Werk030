@@ -27,7 +27,7 @@ commit them.
 | Setting | Needed for |
 |---|---|
 | `SESSION_SECRET`, `RUN_TOKEN_SECRET` | Sign-in and runs |
-| `ZITADEL_CLIENT_ID` | Sign-in (local development signs you in as a dev user without it) |
+| `ZITADEL_CLIENT_ID` | Real sign-in. `bun run dev` without a session signs you in as a mock dev user instead |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET` | Anything that touches GitHub |
 | `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` | Build, QA and review runs |
 | `CREWS_SERVICE_SECRET` | Spec, launch, marketing and summary runs. The same value goes in `crews/.env`, with its `ANTHROPIC_API_KEY` |
@@ -60,7 +60,7 @@ The console is at `http://localhost:3000`, mail shows at `http://localhost:8025`
 
 1. Create the org. Members get one of the roles `owner`, `engineer`, `approver`, `marketing`, `viewer`.
 2. **Repos → Link repo:** `owner/name`, the default branch and the GitHub App installation ID.
-3. **Settings:** locale and brand voice. Agents write content in that language.
+3. **Settings:** language, voice and tone, timezone. Agents write content in that language.
 4. **Agents → Hire agent:** a name, a role and a model. You become its accountable person. A first card is optional
    and queues a run at once.
 5. **Budgets** (owner or engineer): a daily or monthly limit for the org or one agent. At 100 % no run starts.
@@ -95,7 +95,7 @@ Full onboarding of a product repository, including the lanes: [`onboard-org.md`]
 | A preview link on that page | Put a line `Preview: https://…` in the PR text (nothing writes it for you yet) |
 | Launch drafts | Label the PR `release:customer-facing` before merging. Marketing reviews them in the inbox and publishes by hand |
 | A Friday summary | Hire a `summary-agent`, add a routine of type **Friday summary** |
-| Recurring work | **Routines → Add routine** with a cron schedule (times are UTC) |
+| Recurring work | **Routines → Add routine** with a cron schedule. Times are UTC, whatever the timezone in Settings says |
 
 ## 5 · Stop, pause, undo
 
@@ -104,7 +104,7 @@ Full onboarding of a product repository, including the lanes: [`onboard-org.md`]
 | **Stop** on a run | Kills its container; the run stays cancelled | Owner, engineer |
 | **Pause** an agent or the org | No new run starts; a running one finishes | Owner |
 | **Retire** an agent | It takes no more work and stays listed as paused | Owner |
-| Undo | Reverts an agent's last change (`POST …/agents/<id>/undo`) | Owner |
+| Undo (API only) | Reverts the last edit of an agent's model, skills or daily budget (`POST …/agents/<id>/undo`) | Owner |
 | Give a task to another agent (API only: `POST …/tasks/<id>/assign`) | The first agent's run is stopped | Owner, engineer |
 
 ## 6 · When something looks stuck
