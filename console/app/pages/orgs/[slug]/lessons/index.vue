@@ -38,7 +38,7 @@ async function submit() {
       <UButton size="sm" @click="showForm = true"><Plus class="size-4" aria-hidden="true" /> Add lesson</UButton>
     </div>
 
-    <USkeleton v-if="pending" class="h-40 w-full rounded-xl" aria-label="Loading lessons" />
+    <USkeleton v-if="pending && !data" class="h-40 w-full rounded-xl" aria-label="Loading lessons" />
     <FactoryLoadError v-else-if="failed" what="lessons" @retry="refresh" />
     <FactoryState v-else-if="!lessons.length" :icon="BookOpen" title="No lessons yet" hint="Record what agent runs taught you, so the next ones do better.">
       <UButton size="sm" variant="outline" @click="showForm = true">Add first lesson</UButton>

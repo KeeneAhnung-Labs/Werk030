@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bot, CircleDot, DollarSign, ShieldCheck, TrendingUp, Check, ArrowRight } from 'lucide-vue-next'
+import { Bot, CalendarDays, CircleDot, DollarSign, ShieldCheck, TrendingUp, Check, ArrowRight } from 'lucide-vue-next'
 
 const slug = useRoute().params.slug as string
 useHead({ title: 'Dashboard' })
@@ -7,7 +7,7 @@ useHead({ title: 'Dashboard' })
 interface Agent { id: string; pausedAt: string | null }
 interface Run { id: string; status: string; model: string; agentName: string | null; createdAt: string }
 interface Approval { id: string; kind: string; status: string; taskId: string | null; taskTitle: string | null; createdAt: string }
-interface Stats { dailyStats: Array<{ day: string; total: number; done: number }>; totals: { total: number; done: number }; successRate: number | null }
+interface Stats { dailyStats: Array<{ day: string; total: number; done: number }>; totals: { total: number; done: number; finished: number }; successRate: number | null }
 
 const base = `/api/orgs/${slug}`
 const [agents, runs, approvals, spend, stats, repos, budgets, week] = await Promise.all([
@@ -33,7 +33,8 @@ const metrics = computed(() => {
     { label: 'Running now', icon: CircleDot, to: `/orgs/${slug}/runs`, value: r ? r.filter(x => x.status === 'running').length : NONE, hint: r ? `${r.filter(x => x.status === 'queued').length} queued` : 'Could not load', tone: '' },
     { label: 'Spend today', icon: DollarSign, to: `/orgs/${slug}/budgets`, value: s ? `$${s.spend_usd.toFixed(2)}` : NONE, hint: s ? `of $${s.cap_usd.toFixed(2)} daily cap` : 'Could not load', tone: s?.over ? 'text-error' : '' },
     { label: 'Success rate', icon: TrendingUp, to: `/orgs/${slug}/runs`, value: t?.successRate != null ? `${t.successRate}%` : NONE,
-      hint: !t ? 'Could not load' : t.totals.total ? `${t.totals.done} of ${t.totals.total} runs, last 7 days` : 'No runs in the last 7 days',
+      hint: !t ? 'Could not load' : t.totals.finished ? `${t.totals.done} of ${t.totals.finished} finished runs, last 7 days`
+        : t.totals.total ? 'No run has finished yet' : 'No runs in the last 7 days',
       tone: t?.successRate == null ? '' : t.successRate >= 80 ? 'text-success' : t.successRate >= 50 ? 'text-warning' : 'text-error' },
   ]
 })
@@ -63,8 +64,9 @@ const setup = computed(() => {
         <ShieldCheck class="size-4" aria-hidden="true" /> Nothing is waiting for a decision.
       </p>
       <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-        <li v-for="item in waiting.slice(0, 5)" :key="item.id" class="border-l-4 border-primary">
+        <li v-for="item in waiting.slice(0, 5)" :key="item.id" class="border-l-4 !border-l-primary">
           <NuxtLink :to="approvalPath(slug, item)" class="flex items-center gap-3 px-4 py-3 text-sm no-underline text-inherit hover:bg-accent/40">
+            <FactoryKindIcon :kind="item.kind" />
             <span class="min-w-0 flex-1">
               <span class="block truncate font-medium">{{ item.taskTitle ?? APPROVAL_KINDS[item.kind] ?? item.kind }}</span>
               <span class="block text-xs text-muted-foreground">{{ APPROVAL_KINDS[item.kind] ?? item.kind }}, requested {{ timeAgo(item.createdAt) }}</span>
@@ -79,6 +81,7 @@ const setup = computed(() => {
     </section>
 
     <NuxtLink v-if="week.data.value?.summary" :to="`/orgs/${slug}/summary`" class="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm no-underline text-inherit hover:bg-accent/40">
+      <CalendarDays class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <span class="min-w-0 flex-1">
         <span class="block font-medium">Friday summary, {{ week.data.value.summary.facts.to }}</span>
         <span v-if="week.data.value.summary.headline" class="block truncate text-muted-foreground">{{ week.data.value.summary.headline }}</span>
@@ -132,7 +135,7 @@ const setup = computed(() => {
           </ul>
           <p class="mt-3 flex gap-4 text-xs text-muted-foreground">
             <span class="flex items-center gap-1.5"><span class="size-2 rounded-sm bg-primary" />Done</span>
-            <span class="flex items-center gap-1.5"><span class="size-2 rounded-sm bg-gray-500" />Not done</span>
+            <span class="flex items-center gap-1.5"><span class="size-2 rounded-sm bg-gray-500" />Failed, cancelled or still open</span>
           </p>
         </div>
       </section>
@@ -146,7 +149,7 @@ const setup = computed(() => {
         <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           <li v-for="run in recent" :key="run.id">
             <NuxtLink :to="`/orgs/${slug}/runs`" class="flex items-center gap-3 px-4 py-3 text-sm no-underline text-inherit hover:bg-accent/40">
-              <UBadge :color="RUN_COLOR[run.status] ?? 'gray'" size="xs" variant="soft" :class="run.status === 'running' ? 'animate-pulse' : ''">{{ run.status }}</UBadge>
+              <FactoryStatus :status="run.status" />
               <span class="min-w-0 flex-1 truncate">{{ run.agentName ?? run.model }}</span>
               <span class="shrink-0 text-xs text-muted-foreground">{{ timeAgo(run.createdAt) }}</span>
             </NuxtLink>

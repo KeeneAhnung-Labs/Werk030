@@ -14,7 +14,13 @@
 
 **Motif: the cobalt edge.** A cobalt left edge marks exactly two things: where you are (active navigation) and what is waiting for a person (approval rows). Never decoration.
 
-**Icons:** Lucide, because one thin stroke weight matches the 1px borders. Icons only support a text label, a state or an empty view.
+**Icons:** Lucide, because one thin stroke weight matches the 1px borders. Icons only support a text label, a state or an empty view. They go where they save reading:
+
+- **A status** is always `FactoryStatus`: icon, word and colour together.
+- **An approval row** starts with `FactoryKindIcon`, so rows with the same title differ by shape.
+- **An action** on a row, a page or a decision has an icon before its verb. The same verb or outcome keeps the same icon (Send back and Sent back). Cancel, Save and other dialog buttons have none.
+- **A row action** may drop its word on phones only, where it stays readable by screen readers.
+- A button that is loading shows the spinner in place of its icon, never both.
 
 ## Decisions per axis
 
@@ -105,7 +111,7 @@ Base unit: **4px** (Tailwind default).
 |---|---|
 | `transition-colors` (150ms) | Hover states on interactive cards, nav items |
 | `transition-all` (200ms) | Form sections appearing/disappearing (Transition component) |
-| `animate-pulse` | Running status badges only |
+| Loading bar | Page changes, so a click answers at once |
 
 No `transition-transform`, no `animate-bounce`, no delays. Motion should be imperceptible as motion — just removal of jank.
 
@@ -140,9 +146,9 @@ Use `UFormGroup`: the installed @nuxt/ui 2.x has no `UFormField`. `USelect` take
 
 ### Badges / status
 
-`UBadge` with semantic colors only: `success`, `error`, `warning`, `gray`, `primary`. No other colors.
+`UBadge` with semantic colors only: `success`, `error`, `warning`, `gray`, `primary`. No other colors. A status goes through `FactoryStatus`, which also gives it an icon and a sentence-case word.
 
-Running status: add `animate-pulse` class.
+Running status: the word and the `primary` colour; nothing loops.
 
 ### Loading, empty and error states
 

@@ -18,6 +18,7 @@ const pending = computed(() =>
 const orgName = computed(() => (slug.value ?? '').replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()))
 
 const mobileOpen = ref(false)
+const closeButton = ref<HTMLButtonElement | null>(null)
 watch(() => route.path, () => { mobileOpen.value = false })
 const backClass = 'inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors'
 </script>
@@ -40,12 +41,12 @@ const backClass = 'inline-flex items-center justify-center text-muted-foreground
         <span class="font-semibold text-sm truncate">{{ orgName }}</span>
       </header>
 
-      <USlideover v-model="mobileOpen" side="left" :ui="{ width: 'w-screen max-w-[16rem]' }">
+      <USlideover v-model="mobileOpen" side="left" :ui="{ width: 'w-screen max-w-[16rem]' }" :initial-focus="closeButton">
         <div class="flex h-full flex-col bg-card">
           <div class="flex items-center gap-2 px-2 h-14 border-b border-border shrink-0">
             <NuxtLink to="/orgs" :class="[backClass, 'size-11']" aria-label="All organizations"><ChevronLeft class="size-4" /></NuxtLink>
             <span class="flex-1 font-semibold text-sm truncate">{{ orgName }}</span>
-            <button type="button" :class="[backClass, 'size-11']" aria-label="Close navigation" @click="mobileOpen = false"><X class="size-5" /></button>
+            <button ref="closeButton" type="button" :class="[backClass, 'size-11']" aria-label="Close navigation" @click="mobileOpen = false"><X class="size-5" /></button>
           </div>
           <FactoryNav :slug="slug" :pending="pending" @navigate="mobileOpen = false" />
         </div>

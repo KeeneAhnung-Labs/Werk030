@@ -4,6 +4,8 @@ export function useAction() {
   const busy = ref(false)
 
   async function run(request: () => Promise<unknown>, failure: string, success?: string): Promise<boolean> {
+    // a second press while one is on its way; row buttons stay focusable, so nothing else stops it
+    if (busy.value) return false
     busy.value = true
     try {
       const result = await request()

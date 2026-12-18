@@ -86,7 +86,7 @@ console/
       decide-approval.ts  decideApproval(): the decision and its GitHub change, together or not at all
       answer-ask.ts  answerAsk(): a person's answer goes to the agent, and a hired agent gets a new run
     routes/
-      _ws/runs.ts   WebSocket handler (nuxt-nats, Bun native WS)
+      _ws/runs.ts   WebSocket handler (NATS_URL at run time)
   workers/          Bun process — imported by workers/index.ts
   app/
     pages/          Vue pages (file-based routing)

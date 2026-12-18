@@ -1,13 +1,22 @@
-// Real-time run status via NATS subscription (Bun-native WebSocket, no ws package).
-// useNats() auto-imported by nuxt-nats module.
+// Real-time run status via NATS subscription.
 // Browser connects: ws://localhost:3000/_ws/runs?orgSlug=<slug>
 // Server pushes: JSON { runId, status, costUsd? }
 // HTTP middleware does not run for upgrades, so identity and membership are checked here.
+import { connect, type NatsConnection } from '@nats-io/transport-node'
 import { useDb } from '../../db'
 import { findMember } from '../../utils/member'
 import { DEV_SESSION, SESSION_COOKIE, readSession } from '../../utils/session'
 
 const peerSubs = new Map<string, { unsubscribe: () => void }>()
+const left = new WeakSet<object>() // peers that closed while open() was still working
+
+// NATS_URL is read at run time: the address in the nuxt-nats config is fixed when the app is built
+let nats: Promise<NatsConnection> | null = null
+function natsConnection(): Promise<NatsConnection> {
+  nats ??= connect({ servers: process.env.NATS_URL ?? 'nats://localhost:4222', maxReconnectAttempts: -1, timeout: 2000 })
+    .catch((err: unknown) => { nats = null; throw err })
+  return nats
+}
 
 export default defineWebSocketHandler({
   async open(peer) {
@@ -23,8 +32,9 @@ export default defineWebSocketHandler({
     const member = session ? await findMember(useDb(), session.zitadelId, { slug }) : null
     if (!member) { peer.close(1008, 'not allowed'); return }
 
-    const nc = useNats()
+    const nc = await natsConnection().catch(() => null)
     if (!nc) { peer.close(1011, 'NATS unavailable'); return }
+    if (left.has(peer)) return
     // org id comes from the database, so a client cannot subscribe with wildcards
     const sub = nc.subscribe(`factory.run.status.${member.orgId}.>`)
     peerSubs.set(peer.id, { unsubscribe: () => sub.unsubscribe() })
@@ -35,6 +45,7 @@ export default defineWebSocketHandler({
     })()
   },
   close(peer) {
+    left.add(peer)
     peerSubs.get(peer.id)?.unsubscribe()
     peerSubs.delete(peer.id)
   },

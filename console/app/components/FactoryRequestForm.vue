@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Shared shell of the Business and Marketing request forms.
-import { CheckCircle2, ExternalLink, FileText, GitBranch, X } from 'lucide-vue-next'
+import { CheckCircle2, ExternalLink, FileText, GitBranch, Send, X } from 'lucide-vue-next'
 import { MAX_CHARS, MAX_FILES, attachmentError, type Attachment } from '../../shared/attachments'
 
 const props = defineProps<{ title: string; description: string; endpoint: 'business' | 'marketing'; form: Record<string, unknown> }>()
@@ -92,7 +92,7 @@ async function submit() {
         </li>
       </ul>
       <p v-if="error" class="text-sm text-error" role="alert">{{ error }}</p>
-      <UButton type="submit" block :loading="sending">Send request</UButton>
+      <UButton type="submit" block :loading="sending"><Send v-if="!sending" class="size-4" aria-hidden="true" /> Send request</UButton>
     </form>
   </div>
 </template>
