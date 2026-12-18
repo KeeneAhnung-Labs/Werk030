@@ -31,13 +31,13 @@ the GitHub comment against GitHub, and the hooks inside a live session (last don
 | §1 `taskId` or issue reference | `taskId` or `threadId` only |
 | §1 Address a principal, or a role with the human fallback | Built |
 | §1 Reply to whoever sent a message | Built: unread messages carry the sender's id; reply to `{principalId}` in the same thread |
-| §1 Handoff route calls the same send function | Not built |
+| §1 Handoff route calls the same send function | Not built. Checked 18 Dec 2026: the handoff route accepts only a signed-in person (agent tokens work only on `/messages`), so no agent sends a handoff yet and there is no agent sender to call it with |
 | §1 Send permission in the FNFR-95 matrix | Partial: a constant allows all six agent roles, and since 16 Dec 2026 only for a task the agent is assigned to or has run, or a thread it was asked in. A refusal is logged, but the accountable human is not told |
 | §2 Message and activity rows in one transaction | Built. The activity row has no text, so Slack shows the event without it |
 | §2 Issue comment with mentions neutralised | Built, unit-tested only |
 | §3.1 Wake row for console-dispatched agents, NATS nudge | Nudge published (IDs only). No wake row, and nothing subscribes |
 | §3.2 Browser push with a recipient check | Not built |
-| §3.3 Unread messages in the next run's context | Partial: a person's answer is (16 Dec 2026). Messages from other agents are not |
+| §3.3 Unread messages in the next run's context | Built. A person's answer through the task notes (16 Dec 2026). Since 18 Dec 2026 also what other agents wrote to the agent about that task: at most 20, oldest first, in their own fenced section of the prompt (or the crew's text), marked read only after a run that finished as done, so a failed run's messages come again. A message does not start a run: it waits for the next run a person starts or an answer resumes (§3.1) |
 | §3.4 Local pull through session hooks | Built, opt-in. Links are not printed, and `install.sh` does not add the hooks |
 | §3.4 Pull step in workflow-backend lanes | Not built |
 | §3.5 Receipts, at-least-once delivery | Built |

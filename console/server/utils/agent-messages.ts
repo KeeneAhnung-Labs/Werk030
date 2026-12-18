@@ -217,8 +217,9 @@ export async function threadTail(db: Db, orgId: string, threadId: string): Promi
   return rows.reverse()
 }
 
-/** Oldest first, at most 20, for the recipient only. */
-export async function listUnread(db: Db, me: { orgId: string; principalId: string }) {
+/** Oldest first, at most 20, for the recipient only. `only`: one task, and only what agents wrote. That is what a
+ *  run reads (FADR-09 §3.3): a person's answer already reaches the run through the task notes (resumeWithAnswer). */
+export async function listUnread(db: Db, me: { orgId: string; principalId: string }, only?: { taskId: string }) {
   const rows = await db.select({
     id: agentMessages.id, threadId: agentMessages.threadId, taskId: agentMessages.taskId, kind: agentMessages.kind,
     text: agentMessages.text, links: agentMessages.links, createdAt: agentMessages.createdAt,
@@ -226,7 +227,10 @@ export async function listUnread(db: Db, me: { orgId: string; principalId: strin
   }).from(agentMessageReceipts)
     .innerJoin(agentMessages, eq(agentMessages.id, agentMessageReceipts.messageId))
     .innerJoin(principals, eq(principals.id, agentMessages.fromPrincipalId))
-    .where(and(eq(agentMessageReceipts.principalId, me.principalId), eq(agentMessageReceipts.orgId, me.orgId), isNull(agentMessageReceipts.ackedAt)))
+    .where(and(
+      eq(agentMessageReceipts.principalId, me.principalId), eq(agentMessageReceipts.orgId, me.orgId), isNull(agentMessageReceipts.ackedAt),
+      only && eq(agentMessages.taskId, only.taskId), only && eq(principals.kind, 'agent'),
+    ))
     .orderBy(asc(agentMessages.createdAt)).limit(20)
   return { messages: rows }
 }

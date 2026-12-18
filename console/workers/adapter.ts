@@ -33,11 +33,13 @@ export function buildPrompt(run: Run, task: Task, source: RunSource | null): str
     ? 'You are in a clone of the repository. Make the change here and run its checks. '
       + 'Do not commit or push: the factory commits your changes and opens a draft pull request.\n'
     : ''
+  const { messages, ...notes } = (task.handoff ?? {}) as { messages?: unknown }
   return `Factory-Run: ${run.id}\n${card}${rules}\n${fence({
     'issue title': source?.card?.title,
     'issue address': source?.card?.url,
     'issue text': source?.card?.body,
-    'task notes (JSON)': JSON.stringify(task.handoff ?? { status: task.status }),
+    'task notes (JSON)': JSON.stringify(task.handoff ? notes : { status: task.status }),
+    'messages from other agents (JSON)': messages ? JSON.stringify(messages) : null,
   })}`
 }
 

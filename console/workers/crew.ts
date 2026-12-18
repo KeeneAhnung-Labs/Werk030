@@ -30,11 +30,15 @@ export function signCrewTask(secret: string, ts: number, runId: string, subject:
 async function crewTask(db: Db, run: Run, task: Task, source: RunSource | null, facts?: string): Promise<Record<string, string>> {
   const [org] = await db.select({ name: orgs.name, settings: orgs.settings }).from(orgs).where(eq(orgs.id, run.orgId))
   const card = source?.card
-  const handoff = (task.handoff ?? {}) as { description?: string; done?: string; site_url?: string; evidence?: string; answers?: Array<{ question: string; answer: string }> }
+  const handoff = (task.handoff ?? {}) as {
+    description?: string; done?: string; site_url?: string; evidence?: string
+    answers?: Array<{ question: string; answer: string }>; messages?: Array<{ from: string; role: string; kind: string; text: string }>
+  }
   const answers = (handoff.answers ?? []).map((a) => `Asked: ${a.question}\nA person answered: ${a.answer}`)
   // What it wrote last time, so "shorter" means something
   if (answers.length && handoff.evidence) answers.unshift(`Your last answer:\n${handoff.evidence}`)
-  const text = facts ?? [card && `${card.title}\n${card.url}`, card?.body, handoff.description ?? handoff.done, ...answers].filter(Boolean).join('\n\n')
+  const mail = (handoff.messages ?? []).map((m) => `A message (${m.kind}) from ${m.role} ${m.from}:\n${m.text}`)
+  const text = facts ?? [card && `${card.title}\n${card.url}`, card?.body, handoff.description ?? handoff.done, ...answers, ...mail].filter(Boolean).join('\n\n')
   if (!text) throw new Error('the task has no text for the crew')
   const { locale = 'en', brandVoice = '' } = (org?.settings ?? {}) as { locale?: string; brandVoice?: string }
   return { description: text, context: text, org_name: org?.name ?? '', locale, brand_voice: brandVoice, site_url: handoff.site_url ?? '', run_id: run.id }

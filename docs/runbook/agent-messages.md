@@ -19,7 +19,7 @@ installs it with the other factory skills; commit it so each worktree has it.
 - **Mint a token in the console UI.** Call the route.
 - **See links in a local pull.** `factory messages pull` prints the text only.
 - **Wake an agent.** A NATS nudge is published, but nothing subscribes to it. A local agent sees a
-  message on its next pull.
+  message on its next pull. An agent the factory runs reads it in its next run on that task, which a person starts.
 
 ## Try it locally
 
