@@ -21,7 +21,9 @@ const card = (text: string): RunSource => ({ url: '', branch: 'main', repo: 'acm
 describe('the fence', () => {
   test('outsider text is in the prompt only inside it', () => {
     for (const { name, text } of [...PAYLOADS, { name: 'plain', text: 'canary-text' }]) {
-      const prompt = buildPrompt(run, { status: 'pending', handoff: { done: text, left: text } } as unknown as Task, card(text))
+      const messages = [{ from: 'Q', role: 'qa-agent', kind: 'blocked', text }]
+      const prompt = buildPrompt(run, { status: 'pending', handoff: { done: text, left: text, messages } } as unknown as Task, card(text))
+      expect(prompt).toMatch(/^BEGIN \w+ messages from other agents \(JSON\)$/m)
       const inside = [...prompt.matchAll(FENCED)].map(m => m[2]).join('\n')
       const outside = prompt.replace(FENCED, '')
       const json = JSON.stringify(text).slice(1, -1)

@@ -12,7 +12,9 @@ import { repoFor } from '../../workers/workspace'
 import type { GitHubIo } from '../../server/utils/github-token'
 import { signCrewTask } from '../../workers/crew'
 import { stubDocker } from '../stub-docker'
-import { orgs, principals, agents, tasks, runs, cards, repoLinks, budgets, budgetSpend, dailySpend } from '../../server/db/schema'
+import {
+  orgs, principals, agents, tasks, runs, cards, repoLinks, budgets, budgetSpend, dailySpend, agentThreads, agentMessages, agentMessageReceipts,
+} from '../../server/db/schema'
 
 let env: TestEnv
 let orgId: string
@@ -283,6 +285,49 @@ describe.skipIf(noDocker)('a whole run (real DB, stand-in docker and crews)', ()
     const { done, task } = await crewRun()
     expect(done).toMatchObject({ status: 'failed', exitState: 'error: crews service answered 401' })
     expect(task.status).toBe('pending')
+  })
+
+  test('what another agent wrote about the task is in the next run, and read only once a run got through it (FADR-09 §3.3)', async () => {
+    await env.db.delete(runs)
+    const hire = async (name: string, agentRole: 'spec-agent' | 'qa-agent') => {
+      const [a] = await env.db.insert(agents).values({ orgId, name, agentRole }).returning()
+      await ensureAgentPrincipal(env.db, a)
+      return a
+    }
+    const [me, qa] = [await hire('M', 'spec-agent'), await hire('Q2', 'qa-agent')]
+    const [person] = await env.db.insert(principals).values({ orgId, kind: 'human', name: 'boss' }).returning()
+    const [task, elsewhere] = await env.db.insert(tasks).values([
+      { orgId, assigneeId: me.id, handoff: { description: 'Customers need an export' } }, { orgId, assigneeId: me.id },
+    ]).returning()
+    const write = async (from: string, on: string, text: string) => {
+      const [thread] = await env.db.insert(agentThreads).values({ orgId, taskId: on }).returning()
+      const [m] = await env.db.insert(agentMessages).values({ orgId, threadId: thread.id, taskId: on, kind: 'blocked', fromPrincipalId: from, toPrincipalId: me.id, text }).returning()
+      await env.db.insert(agentMessageReceipts).values({ messageId: m.id, principalId: me.id, orgId })
+      return m.id
+    }
+    const mine = await write(qa.id, task.id, 'the export test fails on an empty table')
+    const persons = await write(person.id, task.id, 'a person wrote this') // reaches runs through the task notes instead
+    const other = await write(qa.id, elsewhere.id, 'about another task')
+    const unread = async () => (await env.db.select().from(agentMessageReceipts)).filter((r) => !r.ackedAt).map((r) => r.messageId)
+    const once = async () => {
+      await addRun('queued', { agentId: me.id, taskId: task.id })
+      await executeRun(env.db, (await claimNextRun(env.db))!)
+      return calls.at(-1)!.task.description
+    }
+
+    reply = () => Response.json({ detail: 'down' }, { status: 503 })
+    expect(await once()).toContain('A message (blocked) from qa-agent Q2:\nthe export test fails on an empty table')
+    expect(await unread()).toContain(mine) // the run failed: the next one gets it again
+
+    reply = () => Response.json({ output: 'Card: add the export button' })
+    const told = await once()
+    expect(told).toContain('the export test fails on an empty table')
+    expect(told).not.toContain('a person wrote this')
+    expect(told).not.toContain('about another task')
+    expect(await unread()).not.toContain(mine)
+    expect(await unread()).toEqual(expect.arrayContaining([persons, other]))
+    const [saved] = await env.db.select().from(tasks).where(eq(tasks.id, task.id))
+    expect(saved.handoff).not.toHaveProperty('messages') // for the run only, never saved
   })
 
   test('a card task gets a read-only token for its own repository only', async () => {

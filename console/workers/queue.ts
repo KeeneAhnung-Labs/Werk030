@@ -13,6 +13,7 @@ import { repoFor, type RunSource } from './workspace'
 import { checkBudget, recordBudgetSpend } from './budget'
 import { publishRunStatus } from './nats-pub'
 import { berlinName } from '../shared/nickname'
+import { ackMessages, listUnread } from '../server/utils/agent-messages'
 
 const RUN_TTL_SECONDS = 3600 + 15 * 60  // 1 h + 15 min buffer (FNFR-33)
 const HEARTBEAT_MS = 3000
@@ -130,6 +131,18 @@ export async function sourceFor(
   return source && { ...source, person: person ? berlinName(person) : undefined }
 }
 
+/**
+ * What other agents wrote to this agent about this task and it has not read (FADR-09 §3.3). It rides along in the
+ * task notes for this run only, never saved; buildPrompt and the crews fence it as data (FNFR-101).
+ */
+async function readMail(db: Db, run: Run, task: Task): Promise<{ task: Task; ids: string[] }> {
+  const { messages } = await listUnread(db, { orgId: run.orgId, principalId: run.agentId }, { taskId: task.id })
+  if (!messages.length) return { task, ids: [] }
+  const mail = messages.map((m) => ({ from: m.fromName, role: m.fromRole, kind: m.kind, text: m.text, links: m.links }))
+  const notes = (task.handoff ?? {}) as Record<string, unknown>
+  return { task: { ...task, handoff: { ...notes, messages: mail } }, ids: messages.map((m) => m.id) }
+}
+
 export async function executeRun(db: Db, run: Run, io?: GitHubIo): Promise<void> {
   const stop = holdRun(db, run)
   try {
@@ -145,10 +158,14 @@ export async function executeRun(db: Db, run: Run, io?: GitHubIo): Promise<void>
     if (!agent) throw new Error('agent not found')
 
     const source = await sourceFor(db, run, task, agent.accountable, io)
+    const mail = await readMail(db, run, task)
     const result = isCrewAgent(agent.role)
-      ? await runCrewAgent(db, run, task, source, agent.role, stop, io)
-      : await runWithAdapter(run, task, source, stop)
-    await finishRun(db, run, result)
+      ? await runCrewAgent(db, run, mail.task, source, agent.role, stop, io)
+      : await runWithAdapter(run, mail.task, source, stop)
+    // Read only once a run got through them: after a failed run the next one gets them again
+    if (await finishRun(db, run, result) === 'done' && mail.ids.length) {
+      await ackMessages(db, { orgId: run.orgId, principalId: run.agentId }, mail.ids)
+    }
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)
     await finishRun(db, run, { tokens: { input: 0, output: 0 }, cost: 0, exitState: `error: ${msg}`, transcriptUrl: null })
@@ -161,7 +178,7 @@ export async function finishRun(
   db: Db,
   run: Run,
   result: RunResult,
-): Promise<void> {
+): Promise<string | null> {
   const outcome = result.exitState.startsWith('error') ? 'failed' : 'done'
   // A run stopped by a person stays stopped; its tokens and cost are still recorded
   const [saved] = await db.update(runs).set({
@@ -187,7 +204,7 @@ export async function finishRun(
   await recordBudgetSpend(db, run.orgId, run.agentId, result.cost)
 
   // Another worker has this run now: the money was spent, the rest is its to report
-  if (!saved) return
+  if (!saved) return null
   const status = saved.status
 
   // Update task status
@@ -206,4 +223,5 @@ export async function finishRun(
     .where(eq(tasks.id, run.taskId))
 
   publishRunStatus(run.orgId, run.id, status, String(result.cost)).catch(() => {})
+  return status
 }
