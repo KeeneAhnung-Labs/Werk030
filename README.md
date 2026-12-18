@@ -130,7 +130,7 @@ What does **not** work yet (details in [`docs/RENAME-PLAN.md` §8](docs/RENAME-P
 
 ## Post-quantum: ML-KEM, hybrid
 
-ML-KEM is the right choice, and we chose it from the first commit. It is the NIST
+ML-KEM is the right choice. It is the NIST
 standard (FIPS 203), and the usual recommendation, which Germany's BSI also makes,
 is to combine it with a classical algorithm ("hybrid") rather than replace RSA or
 ECC outright. Some of the products already have part of this in place.
