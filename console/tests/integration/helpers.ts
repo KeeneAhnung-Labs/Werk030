@@ -50,7 +50,11 @@ export async function startTestEnv(): Promise<TestEnv> {
     new GenericContainer('postgres:16-alpine')
       .withExposedPorts(5432)
       .withEnvironment({ POSTGRES_DB: 'test_factory', POSTGRES_USER: 'test', POSTGRES_PASSWORD: 'test' })
-      .withWaitStrategy(Wait.forLogMessage('database system is ready to accept connections', 2))
+      // Asks Postgres instead of reading the log: the log wait hung for its full 60 s in CI. TCP, because the
+      // server that runs during initdb only listens on the socket.
+      .withHealthCheck({ test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'test', '-d', 'test_factory'], interval: 500, timeout: 3_000, retries: 240 })
+      .withWaitStrategy(Wait.forHealthCheck())
+      .withStartupTimeout(120_000)
       .start(),
     new GenericContainer('nats:2-alpine').withExposedPorts(4222).start(),
   ])
