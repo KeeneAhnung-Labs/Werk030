@@ -31,7 +31,8 @@ export default <Partial<Config>>{
   },
   plugins: [plugin(({ addComponents }) => addComponents({
     // a wide table scrolls sideways on a phone; its actions column stays on screen
-    '.pin-actions tr > :last-child': { position: 'sticky', right: '0', backgroundColor: 'rgb(var(--card))' },
+    // clipped to the padding box, or the cell paints over the line between rows
+    '.pin-actions tr > :last-child': { position: 'sticky', right: '0', backgroundColor: 'rgb(var(--card))', backgroundClip: 'padding-box' },
   })), plugin(({ addBase }) => addBase({
     ':root': vars({ 'background': '250 250 250', 'foreground': '23 23 23', 'card': '255 255 255', 'muted': '245 245 245', 'muted-foreground': '82 82 82', 'accent': '240 240 240', 'border': '229 229 229', 'success': '21 128 61', 'warning': '180 83 9', 'error': '185 28 28' }),
     // attribute selector: Tailwind drops base rules for a class it never sees in the source
