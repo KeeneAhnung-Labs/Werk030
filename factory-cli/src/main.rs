@@ -117,6 +117,8 @@ enum HookCmd {
     GuardProtectedPush,
     #[command(name = "guard-delete-outside")]
     GuardDeleteOutside,
+    #[command(name = "guard-outward")]
+    GuardOutward,
     #[command(name = "cleanup-wt")]
     CleanupWt {
         #[arg(long)]
@@ -152,6 +154,7 @@ fn main() {
                 HookCmd::GuardWorktreePath => { hook::guard_worktree_path::run(); 0 }
                 HookCmd::GuardProtectedPush => { hook::guard_protected_push::run(); 0 }
                 HookCmd::GuardDeleteOutside => { hook::guard_delete_outside::run(); 0 }
+                HookCmd::GuardOutward => { hook::guard_outward::run(); 0 }
                 HookCmd::CleanupWt { apply, force, auto_mode, post_merge, fetch, no_fetch, local_only, remote_only, tsv, base } => {
                     let args = hook::cleanup_wt::Args {
                         apply, force, auto_mode, post_merge,

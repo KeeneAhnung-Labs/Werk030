@@ -182,6 +182,7 @@ Guard hooks (all run as `factory hook <name>`):
 | `guard-key-literals` | Hardcoded API keys and tokens |
 | `guard-worktree-path` | Writes outside the agent's worktree |
 | `guard-delete-outside` | Deletes outside the project |
+| `guard-outward` | An agent merging, approving, releasing, publishing or writing the approving `done` |
 | `guard-protected-push` | Pushes to protected branches |
 
 The hooks run inside the agent's own process and fail open on their own errors

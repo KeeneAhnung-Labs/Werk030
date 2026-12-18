@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The OpenCode lane backend: its command line and how it finds the lane result.
+"""The Codex and OpenCode lane backends: their command lines, and how OpenCode finds the lane result.
 
 Offline: loads the backend from scripts/factory-lane.sh (the embedded copy must match it) and
 runs nothing. OpenCode's --format json events are not documented, so the result is the last
@@ -22,15 +22,24 @@ def backend():
     text = source('scripts/factory-lane.sh')
     assert text == source('factory-cli/src/cmd/impl/lane.sh'), 'fallback lane runner drifted from the embedded one'
     nodes = [node for node in ast.parse(text).body
-             if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name in {'last_lane_json', 'OpenCode'}
+             if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name in {'last_lane_json', 'OpenCode', 'Codex'}
              or isinstance(node, ast.Import)]
     namespace = {}
     exec(compile(ast.Module(body=nodes, type_ignores=[]), 'lane', 'exec'), namespace)
-    return namespace['OpenCode'](), namespace['last_lane_json']
+    return namespace['OpenCode'](), namespace['last_lane_json'], namespace['Codex']()
 
 
 def main():
-    opencode, last = backend()
+    opencode, last, codex = backend()
+
+    # 0. Codex: an open network unless the board names hosts, then Codex's proxy enforces the list.
+    lane = {'root': '/r', 'git_dir': '/r/.git', 'common_dir': '/r/.git', 'model': None, 'prompt': 'p',
+            'schema_path': '/t/s.json', 'output': '/t/o.json'}
+    assert 'features.network_proxy=true' not in codex.command(lane)[0]
+    limited = codex.command({**lane, 'network_domains': ['**.github.com', 'registry.npmjs.org']})[0]
+    assert 'features.network_proxy=true' in limited and limited[-1] == '-', limited
+    assert ('permissions.factory-board-lane.network.domains='
+            '{"**.github.com"="allow", "registry.npmjs.org"="allow"}') in limited, limited
 
     # 1. Command: headless JSON run with auto-approval, model when given, prompt as the message.
     run = {'model': 'anthropic/claude-sonnet-5-5', 'prompt': 'Run factory-build for issue #1'}

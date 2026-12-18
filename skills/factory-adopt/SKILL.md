@@ -108,7 +108,7 @@ Fixed for you:
   ✓ <n> factory skills linked in .claude/skills/
   ✓ <n> guard hooks added to .claude/settings.json
      guard-secrets · guard-key-literals · guard-worktree-path
-     guard-delete-outside · guard-protected-push
+     guard-delete-outside · guard-protected-push · guard-outward
 ```
 
 Then list available slash commands:

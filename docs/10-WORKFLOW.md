@@ -243,6 +243,7 @@ After `/factory-adopt`, every Claude Code session in the product repo has these 
 | `guard-key-literals` | Hardcoded key patterns in edits |
 | `guard-worktree-path` | Agents escaping their worktree |
 | `guard-delete-outside` | Deletion outside current working dir |
+| `guard-outward` | An agent merging, approving, releasing, publishing or writing the approving `done` |
 | `guard-protected-push` | Force-push to main |
 
 ---

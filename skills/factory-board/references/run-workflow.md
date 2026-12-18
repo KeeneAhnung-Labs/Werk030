@@ -382,7 +382,7 @@ Merging is NOT in the base list. On a board whose `merge_policy.default` is
 `"auto"`, `factory-board onboard` offers the merge lines as a diff to approve
 up front (onboard → Permissions), so the first overnight run does not stall:
 
-    "Bash(bash .claude/bin/factory-merge-gate.sh:*)", "Bash(gh pr merge:*)",
+    "Bash(bash .claude/bin/factory-merge-gate.sh:*)",
     plus one line per configured migrate command in `migrations.commands`
     for the envs in `migrations.allowed_envs`.
 
@@ -390,27 +390,27 @@ Without them every Reviewer merge pauses for one interactive approval, so the
 backend is **attended-only**. With them, the gate still enforces
 `merge_policy` (money / auth / destructive schema / infra / lockfiles / guard config / weaker tests / over `auto_max_lines` → human, exit 7) and `migrations`
 (live DB → 🙋 needs you, exit 8), so the allowlist removes the prompt, not
-the policy. Pair auto-merge with a non-production `base_branch`.
+the policy. Pair auto-merge with a non-production `base_branch`. Never add `Bash(gh pr merge:*)`: the
+gate runs that command itself, and the `guard-outward` hook refuses it from an agent even when allowed.
 
 > **Read this before starting an overnight wave (issue #9).** The two settings
 > interact, and the failure is silent. A board configured
 > `"human_approves_merge": false` and `merge_policy.default: "auto"`, processing
-> otherwise ungated PRs **without** `"Bash(gh pr merge:*)"` allowed, will build,
+> otherwise ungated PRs **without** the merge gate allowed, will build,
 > test and review cards all night and land **nothing** —
 > each Reviewer stalls on an approval prompt nobody is there to click, and the
 > card returns to Review to be re-reviewed on the next wave.
 >
 > Pick one deliberately:
 >
-> | Intent | Configuration | Allowlist `gh pr merge` | Reviewer's terminal state |
+> | Intent | Configuration | Allowlist the merge gate | Reviewer's terminal state |
 > | --- | --- | --- | --- |
 > | Attended — approve each merge command | `human_approves_merge: false`, `merge_policy.default: "auto"` | no | pauses on a tool permission prompt |
 > | Unattended auto-merge | `human_approves_merge: false`, `merge_policy.default: "auto"` | **yes** | card → Done after confirmed merge; configured human gates → 🙋 Blocked |
 > | Every PR requires human approval through the gate | `human_approves_merge: false`, `merge_policy.default: "human"` | needed only if the agent will merge after approval | gate exits 7 → 🙋 Blocked until a human merges or approves the pinned request |
 > | Legacy human-only switch | `human_approves_merge: true` | no | Reviewer stops before the gate; card stays in Review |
 >
-> Gate-based rows also need the merge-gate command allowed. A tool permission prompt
-> is separate from the gate's human-approval request; allowing a command does not
+> A tool permission prompt is separate from the gate's human-approval request; allowing a command does not
 > bypass `merge_policy`.
 >
 > Row 2 is the only combination that lands code with nobody watching, and it

@@ -119,6 +119,39 @@ OUT=$(FACTORY_ALLOW_PROTECTED_PUSH=1 CLAUDE_PROJECT_DIR="$REPO" $FACTORY_CLI hoo
 [ -z "$OUT" ] || fail "FACTORY_ALLOW_PROTECTED_PUSH=1 should turn the guard off"; PASS=$((PASS + 1))
 rm -rf "$REPO"
 
+# ---- guard-outward ----------------------------------------------------------
+ow() { expect "$1" guard-outward "$(bash_cmd "$2")" "$3"; }
+ow deny  'gh pr merge 12 --squash'                          "merge"
+ow deny  'cd app && gh -R o/r pr merge 12 --auto'           "merge behind cd and -R"
+ow deny  'GH_TOKEN=x /usr/bin/gh pr merge 12'               "merge with env and full path"
+ow deny  "bash -lc 'gh pr merge 12'"                        "merge inside bash -c"
+ow deny  'gh pr review 12 --approve'                        "approve"
+ow deny  'gh pr review 12 -a'                               "approve, short flag"
+ow deny  'gh release create v1.0.0'                         "release"
+ow deny  'npm publish --access public'                      "npm publish"
+ow deny  'cargo publish'                                    "cargo publish"
+ow deny  'twine upload dist/*'                              "twine upload"
+ow deny  'gh pr comment 12 --body done'                     "done comment"
+ow deny  'gh issue comment 7 -b "Done."'                    "done on the issue"
+ow deny  'gh issue comment 7 --body=done'                   "done, = form"
+ow deny  'gh api -X PUT repos/o/r/pulls/12/merge'           "merge by API"
+ow deny  'gh api repos/o/r/pulls/12/reviews -f event=APPROVE' "approve by API"
+ow deny  'gh api repos/o/r/releases -f tag_name=v1'         "release by API"
+ow deny  'gh api repos/o/r/issues/7/comments -f body=done'  "done by API"
+ow deny  "gh api graphql -f query='mutation{mergePullRequest(input:{}){clientMutationId}}'" "merge by GraphQL"
+ow allow 'gh pr view 12 --json state'                       "read a PR"
+ow allow 'gh pr create --draft --title t --body "done with the parser"' "open a PR"
+ow allow 'gh pr ready 12'                                   "mark ready"
+ow allow 'gh pr comment 12 --body "Build done, QA next"'    "ordinary comment"
+ow allow 'gh pr review 12 --comment -b "looks wrong"'       "review comment"
+ow allow 'gh api repos/o/r/pulls/12/merge'                  "ask whether merged"
+ow allow 'npm publish --dry-run'                            "dry run"
+ow allow 'bash .claude/bin/factory-merge-gate.sh --config c.json --pr 12' "the merge gate"
+ow allow 'echo "gh pr merge 12"'                            "quoted text is not a command"
+ow allow 'git commit -m "npm publish later"'                "commit message"
+OUT=$(FACTORY_ALLOW_OUTWARD=1 $FACTORY_CLI hook guard-outward <<< "$(bash_cmd 'gh pr merge 1')" 2>/dev/null) || true
+[ -z "$OUT" ] || fail "FACTORY_ALLOW_OUTWARD=1 should turn the guard off"; PASS=$((PASS + 1))
+
 # ---- guard-delete-outside ----------------------------------------------------
 PROJ=/work/sb-guard-proj
 dd() { CLAUDE_PROJECT_DIR="$PROJ" expect "$1" guard-delete-outside "$(bash_cmd "$2" "${4:-$PROJ}")" "$3"; }

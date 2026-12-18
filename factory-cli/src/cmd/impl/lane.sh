@@ -49,11 +49,17 @@ class Codex:
         filesystem = {':root': 'read', ':slash_tmp': 'write', ':tmpdir': 'write',
                       str(run['root']): 'write', str(run['git_dir']): 'write', str(run['common_dir']): 'write'}
         grants = '{' + ', '.join(json.dumps(key) + '=' + json.dumps(value) for key, value in filesystem.items()) + '}'
+        hosts = run.get('network_domains')
         command = ['codex', 'exec', '-C', str(run['root']), '-c', 'approval_policy="never"',
                    '-c', 'default_permissions="factory-board-lane"',
                    '-c', 'permissions.factory-board-lane.filesystem=' + grants,
                    '-c', 'permissions.factory-board-lane.network.enabled=true',
                    '--output-schema', str(run['schema_path']), '--output-last-message', str(run['output']), '-']
+        if hosts:
+            # Domain rules only bind with Codex's network proxy on; without it commands connect directly.
+            rules = '{' + ', '.join(json.dumps(host) + '="allow"' for host in hosts) + '}'
+            command[-1:-1] = ['-c', 'features.network_proxy=true',
+                              '-c', 'permissions.factory-board-lane.network.domains=' + rules]
         if run['model'] and run['model'].strip():
             command[2:2] = ['-m', run['model']]
         return command, run['prompt']
@@ -177,6 +183,10 @@ try:
     configured = config.get(backend.name, {}).get('model') if config.get(backend.name) else None
     if configured is not None and not isinstance(configured, str):
         raise ValueError(f'{backend.name}.model must be a string')
+    network_domains = config.get('codex', {}).get('network_domains') if backend.name == 'codex' and config.get('codex') else None
+    if network_domains is not None and not (isinstance(network_domains, list)
+                                            and all(isinstance(host, str) and host.strip() for host in network_domains)):
+        raise ValueError('codex.network_domains must be a list of host names')
     model = model if model is not None else (configured if configured and configured.strip() else None)
     if model is None and args.tier and backend.LADDERS:
         model = backend.LADDERS[args.tier][args.complexity or 'medium']
@@ -298,6 +308,7 @@ signal.signal(signal.SIGTERM, interrupted)
 signal.signal(signal.SIGINT, interrupted)
 with tempfile.TemporaryDirectory(prefix=f'factory-board-{backend.name}-') as temporary:
     run = dict(root=root, git_dir=git_dir, common_dir=common_dir, model=model, prompt=prompt,
+               network_domains=network_domains,
                schema_path=Path(temporary) / 'schema.json', output=Path(temporary) / 'result.json')
     run['schema_path'].write_text(json.dumps(schema))
     command, stdin = backend.command(run)
