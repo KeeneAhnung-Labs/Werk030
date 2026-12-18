@@ -60,7 +60,7 @@ async function save() {
       <UButton size="sm" @click="showCreate = true"><Plus class="size-4" aria-hidden="true" /> New budget</UButton>
     </div>
 
-    <USkeleton v-if="budgets.pending.value" class="h-28 w-full rounded-xl" aria-label="Loading budgets" />
+    <USkeleton v-if="budgets.pending.value && !budgets.data.value" class="h-28 w-full rounded-xl" aria-label="Loading budgets" />
     <FactoryLoadError v-else-if="budgets.failed.value" what="budgets" @retry="budgets.refresh" />
     <FactoryState v-else-if="!budgets.data.value?.length" :icon="Wallet" title="No budgets yet"
       hint="A budget caps agent spend and warns you before the limit is reached.">

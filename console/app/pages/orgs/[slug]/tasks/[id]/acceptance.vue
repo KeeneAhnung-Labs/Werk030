@@ -26,11 +26,13 @@ const open = computed(() => criteria.value.filter(c => !c.done).length)
 const reason = ref('')
 const showReason = ref(false)
 const { busy, run } = useAction()
+const sending = ref('') // the decision on its way, so only its own button spins
 
 async function decide(decision: 'accepted' | 'sent-back') {
   if (decision === 'sent-back' && (!showReason.value || !reason.value.trim())) { showReason.value = true; return }
   const id = approval.value?.id
   if (!id) return
+  sending.value = decision
   const ok = await run(() => $fetch(`/api/me/approvals/${id}/decide`, { method: 'POST', body: { decision, reason: reason.value.trim() || undefined } }),
     'Your decision was not saved', 'Decision saved')
   if (ok) await navigateTo('/me/inbox')
@@ -81,8 +83,8 @@ async function decide(decision: 'accepted' | 'sent-back') {
         <UTextarea v-model="reason" :rows="3" autofocus />
       </UFormGroup>
       <div class="flex flex-wrap gap-3">
-        <UButton size="lg" color="success" :loading="busy" @click="decide('accepted')">Accept</UButton>
-        <UButton size="lg" color="error" variant="outline" :disabled="busy || (showReason && !reason.trim())" @click="decide('sent-back')">Send back</UButton>
+        <UButton size="lg" color="success" :loading="busy && sending === 'accepted'" :disabled="busy" @click="decide('accepted')">Accept</UButton>
+        <UButton size="lg" color="error" variant="outline" :loading="busy && sending === 'sent-back'" :disabled="busy || (showReason && !reason.trim())" @click="decide('sent-back')">Send back</UButton>
       </div>
     </template>
   </div>

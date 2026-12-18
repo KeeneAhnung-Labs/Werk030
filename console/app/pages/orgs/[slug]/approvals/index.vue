@@ -35,7 +35,7 @@ const STATUS_COLOR: Record<string, BadgeColor> = {
       hint="Agents ask for approval when they need a person to decide." />
 
     <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-      <li v-for="a in visible" :key="a.id" :class="a.status === 'pending' ? 'border-l-4 border-primary' : ''">
+      <li v-for="a in visible" :key="a.id" :class="a.status === 'pending' ? 'border-l-4 !border-l-primary' : ''">
         <NuxtLink :to="approvalPath(slug, a)" class="flex items-center gap-3 px-4 py-3 text-sm no-underline text-inherit hover:bg-accent/40">
           <span class="min-w-0 flex-1">
             <span class="block truncate font-medium">{{ a.taskTitle ?? APPROVAL_KINDS[a.kind] ?? a.kind }}</span>

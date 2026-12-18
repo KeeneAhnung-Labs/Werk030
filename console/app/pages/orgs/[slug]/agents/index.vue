@@ -82,7 +82,7 @@ async function retire() {
       </button>
     </div>
 
-    <USkeleton v-if="pending" class="h-40 w-full rounded-xl" aria-label="Loading agents" />
+    <USkeleton v-if="pending && !data" class="h-40 w-full rounded-xl" aria-label="Loading agents" />
     <FactoryLoadError v-else-if="failed" what="agents" @retry="refresh" />
     <FactoryState v-else-if="!visible.length" :icon="Bot"
       :title="agents.length ? `No ${filter} agents` : 'No agents yet'"
@@ -91,7 +91,7 @@ async function retire() {
     </FactoryState>
 
     <div v-else class="relative overflow-x-auto rounded-xl border border-border bg-card">
-      <table class="w-full text-left text-sm" aria-label="Agent roster">
+      <table class="pin-actions w-full text-left text-sm" aria-label="Agent roster">
         <thead class="text-xs text-muted-foreground">
           <tr class="[&_th]:px-3 [&_th]:py-3 [&_th]:font-normal">
             <th scope="col">Name</th><th scope="col">Status</th><th scope="col">Latest run</th>
@@ -100,7 +100,7 @@ async function retire() {
         </thead>
         <tbody>
           <tr v-for="agent in visible" :key="agent.id" class="border-t border-border hover:bg-accent/40 [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-middle">
-            <td class="min-w-40 font-medium">
+            <td class="min-w-28 font-medium md:min-w-40">
               <NuxtLink :to="`/orgs/${slug}/agents/${agent.id}/metrics`" class="inline-flex items-center hover:underline">{{ agent.name }}</NuxtLink>
             </td>
             <td><UBadge :color="agent.pausedAt ? 'warning' : 'success'" size="xs" variant="soft">{{ agent.pausedAt ? 'Paused' : 'Active' }}</UBadge></td>
@@ -109,7 +109,7 @@ async function retire() {
             <td class="text-xs text-muted-foreground font-mono">{{ agent.model ?? NONE }}</td>
             <td>
               <div class="flex justify-end gap-1">
-                <UButton size="xs" variant="ghost" color="gray" :disabled="busy" @click="togglePause(agent)">
+                <UButton size="xs" variant="ghost" color="gray" :aria-disabled="busy" class="aria-disabled:opacity-50" @click="togglePause(agent)">
                   <component :is="agent.pausedAt ? PlayCircle : PauseCircle" class="size-3.5" aria-hidden="true" />
                   {{ agent.pausedAt ? 'Resume' : 'Pause' }}<span class="sr-only"> {{ agent.name }}</span>
                 </UButton>

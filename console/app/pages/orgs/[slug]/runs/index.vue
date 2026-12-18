@@ -12,9 +12,15 @@ interface Run {
 const { data, failed, pending, refresh } = await useApi<Run[]>(`/api/orgs/${slug}/runs`)
 const runs = computed(() => data.value ?? [])
 
-function duration(start: string | null, end: string | null): string {
+// a running row's duration moves between the server's updates
+const now = ref(Date.now())
+let tick: ReturnType<typeof setInterval> | undefined
+onMounted(() => { tick = setInterval(() => { if (runs.value.some(r => r.status === 'running')) now.value = Date.now() }, 1000) })
+onUnmounted(() => clearInterval(tick))
+
+function duration(start: string | null, end: string | null, at: number): string {
   if (!start) return NONE
-  const s = Math.floor(((end ? new Date(end) : new Date()).getTime() - new Date(start).getTime()) / 1000)
+  const s = Math.floor(((end ? new Date(end).getTime() : at) - new Date(start).getTime()) / 1000)
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`
 }
 
@@ -56,7 +62,7 @@ onUnmounted(() => { ws?.close(); ws = null })
     <FactoryState v-else-if="!runs.length" :icon="CircleDot" title="No runs yet" hint="Runs appear when an agent starts a task." />
 
     <div v-else class="relative overflow-x-auto rounded-xl border border-border bg-card">
-      <table class="w-full text-left text-sm" aria-label="Runs">
+      <table class="pin-actions w-full text-left text-sm" aria-label="Runs">
         <thead class="text-xs text-muted-foreground">
           <tr class="[&_th]:px-3 [&_th]:py-3 [&_th]:font-normal">
             <th scope="col">Status</th><th scope="col">Task</th><th scope="col">Agent</th><th scope="col">Accountable</th><th scope="col">Started</th>
@@ -65,7 +71,7 @@ onUnmounted(() => { ws?.close(); ws = null })
         </thead>
         <tbody>
           <tr v-for="r in runs" :key="r.id" class="border-t border-border hover:bg-accent/40 [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-middle">
-            <td><UBadge :color="RUN_COLOR[r.status] ?? 'gray'" size="xs" variant="soft" :class="r.status === 'running' ? 'animate-pulse' : ''">{{ r.status }}</UBadge></td>
+            <td><UBadge :color="RUN_COLOR[r.status] ?? 'gray'" size="xs" variant="soft">{{ r.status }}</UBadge></td>
             <td class="min-w-[14rem] max-w-[16rem]">
               <span v-if="r.cardTitle" class="block truncate" :title="r.cardTitle"><span class="font-mono text-muted-foreground">#{{ r.cardNumber }}</span> {{ r.cardTitle }}</span>
               <span v-else class="text-muted-foreground">No linked card</span>
@@ -79,8 +85,8 @@ onUnmounted(() => { ws?.close(); ws = null })
               {{ r.personName ?? NONE }}
               <span v-if="r.personNickname" class="block" title="The name on the public pull request">{{ r.personNickname }}</span>
             </td>
-            <td class="text-xs text-muted-foreground" data-allow-mismatch="text">{{ timeAgo(r.startedAt) }}</td>
-            <td class="font-mono text-xs text-muted-foreground" data-allow-mismatch="text">{{ duration(r.startedAt, r.finishedAt) }}</td>
+            <td class="text-xs text-muted-foreground" data-allow-mismatch="text">{{ timeAgo(r.startedAt, now) }}</td>
+            <td class="font-mono text-xs text-muted-foreground" data-allow-mismatch="text">{{ duration(r.startedAt, r.finishedAt, now) }}</td>
             <td class="font-mono text-xs text-muted-foreground">{{ r.costUsd ? `$${parseFloat(r.costUsd).toFixed(4)}` : NONE }}</td>
             <td>
               <UButton v-if="r.status === 'running' || r.status === 'queued'" size="xs" color="error" variant="ghost" @click="stopping = r">Stop</UButton>

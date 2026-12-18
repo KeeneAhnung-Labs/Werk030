@@ -105,7 +105,7 @@ Base unit: **4px** (Tailwind default).
 |---|---|
 | `transition-colors` (150ms) | Hover states on interactive cards, nav items |
 | `transition-all` (200ms) | Form sections appearing/disappearing (Transition component) |
-| `animate-pulse` | Running status badges only |
+| Loading bar | Page changes, so a click answers at once |
 
 No `transition-transform`, no `animate-bounce`, no delays. Motion should be imperceptible as motion — just removal of jank.
 
@@ -142,7 +142,7 @@ Use `UFormGroup`: the installed @nuxt/ui 2.x has no `UFormField`. `USelect` take
 
 `UBadge` with semantic colors only: `success`, `error`, `warning`, `gray`, `primary`. No other colors.
 
-Running status: add `animate-pulse` class.
+Running status: the word and the `primary` colour; nothing loops.
 
 ### Loading, empty and error states
 

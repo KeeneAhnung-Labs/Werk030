@@ -20,7 +20,8 @@ export default defineNuxtConfig({
     },
   },
   nitro: {
-    experimental: { wasm: false },
+    // websocket: without it the upgrade for /_ws/runs is refused
+    experimental: { wasm: false, websocket: true },
     routeRules: {
       '/**': {
         headers: {

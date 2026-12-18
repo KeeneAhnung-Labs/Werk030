@@ -38,12 +38,14 @@ const reason = ref('')
 // "Reject" and "Send back" first ask for a reason, then submit on the second press
 const choosing = ref<'rejected' | 'sent-back' | null>(null)
 const { busy, run } = useAction()
+const sending = ref('') // the decision on its way, so only its own button spins
 
 async function decide(decision: 'approved' | 'rejected' | 'sent-back') {
   if (decision !== 'approved' && (choosing.value !== decision || !reason.value.trim())) {
     choosing.value = decision
     return
   }
+  sending.value = decision
   const ok = await run(() => $fetch(`/api/me/approvals/${id}/decide`, { method: 'POST', body: { decision, reason: reason.value.trim() || undefined, card: decision === 'approved' ? changed.value : undefined } }),
     'Your decision was not saved', 'Decision saved')
   if (ok) await navigateTo(`/orgs/${slug}/approvals`)
@@ -142,11 +144,11 @@ async function sendAnswer() {
           <UTextarea v-model="reason" :rows="3" autofocus />
         </UFormGroup>
         <div class="flex flex-wrap gap-3">
-          <UButton v-if="edit" type="submit" form="card-form" size="lg" color="success" :loading="busy"><CheckCircle class="size-4" aria-hidden="true" /> Save and approve</UButton>
-          <UButton v-else size="lg" color="success" :loading="busy" :disabled="!details.reviewable" @click="decide('approved')"><CheckCircle class="size-4" aria-hidden="true" /> Approve</UButton>
+          <UButton v-if="edit" type="submit" form="card-form" size="lg" color="success" :loading="busy && sending === 'approved'" :disabled="busy"><CheckCircle class="size-4" aria-hidden="true" /> Save and approve</UButton>
+          <UButton v-else size="lg" color="success" :loading="busy && sending === 'approved'" :disabled="busy || !details.reviewable" @click="decide('approved')"><CheckCircle class="size-4" aria-hidden="true" /> Approve</UButton>
           <UButton v-if="proposed" size="lg" color="gray" variant="outline" :disabled="busy" @click="edit ? edit = null : startEdit()"><Pencil class="size-4" aria-hidden="true" /> {{ edit ? 'Undo changes' : 'Change' }}</UButton>
-          <UButton v-else size="lg" color="gray" variant="outline" :disabled="busy || (choosing === 'sent-back' && !reason.trim())" @click="decide('sent-back')"><CornerUpLeft class="size-4" aria-hidden="true" /> Send back</UButton>
-          <UButton size="lg" color="error" variant="outline" :disabled="busy || (choosing === 'rejected' && !reason.trim())" @click="decide('rejected')"><XCircle class="size-4" aria-hidden="true" /> Reject</UButton>
+          <UButton v-else size="lg" color="gray" variant="outline" :loading="busy && sending === 'sent-back'" :disabled="busy || (choosing === 'sent-back' && !reason.trim())" @click="decide('sent-back')"><CornerUpLeft class="size-4" aria-hidden="true" /> Send back</UButton>
+          <UButton size="lg" color="error" variant="outline" :loading="busy && sending === 'rejected'" :disabled="busy || (choosing === 'rejected' && !reason.trim())" @click="decide('rejected')"><XCircle class="size-4" aria-hidden="true" /> Reject</UButton>
         </div>
       </template>
       <p v-else class="text-sm text-muted-foreground">

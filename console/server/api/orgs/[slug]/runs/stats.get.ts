@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
       total: sql<number>`count(*)::int`,
       done: sql<number>`count(*) filter (where ${runs.status} = 'done')::int`,
       failed: sql<number>`count(*) filter (where ${runs.status} = 'failed')::int`,
+      finished: sql<number>`count(*) filter (where ${runs.status} not in ('queued', 'running'))::int`,
     })
       .from(runs)
       .where(eq(runs.orgId, org.id))
@@ -26,23 +27,24 @@ export default defineEventHandler(async (event) => {
       .orderBy(sql`date_trunc('day', ${runs.createdAt})`)
 
     // Fill gaps for the last 7 days
-    const days: Record<string, { total: number; done: number; failed: number }> = {}
+    const days: Record<string, { total: number; done: number; failed: number; finished: number }> = {}
     for (let i = 6; i >= 0; i--) {
       const d = new Date(Date.now() - i * 86400000)
       const key = d.toISOString().slice(0, 10)
-      days[key] = { total: 0, done: 0, failed: 0 }
+      days[key] = { total: 0, done: 0, failed: 0, finished: 0 }
     }
     for (const r of rows) {
       const key = r.day.slice(0, 10)
-      if (key in days) days[key] = { total: r.total, done: r.done, failed: r.failed }
+      if (key in days) days[key] = { total: r.total, done: r.done, failed: r.failed, finished: r.finished }
     }
 
     const dailyStats = Object.entries(days).map(([day, s]) => ({ day, ...s }))
     const totals = dailyStats.reduce((acc, d) => ({
-      total: acc.total + d.total, done: acc.done + d.done, failed: acc.failed + d.failed,
-    }), { total: 0, done: 0, failed: 0 })
-    const successRate = totals.total > 0
-      ? Math.round((totals.done / totals.total) * 100)
+      total: acc.total + d.total, done: acc.done + d.done, failed: acc.failed + d.failed, finished: acc.finished + d.finished,
+    }), { total: 0, done: 0, failed: 0, finished: 0 })
+    // a queued or running run has not succeeded or failed yet
+    const successRate = totals.finished > 0
+      ? Math.round((totals.done / totals.finished) * 100)
       : null
 
     return { dailyStats, totals, successRate }

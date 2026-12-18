@@ -59,7 +59,7 @@ async function remove() {
       <UButton size="sm" @click="showCreate = true"><Plus class="size-4" aria-hidden="true" /> Add routine</UButton>
     </div>
 
-    <USkeleton v-if="pending" class="h-40 w-full rounded-xl" aria-label="Loading routines" />
+    <USkeleton v-if="pending && !data" class="h-40 w-full rounded-xl" aria-label="Loading routines" />
     <FactoryLoadError v-else-if="failed" what="routines" @retry="refresh" />
     <FactoryState v-else-if="!routines.length" :icon="Clock" title="No routines yet" hint="A routine starts work on a schedule or from a trigger.">
       <UButton size="sm" variant="outline" @click="showCreate = true">Add first routine</UButton>
@@ -70,7 +70,7 @@ async function remove() {
         Routines marked "No agent" never create a task. Delete each one and add it again with an agent.
       </p>
       <div class="relative overflow-x-auto rounded-xl border border-border bg-card">
-        <table class="w-full text-left text-sm" aria-label="Routines">
+        <table class="pin-actions w-full text-left text-sm" aria-label="Routines">
           <thead class="text-xs text-muted-foreground">
             <tr class="[&_th]:px-3 [&_th]:py-3 [&_th]:font-normal">
               <th scope="col">Name</th><th scope="col">Agent</th><th scope="col">Status</th><th scope="col">Next run</th>
@@ -82,7 +82,7 @@ async function remove() {
               <td class="font-medium">{{ r.name }}</td>
               <td class="text-xs text-muted-foreground">
                 <template v-if="r.agentId">{{ agentName(r.agentId) }}</template>
-                <UBadge v-else color="yellow" size="xs" variant="soft">No agent</UBadge>
+                <UBadge v-else color="warning" size="xs" variant="soft">No agent</UBadge>
               </td>
               <td><UBadge :color="r.enabled ? 'success' : 'gray'" size="xs" variant="soft">{{ r.enabled ? 'Enabled' : 'Disabled' }}</UBadge></td>
               <td class="text-xs text-muted-foreground">{{ !r.agentId ? NONE : r.nextFireAt ? timeAgo(r.nextFireAt) : 'Not scheduled yet' }}</td>
@@ -90,7 +90,7 @@ async function remove() {
               <td class="text-xs text-muted-foreground font-mono">{{ r.cronExpr ?? NONE }}</td>
               <td>
                 <div class="flex justify-end gap-1">
-                  <UButton size="xs" variant="ghost" color="gray" :disabled="busy" @click="toggle(r)">
+                  <UButton size="xs" variant="ghost" color="gray" :aria-disabled="busy" class="aria-disabled:opacity-50" @click="toggle(r)">
                     {{ r.enabled ? 'Disable' : 'Enable' }}<span class="sr-only"> {{ r.name }}</span>
                   </UButton>
                   <UButton size="xs" variant="ghost" color="error" :aria-label="`Delete ${r.name}`" @click="removing = r">
