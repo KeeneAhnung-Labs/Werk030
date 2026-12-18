@@ -259,7 +259,7 @@ Each requirement maps to exactly one phase. Status moves to Complete only when t
 | FBR-25 | Phase 3 | Pending | lanes exist |
 | FBR-26 | Phase 3 | Pending | lanes exist |
 | FBR-30 | Phase 5 | Partial | a merge starts the launch agent and its drafts are reviewed in the console (17 Dec 2026). Gap: not yet run with a real model |
-| FBR-31 | Phase 5 | Partial | the console and the crews have no way to publish (`launch.test.ts`, 17 Dec 2026). Gap: lane hooks do not refuse a release or publish command |
+| FBR-31 | Phase 5 | Partial | the console and the crews have no way to publish (`launch.test.ts`, 17 Dec 2026). lane hooks refuse release and publish commands (`guard-outward`). Gap: Codex and OpenCode lanes run no hooks |
 | FBR-32 | Phase 7 | Pending | box 3.3 |
 | FBR-33 | Phase 7 | Pending | open (F2, plan 4.2-4.3) |
 | FBR-40 | Phase 3 | Pending | box 2.3; gap 8.1.4; D5 open |

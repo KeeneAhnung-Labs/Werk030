@@ -373,16 +373,19 @@ title, and the closed network kept it from reading the rest. Not checked yet: wh
    (`server/middleware/org.ts:20`). An authorization check should fail closed with an error.
 3. GitHub webhook returns 200 on internal errors after verification. Deliveries are lost silently,
    so return 5xx and let GitHub retry.
-4. Merge-gate approval accepts a `done` comment from **any** writer, including the PR author or the
-   bot account agents run as (`impl/approval.py:77-135`). This conflicts with FRN-08.
+4. **Mostly fixed.** The merge gate counts only a person's `done`, and a red change needs one from someone who is
+   not behind the PR (unless nobody else can write). A lane runs with that person's `gh` login, so `guard-outward`
+   now refuses an agent that writes `done`. Open: the gate cannot tell a `done` a script wrote with that login
+   from a typed one; agents need their own account.
 5. Guard hooks exit 0 on their own errors (fail open). They run inside the agent's own process.
    OPA is never evaluated. Console runs have a container (11 Dec 2026) and a closed network (16 Dec 2026,
    FNFR-105); the CLI lanes have neither. These belong in
    the security architecture (discovery work), not in quick fixes.
-6. `lane.sh` Codex backend sets `network.enabled=true`.
-7. *(Found 16 Dec 2026)* In the CLI lanes no hook refuses `gh pr merge`, `gh pr review --approve`, `gh release create`
-   or a package publish. The lane's instructions forbid them, but a worker that obeys hostile text has the machine's own
-   `gh` login. Only branch rules on GitHub stop it, where a repository has them.
+6. The Codex lane reaches any host by default. `codex.network_domains` limits it to named hosts (18 Dec 2026), but
+   no board sets it unless its team does, and it has not been run against a real Codex.
+7. **Fixed for Claude Code lanes (18 Dec 2026):** `guard-outward` refuses merge, approve, release, publish and
+   `done` commands; the merge gate still merges. Open: Codex and OpenCode lanes run no hooks, and a script that
+   hides a command gets past it. Branch rules on GitHub are still the real boundary.
 
 ### 8.3 Maintainability
 

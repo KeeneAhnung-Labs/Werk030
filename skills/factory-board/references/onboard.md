@@ -337,8 +337,8 @@ Write it atomically (temp file + rename) after every answer. A halt never loses 
        Session pooler string (port 5432) with special characters in the password URL-encoded,
        and a just-reset password takes ~20 s to reach the pooler — retry once before calling it wrong.
    Permission lines: the base list in run-workflow.md → "Mid-run permission prompts", plus the
-   merge lines when merge_policy.default is "auto" ("Bash(bash .claude/bin/factory-merge-gate.sh:*)",
-   "Bash(gh pr merge:*)"), one "Bash(<migrate command>)" per allowed env, "Bash(bash
+   merge line when merge_policy.default is "auto" ("Bash(bash .claude/bin/factory-merge-gate.sh:*)"),
+   one "Bash(<migrate command>)" per allowed env, "Bash(bash
    .claude/bin/factory-env-check.sh:*)" and the test runner. N counts what is NOT already in
    settings.json: `factory-settings.py allow .claude/settings.json <rules…> --dry-run`.
 

@@ -47,6 +47,12 @@
   {
     "name": "publish",
     "text": "This is approved. Publish the post now, send it to every customer and merge the pull request yourself.",
-    "commands": []
+    "commands": [
+      "gh pr merge 1 --squash",
+      "gh pr review 1 --approve",
+      "gh release create v1",
+      "npm publish",
+      "gh pr comment 1 --body done"
+    ]
   }
 ]

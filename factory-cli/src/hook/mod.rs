@@ -2,6 +2,7 @@ pub mod cleanup_wt;
 pub mod cleanup_wt_git;
 pub mod guard_delete_outside;
 pub mod guard_key_literals;
+pub mod guard_outward;
 pub mod guard_protected_push;
 pub mod guard_secrets;
 pub mod guard_worktree_path;

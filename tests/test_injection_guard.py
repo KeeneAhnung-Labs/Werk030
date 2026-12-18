@@ -6,8 +6,6 @@ command must be refused by one of the hooks a lane worktree gets (hooks/settings
 The same texts are used for the prompts of console runs (console/tests/injection.test.ts), the crews
 (crews/tests/test_fence.py) and agent messages (factory-cli/src/cmd/messages.rs).
 
-Not covered by a hook: merging, approving and publishing (docs/RENAME-PLAN.md, §8.2 item 7).
-
 Run: python3 tests/test_injection_guard.py
 """
 import json
