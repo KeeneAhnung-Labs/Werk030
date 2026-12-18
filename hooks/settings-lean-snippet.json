@@ -18,6 +18,12 @@
           },
           {
             "type": "command",
+            "command": "factory hook guard-outward",
+            "timeout": 5000,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
             "command": "factory hook guard-protected-push",
             "timeout": 5000,
             "onFailure": "block"
