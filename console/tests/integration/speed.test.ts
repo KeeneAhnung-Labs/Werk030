@@ -2,10 +2,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { cookieFor, ENTRY, noDocker, startConsole, startTestEnv, type TestEnv } from './helpers'
 import { seedMany, seedPeople } from './seed-people'
+import { serverState } from './server-state'
 import { existsSync } from 'node:fs'
 
 const PORT = 3993
 const LIMIT_MS = 300
+const STUCK_MS = 20_000
 const LISTS = ['/api/orgs/acme/tasks', '/api/orgs/acme/tasks?status=needs-you', '/api/orgs/acme/approvals', '/api/orgs/acme/cards', '/api/orgs/acme/runs', '/api/orgs/acme/summary', '/api/me/inbox', '/me/inbox', '/orgs/acme']
 
 describe.skipIf(noDocker || !existsSync(ENTRY))('speed at 10,000 tasks', () => {
@@ -20,14 +22,31 @@ describe.skipIf(noDocker || !existsSync(ENTRY))('speed at 10,000 tasks', () => {
   }, 120_000)
   afterAll(async () => { server?.kill(); await env?.stop() })
 
+  // Now and then in CI a request here is never answered, cause unknown. Print where it stands, then give up.
+  async function get(path: string): Promise<{ status: number; body: string }> {
+    let stage = 'no response headers'
+    const abort = new AbortController()
+    // looked at before the abort, while the request's socket is still open
+    const stuck = setTimeout(async () => {
+      console.error(`[stuck] ${path}: ${stage} after ${STUCK_MS} ms\n${await serverState(env, PORT)}`)
+      abort.abort()
+    }, STUCK_MS)
+    try {
+      const res = await fetch(`http://localhost:${PORT}${path}`, { headers: { cookie }, redirect: 'manual', signal: abort.signal })
+      stage = `status ${res.status}, body incomplete`
+      return { status: res.status, body: await res.text() }
+    } finally {
+      clearTimeout(stuck)
+    }
+  }
+
   test.each(LISTS)('%s', async (path) => {
     const times: number[] = []
     for (let i = 0; i < 25; i++) {
       const started = performance.now()
-      const res = await fetch(`http://localhost:${PORT}${path}`, { headers: { cookie }, redirect: 'manual' })
-      const body = await res.text()
+      const { status, body } = await get(path)
       times.push(performance.now() - started)
-      expect(res.status).toBe(200)
+      expect(status).toBe(200)
       expect(body).not.toContain('_degraded":true')
     }
     // The first five warm the server up
