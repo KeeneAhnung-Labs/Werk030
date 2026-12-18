@@ -1,6 +1,6 @@
 # Werk030 — documentation index
 
-**Last updated:** 30 November 2026 · **Status:** rename to Werk030 in progress (`RENAME-PLAN.md`)
+**Last updated:** 18 December 2026 · **Status:** runs locally; not yet tried against real GitHub with a real model (`RENAME-PLAN.md` §8)
 
 Werk030 is one system where a team's people set goals and approve, and agents do the work, for
 every product: business requests → specs → tested PRs → launch content.
@@ -16,6 +16,8 @@ every product: business requests → specs → tested PRs → launch content.
 | 08 | [`08-TECHNOLOGY-REGISTER.md`](08-TECHNOLOGY-REGISTER.md) | Every tool: owner role, license, pinned version, ring (lab/staging/prod), exit tested | Before adding or upgrading a dependency |
 | 09 | [`09-FACTORY-ADOPTION.md`](09-FACTORY-ADOPTION.md) | How to adopt Werk030 in a product repo | When adopting a repo (run `/factory-adopt`) |
 | 10 | [`10-WORKFLOW.md`](10-WORKFLOW.md) | The full workflow: planning → factory lanes → GitHub; slash commands, headless pipeline, console pages | **Read this first** for the complete picture |
+| 11 | [`11-HOW-IT-WORKS.md`](11-HOW-IT-WORKS.md) | What `main` does today, with diagrams: parts, runs, approvals, sync, merge gate, what protects what | **To understand the system** |
+| — | [`runbook/using-werk030.md`](runbook/using-werk030.md) | Using the console: setup, request to draft PR, acceptance, launch drafts, stop and pause, troubleshooting | Before trying it |
 | — | [`RENAME-PLAN.md`](RENAME-PLAN.md) | The rename to Werk030: decisions, rename map, scan, and known gaps (§8) | Before trusting any "works" claim |
 | — | [`research/2026-11-30-external-research.md`](research/2026-11-30-external-research.md) | Raw external research notes for the architecture discovery (not decisions) | Before an architecture decision |
 | — | [`templates/ADOPTER-CONTEXT.md`](templates/ADOPTER-CONTEXT.md) | The context file an adopter copies into its repo as `docs/ADOPTER-CONTEXT.md` | When adopting a repo |
@@ -40,7 +42,7 @@ without a Paperclip pilot.
 |---|---|---|
 | 0 | `factory` Rust binary, script shims, guard hooks | Done |
 | 1 | Skills (spec, launch, rules, copy-review), issue templates | Done (open: adapter spike 1.4; D2 and D5 from 1.5) |
-| 2 W1–W4 | Console skeleton, auth, orgs, GitHub App, webhooks, queue, runs, approvals, inbox | Done, but the run path is not end to end (`RENAME-PLAN.md` §8.1) |
+| 2 W1–W4 | Console skeleton, auth, orgs, GitHub App, webhooks, queue, runs, approvals, inbox | Done; end to end in tests only (`RENAME-PLAN.md` §8.1) |
 | 2 W5 | Budgets, routines, pause/stop controls | Done |
 | 2 W6 | RBAC enforcement, injection fixture, a11y/mobile e2e, perf seed | Done |
 | 3.1 | `crews/`: FastAPI + crewAI + NATS + HMAC, spec and launch crews, eval fixtures | Done |
@@ -51,7 +53,7 @@ without a Paperclip pilot.
 | 4.0b | Pipeline for product repos: `/factory-adopt`, org bootstrap, run trigger | Done |
 | 4.1 | Production deploy: host, TLS, runbook, backups, observability | Not done |
 | 4.2 | Second-org onboarding: `factory.yaml` live, trust ladder, first spec run | Not done |
-| 4.3 | Governance: OPA at runtime, scoring, lessons register, CI | Not done |
+| 4.3 | Governance: OPA at runtime, scoring, lessons register, CI | Partial: CI and the lessons register exist |
 
 ## Open decisions
 

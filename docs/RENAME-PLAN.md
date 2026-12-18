@@ -274,6 +274,9 @@ cost, and a stopped run usually records none; no console screen shows a crew's d
 the subject is unsigned (5); scoring is never called (6). The items below are as
 found; 3 was partly fixed for routines.
 
+*Since then (16 to 18 Dec 2026):* the network is closed (FNFR-105), crew drafts appear on approval pages, and a
+crew message works once, for one crew. The entries below say what each change left open.
+
 **Added 16 Dec 2026: runs survive a dead worker (FNFR-21)** (migration `0013`, `workers/queue.ts`). After 60 s
 without a heartbeat the run is queued again from the start, three attempts at most, and the old container is
 killed if it is on the same machine. What a lost attempt spent is not recorded. If the worker dies after
