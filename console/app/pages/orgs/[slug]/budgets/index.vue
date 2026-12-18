@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Wallet, Plus, AlertTriangle, Ban } from 'lucide-vue-next'
+import { Wallet, Plus, AlertTriangle, Ban, Pencil } from 'lucide-vue-next'
 
 const slug = useRoute().params.slug as string
 useHead({ title: 'Budgets' })
@@ -83,7 +83,7 @@ async function save() {
           <p class="text-sm font-medium tabular-nums">${{ parseFloat(b.limitUsd).toFixed(2) }}</p>
           <p class="mt-0.5 text-xs" :class="STATUS[b.status].text">{{ STATUS[b.status].label }}</p>
         </div>
-        <UButton size="xs" variant="ghost" color="gray" class="shrink-0" @click="edit(b)">Edit<span class="sr-only"> {{ scopeLabel(b) }} {{ b.period }} budget</span></UButton>
+        <UButton size="xs" variant="ghost" color="gray" class="shrink-0" @click="edit(b)"><Pencil class="size-3.5" aria-hidden="true" /> Edit<span class="sr-only"> {{ scopeLabel(b) }} {{ b.period }} budget</span></UButton>
       </li>
     </ul>
 

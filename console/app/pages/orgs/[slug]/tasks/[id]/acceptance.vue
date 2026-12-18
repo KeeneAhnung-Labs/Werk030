@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle2, Circle, ExternalLink, PackageCheck } from 'lucide-vue-next'
+import { CheckCircle2, Circle, CornerUpLeft, ExternalLink, PackageCheck } from 'lucide-vue-next'
 
 const route = useRoute()
 const slug = route.params.slug as string
@@ -83,8 +83,8 @@ async function decide(decision: 'accepted' | 'sent-back') {
         <UTextarea v-model="reason" :rows="3" autofocus />
       </UFormGroup>
       <div class="flex flex-wrap gap-3">
-        <UButton size="lg" color="success" :loading="busy && sending === 'accepted'" :disabled="busy" @click="decide('accepted')">Accept</UButton>
-        <UButton size="lg" color="error" variant="outline" :loading="busy && sending === 'sent-back'" :disabled="busy || (showReason && !reason.trim())" @click="decide('sent-back')">Send back</UButton>
+        <UButton size="lg" color="success" :loading="busy && sending === 'accepted'" :disabled="busy" @click="decide('accepted')"><CheckCircle2 v-if="!(busy && sending === 'accepted')" class="size-4" aria-hidden="true" /> Accept</UButton>
+        <UButton size="lg" color="error" variant="outline" :loading="busy && sending === 'sent-back'" :disabled="busy || (showReason && !reason.trim())" @click="decide('sent-back')"><CornerUpLeft v-if="!(busy && sending === 'sent-back')" class="size-4" aria-hidden="true" /> Send back</UButton>
       </div>
     </template>
   </div>

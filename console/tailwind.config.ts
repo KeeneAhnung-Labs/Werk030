@@ -45,6 +45,8 @@ export default <Partial<Config>>{
     '@media (pointer: coarse), (max-width: 767px)': {
       ':where(button, select, input:not([type="checkbox"], [type="radio"]), a[href])': { 'min-height': '44px' },
       ':where(a[href])': { 'min-width': '44px', 'display': 'inline-flex', 'align-items': 'center' },
+      // a button can be only an icon here, so it needs the width as much as the height
+      ':where(button)': { 'min-width': '44px' },
     },
   }))],
 }

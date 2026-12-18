@@ -29,10 +29,6 @@ export { approvalPath } from '../../shared/approval-path'
 
 export type BadgeColor = 'primary' | 'success' | 'warning' | 'error' | 'gray'
 
-export const RUN_COLOR: Record<string, BadgeColor> = {
-  queued: 'gray', running: 'primary', done: 'success', failed: 'error', cancelled: 'gray',
-}
-
 export interface ProposedCard { title: string; problem: string; context: string; fix: string; acceptance_criteria: string[]; risk: string; cites: string[] }
 /** Where each text goes is the reader's business; these names match crews/crews/launch.py. */
 export const LAUNCH_DRAFTS = { release_note: 'Release note', changelog: 'Changelog entry', social_post: 'Social post', customer_message: 'Customer message' } as const

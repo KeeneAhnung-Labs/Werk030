@@ -11,9 +11,6 @@ const approvals = computed(() => data.value ?? [])
 const tabs = [{ key: 'pending', label: 'Pending' }, { key: 'decided', label: 'Decided' }] as const
 const filter = ref<'pending' | 'decided'>('pending')
 const visible = computed(() => approvals.value.filter(a => (a.status === 'pending') === (filter.value === 'pending')))
-const STATUS_COLOR: Record<string, BadgeColor> = {
-  pending: 'warning', approved: 'success', accepted: 'success', rejected: 'error', 'sent-back': 'warning',
-}
 </script>
 
 <template>
@@ -37,11 +34,12 @@ const STATUS_COLOR: Record<string, BadgeColor> = {
     <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       <li v-for="a in visible" :key="a.id" :class="a.status === 'pending' ? 'border-l-4 !border-l-primary' : ''">
         <NuxtLink :to="approvalPath(slug, a)" class="flex items-center gap-3 px-4 py-3 text-sm no-underline text-inherit hover:bg-accent/40">
+          <FactoryKindIcon :kind="a.kind" />
           <span class="min-w-0 flex-1">
             <span class="block truncate font-medium">{{ a.taskTitle ?? APPROVAL_KINDS[a.kind] ?? a.kind }}</span>
             <span class="block text-xs text-muted-foreground">{{ APPROVAL_KINDS[a.kind] ?? a.kind }}, requested {{ timeAgo(a.createdAt) }}</span>
           </span>
-          <UBadge :color="STATUS_COLOR[a.status] ?? 'gray'" size="xs" variant="soft">{{ a.status }}</UBadge>
+          <FactoryStatus :status="a.status" />
           <span v-if="a.status === 'pending'" class="shrink-0 font-medium text-primary">Review</span>
         </NuxtLink>
       </li>

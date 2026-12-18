@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleDot, RefreshCw } from 'lucide-vue-next'
+import { CircleDot, GitPullRequest, RefreshCw, Square } from 'lucide-vue-next'
 
 const slug = useRoute().params.slug as string
 useHead({ title: 'Runs' })
@@ -54,7 +54,7 @@ onUnmounted(() => { ws?.close(); ws = null })
         <h1 class="text-xl font-semibold tracking-tight">Runs</h1>
         <p class="mt-0.5 text-xs text-muted-foreground">The 50 most recent runs.</p>
       </div>
-      <UButton variant="outline" size="sm" :loading="pending" @click="refresh"><RefreshCw class="size-3.5" aria-hidden="true" /> Reload list</UButton>
+      <UButton variant="outline" size="sm" :loading="pending" @click="refresh"><RefreshCw v-if="!pending" class="size-3.5" aria-hidden="true" /> Reload list</UButton>
     </div>
 
     <USkeleton v-if="pending && !runs.length" class="h-40 w-full rounded-xl" aria-label="Loading runs" />
@@ -71,14 +71,14 @@ onUnmounted(() => { ws?.close(); ws = null })
         </thead>
         <tbody>
           <tr v-for="r in runs" :key="r.id" class="border-t border-border hover:bg-accent/40 [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-middle">
-            <td><UBadge :color="RUN_COLOR[r.status] ?? 'gray'" size="xs" variant="soft">{{ r.status }}</UBadge></td>
+            <td><FactoryStatus :status="r.status" /></td>
             <td class="min-w-[14rem] max-w-[16rem]">
               <span v-if="r.cardTitle" class="block truncate" :title="r.cardTitle"><span class="font-mono text-muted-foreground">#{{ r.cardNumber }}</span> {{ r.cardTitle }}</span>
               <span v-else class="text-muted-foreground">No linked card</span>
               <p v-if="r.exitState" class="mt-0.5 max-h-24 overflow-y-auto whitespace-normal break-words text-xs"
                 :class="r.status === 'failed' ? 'text-error' : 'text-muted-foreground'">{{ r.exitState }}</p>
               <a v-if="pullRequestLink(r.exitState)" :href="pullRequestLink(r.exitState)" target="_blank" rel="noopener noreferrer"
-                class="inline-flex items-center text-xs font-medium text-primary underline">Open pull request</a>
+                class="inline-flex items-center gap-1 text-xs font-medium text-primary underline"><GitPullRequest class="size-3.5" aria-hidden="true" />Open pull request</a>
             </td>
             <td class="text-xs text-muted-foreground">{{ r.agentName ?? NONE }}</td>
             <td class="text-xs text-muted-foreground whitespace-nowrap">
@@ -89,7 +89,7 @@ onUnmounted(() => { ws?.close(); ws = null })
             <td class="font-mono text-xs text-muted-foreground" data-allow-mismatch="text">{{ duration(r.startedAt, r.finishedAt, now) }}</td>
             <td class="font-mono text-xs text-muted-foreground">{{ r.costUsd ? `$${parseFloat(r.costUsd).toFixed(4)}` : NONE }}</td>
             <td>
-              <UButton v-if="r.status === 'running' || r.status === 'queued'" size="xs" color="error" variant="ghost" @click="stopping = r">Stop</UButton>
+              <UButton v-if="r.status === 'running' || r.status === 'queued'" size="xs" color="error" variant="ghost" @click="stopping = r"><Square class="size-3" aria-hidden="true" /> Stop</UButton>
             </td>
           </tr>
         </tbody>

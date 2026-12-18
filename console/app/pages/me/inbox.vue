@@ -18,6 +18,7 @@ const items = computed(() => data.value ?? [])
     <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       <li v-for="item in items" :key="item.id" class="border-l-4 !border-l-primary">
         <NuxtLink :to="approvalPath(item.orgSlug, item)" class="flex items-center gap-3 px-4 py-3 text-sm no-underline text-inherit hover:bg-accent/40">
+          <FactoryKindIcon :kind="item.kind" />
           <span class="min-w-0 flex-1">
             <span class="block truncate font-medium">{{ item.taskTitle ?? APPROVAL_KINDS[item.kind] ?? item.kind }}</span>
             <span class="block truncate text-xs text-muted-foreground">{{ item.orgName }}, {{ APPROVAL_KINDS[item.kind] ?? item.kind }}, {{ timeAgo(item.createdAt) }}</span>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bot, Clock, Plus, Trash2 } from 'lucide-vue-next'
+import { Bot, Clock, PauseCircle, PlayCircle, Plus, Trash2 } from 'lucide-vue-next'
 
 const slug = useRoute().params.slug as string
 useHead({ title: 'Routines' })
@@ -84,17 +84,19 @@ async function remove() {
                 <template v-if="r.agentId">{{ agentName(r.agentId) }}</template>
                 <UBadge v-else color="warning" size="xs" variant="soft">No agent</UBadge>
               </td>
-              <td><UBadge :color="r.enabled ? 'success' : 'gray'" size="xs" variant="soft">{{ r.enabled ? 'Enabled' : 'Disabled' }}</UBadge></td>
+              <td><FactoryStatus :status="r.enabled ? 'enabled' : 'disabled'" /></td>
               <td class="text-xs text-muted-foreground">{{ !r.agentId ? NONE : r.nextFireAt ? timeAgo(r.nextFireAt) : 'Not scheduled yet' }}</td>
               <td class="text-xs text-muted-foreground">{{ KIND_LABELS[r.kind] ?? r.kind }}</td>
               <td class="text-xs text-muted-foreground font-mono">{{ r.cronExpr ?? NONE }}</td>
               <td>
                 <div class="flex justify-end gap-1">
                   <UButton size="xs" variant="ghost" color="gray" :aria-disabled="busy" class="aria-disabled:opacity-50" @click="toggle(r)">
+                    <component :is="r.enabled ? PauseCircle : PlayCircle" class="size-3.5" aria-hidden="true" />
                     {{ r.enabled ? 'Disable' : 'Enable' }}<span class="sr-only"> {{ r.name }}</span>
                   </UButton>
-                  <UButton size="xs" variant="ghost" color="error" :aria-label="`Delete ${r.name}`" @click="removing = r">
+                  <UButton size="xs" variant="ghost" color="error" class="justify-center" title="Delete" @click="removing = r">
                     <Trash2 class="size-3.5" aria-hidden="true" />
+                    <span class="sr-only md:not-sr-only">Delete</span> <span class="sr-only">{{ r.name }}</span>
                   </UButton>
                 </div>
               </td>

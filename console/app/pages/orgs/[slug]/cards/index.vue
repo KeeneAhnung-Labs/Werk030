@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bot, Kanban, ExternalLink, RefreshCw } from 'lucide-vue-next'
+import { Bot, CircleDot, ExternalLink, GitPullRequest, Kanban, Play, RefreshCw } from 'lucide-vue-next'
 
 const slug = useRoute().params.slug as string
 useHead({ title: 'Cards' })
@@ -12,7 +12,6 @@ const tabs = [{ key: 'all', label: 'All' }, { key: 'issue', label: 'Issues' }, {
 const filter = ref<'all' | 'issue' | 'pr'>('all')
 const inTab = (key: 'all' | 'issue' | 'pr') => cards.value.filter(c => key === 'all' || c.kind === key)
 const visible = computed(() => inTab(filter.value))
-const STATUS_TEXT: Record<string, string> = { open: 'text-success', closed: 'text-muted-foreground', merged: 'text-primary' }
 
 interface Agent { id: string; name: string; pausedAt: string | null }
 const roster = await useApi<Agent[]>(`/api/orgs/${slug}/agents`)
@@ -37,7 +36,7 @@ async function start() {
         <h1 class="text-xl font-semibold tracking-tight">Cards</h1>
         <p class="mt-0.5 text-xs text-muted-foreground">Mirrored from GitHub. Edit cards on the GitHub board.</p>
       </div>
-      <UButton variant="outline" size="sm" :loading="pending" @click="refresh"><RefreshCw class="size-3.5" aria-hidden="true" /> Reload list</UButton>
+      <UButton variant="outline" size="sm" :loading="pending" @click="refresh"><RefreshCw v-if="!pending" class="size-3.5" aria-hidden="true" /> Reload list</UButton>
     </div>
 
     <div class="flex gap-1 border-b border-border" role="group" aria-label="Filter cards">
@@ -57,16 +56,20 @@ async function start() {
 
     <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       <li v-for="c in visible" :key="c.id" class="flex items-center hover:bg-accent/40">
-        <a :href="c.url" target="_blank" rel="noopener noreferrer" class="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-sm no-underline text-inherit">
-          <span class="w-14 shrink-0 font-mono text-xs text-muted-foreground">{{ c.kind === 'pr' ? 'PR ' : '#' }}{{ c.githubNumber }}</span>
+        <a :href="c.url" target="_blank" rel="noopener noreferrer" class="flex min-w-0 flex-1 items-center gap-2 px-3 py-3 text-sm no-underline text-inherit sm:gap-3 sm:px-4">
+          <span class="flex shrink-0 items-center gap-1 font-mono text-xs text-muted-foreground sm:w-16">
+            <component :is="c.kind === 'pr' ? GitPullRequest : CircleDot" class="size-3.5 shrink-0" aria-hidden="true" />
+            <span class="sr-only">{{ c.kind === 'pr' ? 'Pull request' : 'Issue' }}</span>#{{ c.githubNumber }}
+          </span>
           <span class="line-clamp-2 min-w-0 flex-1 break-words font-medium sm:line-clamp-1">{{ c.title }}</span>
-          <span class="shrink-0 text-xs capitalize" :class="STATUS_TEXT[c.status ?? ''] ?? 'text-muted-foreground'">{{ c.status ?? NONE }}</span>
+          <FactoryStatus v-if="c.status" :status="c.status" class="shrink-0" />
+          <span v-else class="shrink-0 text-xs text-muted-foreground">{{ NONE }}</span>
           <span class="hidden shrink-0 text-xs text-muted-foreground sm:inline">{{ timeAgo(c.githubUpdatedAt) }}</span>
           <ExternalLink class="hidden size-3.5 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
           <span class="sr-only">Opens on GitHub</span>
         </a>
         <UButton v-if="c.kind === 'issue' && c.status === 'open'" size="sm" variant="outline" class="mr-3 shrink-0" @click="starting = c">
-          Start<span class="sr-only"> #{{ c.githubNumber }}</span>
+          <Play class="size-3.5" aria-hidden="true" /> Start<span class="sr-only"> #{{ c.githubNumber }}</span>
         </UButton>
       </li>
     </ul>

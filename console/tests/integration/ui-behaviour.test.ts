@@ -49,7 +49,7 @@ describe.skipIf(noDocker || !(process.env.CI || found))('lists and dialogs in a 
     server = await startConsole(env, PORT)
     browser = found ?? await chromium.launch()
   }, 120_000)
-  afterAll(async () => { await browser?.close(); server?.kill(); await env?.stop() })
+  afterAll(async () => { await browser?.close(); server?.kill(); await env?.stop() }, 30_000)
 
   test('the success rate counts finished runs only', async () => {
     const res = await fetch(`${BASE}/api/orgs/acme/runs/stats`, { headers: { cookie: await cookieFor('lead') } })
@@ -139,7 +139,7 @@ describe.skipIf(noDocker || !(process.env.CI || found))('lists and dialogs in a 
   test('badges have enough contrast in light and dark', async () => {
     const bad: string[] = []
     for (const dark of [false, true]) {
-      for (const path of ['/orgs/acme', '/orgs/acme/runs', '/orgs/acme/routines', '/orgs/acme/agents']) {
+      for (const path of ['/orgs/acme', '/orgs/acme/runs', '/orgs/acme/routines', '/orgs/acme/agents', '/orgs/acme/approvals', '/orgs/acme/cards']) {
         const page = await open(path, { dark })
         const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
         bad.push(...violations.flatMap(v => v.nodes.map(n => `${path}${dark ? ' dark' : ''}: ${n.target.join(' ')}`)))
@@ -147,6 +147,24 @@ describe.skipIf(noDocker || !(process.env.CI || found))('lists and dialogs in a 
     }
     expect(bad).toEqual([])
   }, 60_000)
+
+  test('icons tell statuses and kinds apart, and keep their words on a wide screen', async () => {
+    const inbox = await open('/me/inbox')
+    const shapes = await inbox.locator('main li a > svg').evaluateAll(icons => icons.map(icon => icon.innerHTML))
+    expect(shapes.length).toBe(await inbox.locator('main li').count())
+    expect(new Set(shapes).size).toBe(shapes.length) // the seed asks for one decision of each kind
+
+    const list = await open('/orgs/acme/runs')
+    const badges = await list.locator('tbody td:first-child > *').evaluateAll(all => all.map(b => [b.textContent!.trim(), !!b.querySelector('svg')]))
+    expect(badges.sort()).toEqual([['Done', true], ['Failed', true], ['Queued', true], ['Running', true]])
+
+    for (const [width, worded] of [[1280, true], [375, false]] as const) {
+      const page = await open('/orgs/acme/agents', { width })
+      const retire = page.getByRole('button', { name: 'Retire Builder' })
+      expect((await retire.getByText('Retire', { exact: true }).boundingBox())!.width > 1).toBe(worded)
+      expect((await retire.boundingBox())!.width).toBeGreaterThanOrEqual(worded ? 24 : 44)
+    }
+  }, 30_000)
 
   // last: it finishes the running run
   test('the runs page moves while a run is going and follows its status', async () => {

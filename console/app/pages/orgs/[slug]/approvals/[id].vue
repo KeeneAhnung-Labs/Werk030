@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle, XCircle, Copy, CornerUpLeft, ChevronLeft, FileQuestion, Pencil } from 'lucide-vue-next'
+import { Bot, CheckCircle, XCircle, Copy, CornerUpLeft, ChevronLeft, ExternalLink, FileQuestion, Pencil, Send } from 'lucide-vue-next'
 
 const route = useRoute()
 const slug = route.params.slug as string
@@ -72,11 +72,11 @@ async function sendAnswer() {
 
     <template v-else>
       <div>
-        <h1 class="text-xl font-semibold tracking-tight">{{ APPROVAL_KINDS[approval.kind] ?? 'Approval' }}</h1>
+        <h1 class="flex items-center gap-2 text-xl font-semibold tracking-tight"><FactoryKindIcon :kind="approval.kind" />{{ APPROVAL_KINDS[approval.kind] ?? 'Approval' }}</h1>
         <p class="mt-1 text-sm text-muted-foreground">
           Requested by <span class="font-medium text-foreground">{{ approval.requestedBy?.name ?? 'unknown' }}</span>
-          <UBadge v-if="approval.requestedBy?.kind === 'agent'" size="xs" color="gray" variant="soft" class="ml-1">agent</UBadge>
-          · {{ timeAgo(approval.createdAt) }} · <span class="capitalize">{{ approval.status }}</span>
+          <UBadge v-if="approval.requestedBy?.kind === 'agent'" size="xs" color="gray" variant="soft" class="ml-1 gap-1"><Bot class="size-3" aria-hidden="true" />agent</UBadge>
+          · {{ timeAgo(approval.createdAt) }} · <FactoryStatus :status="approval.status" />
         </p>
       </div>
 
@@ -86,9 +86,9 @@ async function sendAnswer() {
         <h2 v-if="details.title || details.prUrl" class="text-base font-semibold">{{ details.title ?? 'Pull request' }}</h2>
         <p v-if="details.note" class="whitespace-pre-wrap break-words"><span v-if="details.from" class="font-medium">{{ details.from }}: </span>{{ details.note }}</p>
         <a v-if="details.prUrl" :href="details.prUrl" target="_blank" rel="noopener noreferrer"
-          class="inline-flex items-center font-medium text-primary underline">Open the pull request</a>
+          class="inline-flex items-center gap-1.5 font-medium text-primary underline">Open the pull request <ExternalLink class="size-3.5" aria-hidden="true" /></a>
       </section>
-      <a v-if="asks && details.issueUrl" :href="details.issueUrl" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center text-sm font-medium text-primary underline">Open the request on GitHub</a>
+      <a v-if="asks && details.issueUrl" :href="details.issueUrl" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline">Open the request on GitHub <ExternalLink class="size-3.5" aria-hidden="true" /></a>
       <section v-if="approval.thread.length > 1" class="space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
         <h2 class="text-base font-semibold">Messages so far</h2>
         <ol class="space-y-3">
@@ -130,25 +130,25 @@ async function sendAnswer() {
           </div>
         </dl>
         <p v-if="card.cites?.length" class="text-xs text-muted-foreground">Serves {{ card.cites.join(', ') }}</p>
-        <a v-if="details.issueUrl" :href="details.issueUrl" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center font-medium text-primary underline">Open the card on GitHub</a>
+        <a v-if="details.issueUrl" :href="details.issueUrl" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center gap-1.5 font-medium text-primary underline">Open the card on GitHub <ExternalLink class="size-3.5" aria-hidden="true" /></a>
       </article>
 
       <form v-if="approval.status === 'pending' && asks" class="space-y-4" @submit.prevent="sendAnswer">
         <UFormGroup label="Your answer" required help="The agent gets this text. If the task has a GitHub issue, it is also posted there.">
           <UTextarea v-model="answer" :rows="4" autoresize maxlength="4000" required />
         </UFormGroup>
-        <UButton type="submit" size="lg" :loading="busy" :disabled="!answer.trim()">Send answer</UButton>
+        <UButton type="submit" size="lg" :loading="busy" :disabled="!answer.trim()"><Send v-if="!busy" class="size-4" aria-hidden="true" /> Send answer</UButton>
       </form>
       <template v-else-if="approval.status === 'pending'">
         <UFormGroup v-if="choosing" label="Reason" required help="Say what needs to change, then press the same button again.">
           <UTextarea v-model="reason" :rows="3" autofocus />
         </UFormGroup>
         <div class="flex flex-wrap gap-3">
-          <UButton v-if="edit" type="submit" form="card-form" size="lg" color="success" :loading="busy && sending === 'approved'" :disabled="busy"><CheckCircle class="size-4" aria-hidden="true" /> Save and approve</UButton>
-          <UButton v-else size="lg" color="success" :loading="busy && sending === 'approved'" :disabled="busy || !details.reviewable" @click="decide('approved')"><CheckCircle class="size-4" aria-hidden="true" /> Approve</UButton>
+          <UButton v-if="edit" type="submit" form="card-form" size="lg" color="success" :loading="busy && sending === 'approved'" :disabled="busy"><CheckCircle v-if="!(busy && sending === 'approved')" class="size-4" aria-hidden="true" /> Save and approve</UButton>
+          <UButton v-else size="lg" color="success" :loading="busy && sending === 'approved'" :disabled="busy || !details.reviewable" @click="decide('approved')"><CheckCircle v-if="!(busy && sending === 'approved')" class="size-4" aria-hidden="true" /> Approve</UButton>
           <UButton v-if="proposed" size="lg" color="gray" variant="outline" :disabled="busy" @click="edit ? edit = null : startEdit()"><Pencil class="size-4" aria-hidden="true" /> {{ edit ? 'Undo changes' : 'Change' }}</UButton>
-          <UButton v-else size="lg" color="gray" variant="outline" :loading="busy && sending === 'sent-back'" :disabled="busy || (choosing === 'sent-back' && !reason.trim())" @click="decide('sent-back')"><CornerUpLeft class="size-4" aria-hidden="true" /> Send back</UButton>
-          <UButton size="lg" color="error" variant="outline" :loading="busy && sending === 'rejected'" :disabled="busy || (choosing === 'rejected' && !reason.trim())" @click="decide('rejected')"><XCircle class="size-4" aria-hidden="true" /> Reject</UButton>
+          <UButton v-else size="lg" color="gray" variant="outline" :loading="busy && sending === 'sent-back'" :disabled="busy || (choosing === 'sent-back' && !reason.trim())" @click="decide('sent-back')"><CornerUpLeft v-if="!(busy && sending === 'sent-back')" class="size-4" aria-hidden="true" /> Send back</UButton>
+          <UButton size="lg" color="error" variant="outline" :loading="busy && sending === 'rejected'" :disabled="busy || (choosing === 'rejected' && !reason.trim())" @click="decide('rejected')"><XCircle v-if="!(busy && sending === 'rejected')" class="size-4" aria-hidden="true" /> Reject</UButton>
         </div>
       </template>
       <p v-else class="text-sm text-muted-foreground">

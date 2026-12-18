@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bot, CircleDot, DollarSign, ShieldCheck, TrendingUp, Check, ArrowRight } from 'lucide-vue-next'
+import { Bot, CalendarDays, CircleDot, DollarSign, ShieldCheck, TrendingUp, Check, ArrowRight } from 'lucide-vue-next'
 
 const slug = useRoute().params.slug as string
 useHead({ title: 'Dashboard' })
@@ -66,6 +66,7 @@ const setup = computed(() => {
       <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         <li v-for="item in waiting.slice(0, 5)" :key="item.id" class="border-l-4 !border-l-primary">
           <NuxtLink :to="approvalPath(slug, item)" class="flex items-center gap-3 px-4 py-3 text-sm no-underline text-inherit hover:bg-accent/40">
+            <FactoryKindIcon :kind="item.kind" />
             <span class="min-w-0 flex-1">
               <span class="block truncate font-medium">{{ item.taskTitle ?? APPROVAL_KINDS[item.kind] ?? item.kind }}</span>
               <span class="block text-xs text-muted-foreground">{{ APPROVAL_KINDS[item.kind] ?? item.kind }}, requested {{ timeAgo(item.createdAt) }}</span>
@@ -80,6 +81,7 @@ const setup = computed(() => {
     </section>
 
     <NuxtLink v-if="week.data.value?.summary" :to="`/orgs/${slug}/summary`" class="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm no-underline text-inherit hover:bg-accent/40">
+      <CalendarDays class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <span class="min-w-0 flex-1">
         <span class="block font-medium">Friday summary, {{ week.data.value.summary.facts.to }}</span>
         <span v-if="week.data.value.summary.headline" class="block truncate text-muted-foreground">{{ week.data.value.summary.headline }}</span>
@@ -147,7 +149,7 @@ const setup = computed(() => {
         <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           <li v-for="run in recent" :key="run.id">
             <NuxtLink :to="`/orgs/${slug}/runs`" class="flex items-center gap-3 px-4 py-3 text-sm no-underline text-inherit hover:bg-accent/40">
-              <UBadge :color="RUN_COLOR[run.status] ?? 'gray'" size="xs" variant="soft">{{ run.status }}</UBadge>
+              <FactoryStatus :status="run.status" />
               <span class="min-w-0 flex-1 truncate">{{ run.agentName ?? run.model }}</span>
               <span class="shrink-0 text-xs text-muted-foreground">{{ timeAgo(run.createdAt) }}</span>
             </NuxtLink>
