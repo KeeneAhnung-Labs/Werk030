@@ -22,8 +22,8 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 
 Phase: 1 of 7 (Gate G1: Pilot, Spike and Open Decisions), partly decided
 Plan: 0 of TBD in current phase
-Status: Ready to plan. Phases 3, 4 and 5 were largely built 16 to 18 Dec 2026 without GSD plans; none is closed
-Last activity: 2026-12-18 — ROADMAP and STATE refreshed from `main` at `a352535` (PRs #5 to #31)
+Status: Ready to plan. Phases 3, 4 and 5 were largely built 16 to 18 Dec 2026 without GSD plans; none is closed. Phase 3 now has 7 verification-first plans (checked twice, passed), ready for `/gsd-execute-phase 3`
+Last activity: 2026-12-19 — Phase 3 planned: evidence pass first, then the gaps it finds (`phases/03-agent-run-engine/`)
 
 Progress: [█░░░░░░░░░] 14% (phases closed; built work in Phases 3 to 5 is not counted until its criteria are checked)
 
