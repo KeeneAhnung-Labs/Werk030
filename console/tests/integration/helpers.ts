@@ -26,7 +26,8 @@ export async function startConsole(env: TestEnv, port: number): Promise<{ kill: 
     stdout: 'ignore', stderr: 'inherit',
   })
   for (let i = 0; i < 100; i++) {
-    if (await fetch(`http://localhost:${port}/api/health`).then(r => r.ok, () => false)) return server
+    // read the body: an unread one leaves a pooled connection that the next test's request may reuse and wait on
+    if (await fetch(`http://localhost:${port}/api/health`).then(async r => (await r.text(), r.ok), () => false)) return server
     await Bun.sleep(200)
   }
   server.kill()

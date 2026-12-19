@@ -22,7 +22,8 @@ describe.skipIf(noDocker || !existsSync(ENTRY))('speed at 10,000 tasks', () => {
   }, 120_000)
   afterAll(async () => { server?.kill(); await env?.stop() })
 
-  // Now and then in CI a request here is never answered, cause unknown. Print where it stands, then give up.
+  // Twice in CI (Linux ARM) the first request here was never answered: the server had sent its answer and no socket to
+  // the port was left, yet fetch still waited. So no pooled connections here. If it still happens, print where it stands.
   async function get(path: string): Promise<{ status: number; body: string }> {
     let stage = 'no response headers'
     const abort = new AbortController()
@@ -32,7 +33,7 @@ describe.skipIf(noDocker || !existsSync(ENTRY))('speed at 10,000 tasks', () => {
       abort.abort()
     }, STUCK_MS)
     try {
-      const res = await fetch(`http://localhost:${PORT}${path}`, { headers: { cookie }, redirect: 'manual', signal: abort.signal })
+      const res = await fetch(`http://localhost:${PORT}${path}`, { headers: { cookie }, redirect: 'manual', keepalive: false, signal: abort.signal })
       stage = `status ${res.status}, body incomplete`
       return { status: res.status, body: await res.text() }
     } finally {
