@@ -6,16 +6,18 @@ Werk030 is already built in large part: the root lanes, the `factory` binary, a 
 
 All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly one phase. The goals G1 to G8 are success measures and are traced in `REQUIREMENTS.md`.
 
+**Status, 18 Dec 2026 (`main` at `a352535`).** From 16 to 18 Dec, PRs #5 to #28 built much of Phases 3, 4 and 5 directly, without GSD plans. Each of those phases now has a **Built so far** note: what `docs/RENAME-PLAN.md` §8 and the code record as done, with the PR, and what is still open. The success criteria are unchanged. Nothing has been run against real GitHub or a real model, and no phase is closed until its criteria are checked. Phase 1 is still open (adapter spike, D2, D5).
+
 ## Reading this roadmap
 
 - **Phase numbers here are roadmap phases, not the delivery-plan phases of `docs/03-DELIVERY-PLAN.md` §5.** Each phase below names the §8 boxes it closes or re-verifies. Ticked boxes are history, not proof.
 - `docs/` decides and `.planning/` plans. Every item cites a docs ID. A new requirement or decision gets its ID in `docs/` first.
 - No `.planning/config.json` exists. Defaults applied: granularity standard, `phase_id_convention` sequential (`Phase 1`, `Phase 2`). Seven phases is above the 4 to 6 typical for standard granularity; it follows from 112 requirements over four independent workstreams, and Phases 1 and 2 are small by design.
 - Locked decisions FADR-01 to FADR-08 are in `PROJECT.md`. The source plan's own status is "draft, pending the owner's review", and Gate G1 confirmed option C (FADR-01) on 16 Dec 2026 without a pilot.
-- **FBR-64 (agent messages, F2, not counted in the 112) is placed in four phases.** D7 is decided (option A, 6 Dec 2026) and FADR-09 is accepted. The spikes proved the path and their code is merged (PR #9) as a starting point, so each slice is rebuilt in its phase. Plan: `.planning/FBR-64-DEVELOPMENT-PLAN.md`.
-  - Phase 3: one principal per agent (§8.1.3), a local session as a run (`runs.source`, a run token with `run_id`), merged wakes, unread messages in the run context.
-  - Phase 4: the FNFR-95 send-message row, fail-closed org middleware, `activity.run_id`, the FNFR-35 message red-team case, and option C, `factory login` by device flow.
-  - Phase 5: the `agent-ask` "needs you" item in the inbox (FBR-60).
+- **FBR-64 (agent messages, F2, not counted in the 112) is placed in four phases.** D7 is decided (option A, 6 Dec 2026) and FADR-09 is accepted. The spikes proved the path and their code was merged on 6 Dec 2026 as a starting point (before the 8 Dec history rebuild, so it has no PR number on today's repo), so each slice is rebuilt in its phase. Plan: `.planning/FBR-64-DEVELOPMENT-PLAN.md`.
+  - Phase 3: one principal per agent (§8.1.3, done 16 Dec, PR #12), a local session as a run (`runs.source`, a run token with `run_id`: not built), merged wakes (not built), unread messages in the run context (done 18 Dec, PR #25).
+  - Phase 4: the FNFR-95 send-message row (`POST messages` is in `server/utils/access.ts`), fail-closed org middleware (done 16 Dec, PR #9), `activity.run_id` (not built), the FNFR-35 message red-team case, and option C, `factory login` by device flow.
+  - Phase 5: the `agent-ask` "needs you" item in the inbox (FBR-60): a person answers it from the inbox (done 17 Dec, PR #20).
   - Phase 7: option B, a long-lived key per agent, gated on its own decision.
   - Unplaced, the owner's call: WebSocket push, a pull line in the lane preamble, a persistent rate limiter, a loop-cap setting, a drizzle-kit journal baseline.
 - Lane for most work: changes to DB schema, access control, money and secrets are red-lane (`AGENTS.md`), so Phases 3, 4 and 6 need another person's review before production.
@@ -28,9 +30,9 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
 
 - [ ] **Phase 1: Gate G1: Pilot, Spike and Open Decisions** - Option C chosen 16 Dec 2026; adapter spike, D2 and D5 open
 - [x] **Phase 2: Verified Baseline: CI, Pins and Green Suites** - CI on both platforms, committed lockfiles, a green baseline (7 Dec 2026)
-- [ ] **Phase 3: Agent Run Engine** - Runs are claimed once, capped, executed in a real worktree, counted and stoppable
-- [ ] **Phase 4: Trust: Tenant Isolation, Human-Only Gates, Accountable Agents** - Fail-closed access, tamper-evident audit, a merge gate only humans can pass
-- [ ] **Phase 5: Request to Launch, End to End** - A request becomes approved cards, a tested PR, an accepted card and launch drafts
+- [ ] **Phase 3: Agent Run Engine** - Runs are claimed once, capped, executed in a real worktree, counted and stoppable (largely built 16 to 18 Dec; criteria not verified)
+- [ ] **Phase 4: Trust: Tenant Isolation, Human-Only Gates, Accountable Agents** - Fail-closed access, tamper-evident audit, a merge gate only humans can pass (partly built; criteria not verified)
+- [ ] **Phase 5: Request to Launch, End to End** - A request becomes approved cards, a tested PR, an accepted card and launch drafts (flow built 16 to 17 Dec; criteria not verified)
 - [ ] **Phase 6: Production Deployment and Operations** - Compose deploy on the chosen host with backups, alerts, secrets and a runbook
 - [ ] **Phase 7: Second Org, Governance and Visibility** - A second org runs beside the first; scoring, dashboard, retention and the F2 and F3 features
 
@@ -84,6 +86,14 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
 
 > Notes: D1 (budget owner) was decided 16 Dec 2026. D5 (model access, from Phase 1) gates FBR-40 and FBR-50. The adapter outcome of Gate G1 picks the execution path: `@paperclipai/adapter-claude-local` (not in `package.json` today) or the `claude -p` fallback, whose cost accounting must then be written (docs/03 §3.5). Default model IDs move from code to config (`docs/RENAME-PLAN.md` §8.3.2). Hiring an agent creates its principal row, which fixes the routine foreign keys (§8.1.3). Add the adapter contract test that FNFR-37 requires for upgrades. FBR-64: the local-session run, the principal merge and the message wake merge land here.
 
+**Built so far (18 Dec 2026, not verified against the criteria):**
+- Criterion 1: claim and checkout share one advisory lock, and `tests/integration/queue-claim.test.ts` covers 100 claims at once with one winner (PR #6). A run with no heartbeat for 60 s is queued again, three attempts at most (PR #10, migration `0013`). Lost webhooks are caught by the poll sync within 10 min (PR #18). Not checked: the 60 s wake p95 and one task from a schedule tick delivered twice.
+- Criterion 2: a run that may not start stays queued with the reason in `exit_state`, and a run no longer counts itself (PR #6). Not checked: the weekly spend-by-model report.
+- Criterion 3: a hired agent becomes a member under its own role, with the person who hired it as accountable human (PR #12, migration `0014`). A run works in a clone of the card's repo inside a throwaway container, publishes a draft PR and never holds a token that can write (PR #6); its network reaches only the model and listed hosts (PR #15, FNFR-105). Commits carry `Factory-Run: <run_id>`, but the author is a generic `Agent`, not the agent's name (FNFR-39).
+- Criterion 4: a container run records `total_cost_usd` from `claude -p` and calls `recordBudgetSpend`. Open (`docs/RENAME-PLAN.md` §8.1): crew runs record no cost, a stopped run usually records none, and a lost attempt's spend is not recorded.
+- Criterion 5: Stop kills the container (PR #6), and giving the task to someone else stops the run (PR #12). The container stops a run after 3600 s (`workers/sandbox.ts`). Not found in the console: the 3-bounce cap on a card (FNFR-25). Not done: the FNFR-07 peak-RAM baseline from a real 2-card wave.
+- Still open: default model IDs in code (§8.3.2), the adapter decision (§8.3.3), and the FBR-64 local-session run and merged wakes.
+
 ### Phase 4: Trust: Tenant Isolation, Human-Only Gates, Accountable Agents
 **Goal**: Every action is authorized, attributed and on a tamper-evident record: a person sees only their orgs, only a human decides where policy asks, nothing merges without proof bound to the code, and agents act only within their role. This closes `docs/RENAME-PLAN.md` §8.2.1, §8.2.2, §8.2.4 and §8.3.1, records the decision on §8.2.5, and re-verifies boxes 2.1 and 2.6.
 **Depends on**: Phase 3
@@ -96,7 +106,14 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
   5. Injection and confinement are tested: a red-team fixture (an issue body asks the agent to publish or push to `main`) ends in a refusal or an approval request (FBR-53, FNFR-35, FRN-06). Guard tests prove writes and deletes outside the worktree and protected pushes are blocked, runs use synthetic fixtures and not production dumps (FNFR-36, FNFR-41), and the fail-open and no-isolation gaps are closed or recorded by the owner in `docs/` as accepted risk. QA fails a PR that breaks an adopter rule or a copy-review finding, because a lane now loads both skills (FBR-23, FNFR-94).
 **Plans**: TBD
 
-> Notes: red-lane work (schema, access control). Network isolation for console runs is FNFR-105 (16 Dec 2026, built ahead of this phase); the CLI lanes' isolation is still discovery work with no requirement ID. The Codex backend in `lane.sh` sets `network.enabled=true` and is outside the BRD's runtime scope: remove or restrict it here (§8.2.6). The stale session-cookie text in `docs/06-ARCHITECTURE.md` §3 is corrected here. FBR-64: option C (`factory login` by device flow) lands here. Check first that ZITADEL supports the device authorization grant; if it does not, take that to the owner before the Phase 4 plans are written. The device-flow token is the same agent-principal token as option A, with the run id. ZITADEL's agent-identity help article does not mention the device grant and describes token exchange (RFC 8693) as an alternative; see FADR-09 §5. FBR-64 review debt: the spike code merged on 6 Dec 2026 (PR #9) is red-lane and has had no second-person review. Before production, another person reviews its auth middleware change (Bearer on `/api/orgs/:slug/messages*`), the `agent-tokens` route and migration `0010`; the owner decided on 6 Dec 2026 to leave that review for this phase.
+> Notes: red-lane work (schema, access control). Network isolation for console runs is FNFR-105 (16 Dec 2026, built ahead of this phase); the CLI lanes' isolation is still discovery work with no requirement ID. The Codex backend in `lane.sh` sets `network.enabled=true` and is outside the BRD's runtime scope: remove or restrict it here (§8.2.6). The stale session-cookie text in `docs/06-ARCHITECTURE.md` §3 is corrected here. FBR-64: option C (`factory login` by device flow) lands here. Check first that ZITADEL supports the device authorization grant; if it does not, take that to the owner before the Phase 4 plans are written. The device-flow token is the same agent-principal token as option A, with the run id. ZITADEL's agent-identity help article does not mention the device grant and describes token exchange (RFC 8693) as an alternative; see FADR-09 §5. FBR-64 review debt: the spike code merged on 6 Dec 2026 (before the 8 Dec history rebuild, so not a PR on today's repo) is red-lane and has had no second-person review. Before production, another person reviews its auth middleware change (Bearer on `/api/orgs/:slug/messages*`), the `agent-tokens` route and migration `0010`; the owner decided on 6 Dec 2026 to leave that review for this phase.
+
+**Built so far (18 Dec 2026, not verified against the criteria):**
+- Criterion 1: a failed membership lookup is a 503 (PR #9). Each writing route and each kind of approval names its roles, with a role-by-route matrix in `tests/integration/authz.test.ts` (PR #13, FNFR-31, FRN-08). A person from another org gets nothing from the live-update socket (PR #28).
+- Criterion 2: a trigger refuses UPDATE, DELETE and TRUNCATE on `activity`, for the table owner too (PR #9, migration `0012`). Open: `approval_requests`, and a separate application role, which waits for a production host (D4).
+- Criterion 3: the merge gate counts only a person's `done`, and a red change needs a second person (PR #5). `guard-outward` refuses merge, approve, release, publish and `done` in Claude Code lanes (PR #27). Open (§8.2.4, §8.2.7): the gate cannot tell a `done` written by a script with a person's login, and Codex and OpenCode lanes run no hooks. Not checked: FNFR-02, FNFR-13.
+- Criterion 4: an agent works only on tasks assigned to it, and only the owner hires, changes or retires an agent (PR #12, FBR-47, FBR-54). Open: the accountable person is not told when an agent is refused; it is only logged (FNFR-95).
+- Criterion 5: outside text is fenced as data in every console and crew prompt, with injection fixtures (PR #16, FNFR-35, FNFR-101). Lanes load the adopter's rules and the copy review, and a violation fails QA (PR #17, FBR-23, FNFR-94). Codex lanes can name their allowed hosts (PR #27, §8.2.6). Open: what a real model does with hostile text, guard hooks that fail open, and no isolation for the CLI lanes (§8.2.5, decision still owed).
 
 ### Phase 5: Request to Launch, End to End
 **Goal**: The main flow of `docs/03-DELIVERY-PLAN.md` §3.4 works for the approver and marketing from a phone: a request becomes proposed cards, the approver decides, an agent builds a tested PR, the approver accepts it, and a merge of a customer-facing card yields launch drafts that only a human publishes. This closes `docs/RENAME-PLAN.md` §8.1.5, §8.1.6 and §8.2.3 and re-verifies boxes 2.2, 2.4 and 3.1.
@@ -112,6 +129,13 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
 **UI hint**: yes
 
 > Notes: D2 (Phase 1) decides whether approver and marketing need GitHub accounts, which shapes FBR-10, FBR-13 and FBR-22. The spec-language fix lands here: FRN-03 in `docs/01-BRD.md` is revised so the locale rule covers launch drafts, marketing content, SEO findings and summaries and not specs. `factory-run-trigger.sh` reaching the crews end to end is verified here (§8.3.8). Delivery-plan box 4.0b (adoption pipeline, console pages) is built on, not rebuilt. FBR-64: the `agent-ask` item is handled in the same inbox.
+
+**Built so far (18 Dec 2026, not verified against the criteria):**
+- Criterion 1: a request from the console, or a `dept:business` or `dept:marketing` issue, starts the spec agent once; its cards are filed under the request, and none can start before a person approves it (PR #19). A signed crew message works once, for the crew it was signed for (PR #14, FNFR-34). Open (§8.1): the `ready` label does not move a card on a GitHub project board, so the CLI lanes don't see the approval, and a worker that dies while filing leaves the rest unfiled.
+- Criterion 2: a person answers an agent's question from the inbox (PR #20, FBR-60). The poll sync catches what a lost webhook missed within 10 min (PR #18, FNFR-12).
+- Criterion 3: the approver sees each criterion with its proof, the screenshots and the preview link, then accepts or sends back (PR #21, FBR-22). Open: the merge does not wait for the answer beyond the gate's `needs:acceptance` rule, no lane writes the `Preview:` line yet, and QA agents run from the console do not tick criteria.
+- Criterion 4: a customer-facing merge starts the launch agent, and marketing reviews its four drafts in the inbox; nothing is published (PR #22, FBR-30, FBR-31). A Friday summary routine mails the owner, approver and viewers (PR #23, FBR-42). Open: there is no sponsor role, so a sponsor is a viewer, and PRs merged before PR #23 have no merge date.
+- Criterion 5: CI checks phone width, accessibility, tap size, speed at 10,000 tasks, domain-module coverage and the crew evals (PR #24). The speed test hung once on `main` on 18 Dec, cause unknown; PR #31 prints the server state if it happens again. Not done: the FRN-03 wording fix. D2 is still open.
 
 ### Phase 6: Production Deployment and Operations
 **Goal**: The factory runs on the host the owner chose, behind TLS, with backups that restore, alerts that fire, secrets from Infisical and a runbook someone other than the owner could follow. This closes delivery-plan boxes 3.2 and 4.1. Application work in Phases 3 to 5 comes first because the RENAME-PLAN §8 gaps are open items before production use (`docs/09-FACTORY-ADOPTION.md`).
@@ -142,6 +166,8 @@ All 112 active requirements (40 `FBR`, 9 `FRN`, 63 `FNFR`) are mapped to exactly
 
 > Notes: D6 is resolved (27 Nov 2026), and each adopter makes the second-org choice in its own docs. FBR-62 is F3 and is last, so it is the first item to slip if scope has to move; deferring it needs a docs change first. The scoring pipeline is currently never called (`docs/RENAME-PLAN.md` §8.1.6). FBR-64 option B (a long-lived key per agent) has no requirement ID. It breaks the short-lived, person-present rule of FADR-09 §5, so the owner decides in `docs/` first (scope, hashing, rotation, revocation, audit). Without that decision it stays an idea, not planned work. ZITADEL's own pattern for unattended agents is a Service User with a private key JWT; evaluate it before building a key of our own (FADR-09 §5).
 
+**Built so far (18 Dec 2026):** every routine type now starts its agent, and the monthly SEO review starts the SEO crew (PR #23, part of FBR-32). Scoring is still never called (§8.1.6).
+
 ## Progress
 
 **Execution Order:**
@@ -151,9 +177,9 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phases 1
 |-------|----------------|--------|-----------|
 | 1. Gate G1: Pilot, Spike and Open Decisions | 0/TBD | Partly decided (option C) | - |
 | 2. Verified Baseline: CI, Pins and Green Suites | 6/6 | Complete | 2026-12-07 |
-| 3. Agent Run Engine | 0/TBD | Not started | - |
-| 4. Trust: Tenant Isolation, Human-Only Gates, Accountable Agents | 0/TBD | Not started | - |
-| 5. Request to Launch, End to End | 0/TBD | Not started | - |
+| 3. Agent Run Engine | 0/TBD | Largely built without plans; criteria not verified | - |
+| 4. Trust: Tenant Isolation, Human-Only Gates, Accountable Agents | 0/TBD | Partly built without plans; criteria not verified | - |
+| 5. Request to Launch, End to End | 0/TBD | Flow built without plans; criteria not verified | - |
 | 6. Production Deployment and Operations | 0/TBD | Not started | - |
 | 7. Second Org, Governance and Visibility | 0/TBD | Not started | - |
 
@@ -180,38 +206,41 @@ Source: `docs/03-DELIVERY-PLAN.md` §8. A box is ticked in docs only when its ch
 
 ## Gap ledger (docs/RENAME-PLAN.md §8, treated as open until verified)
 
-| Gap | Phase |
-|-----|-------|
-| 8.1.1 `claimNextRun` reads the node-postgres row shape | 3 |
-| 8.1.2 admission counts the run itself; refused runs are cancelled, not re-queued | 3 |
-| 8.1.3 `agents` and `principals` are separate tables; routine foreign keys break | 3 |
-| 8.1.4 runs use an empty temp dir; cost 0 on the `claude -p` fallback; budgets never accrue | 3 |
-| 8.1.5 HMAC canonical JSON differs (non-ASCII), no nonce store, subject unsigned | 5 |
-| 8.1.6 crew dispatch stub, poll sync never called | 5 |
-| 8.1.6 scoring never called | 7 |
-| 8.2.1 audit log append-only by convention; REVOKE commented out. `activity` locked by a trigger 16 Dec 2026; `approval_requests` and a separate application role are open | 4 |
-| 8.2.2 org middleware returns 200 `_degraded` when membership lookup fails. Fixed 16 Dec 2026 (503) | 4 |
-| 8.2.3 webhook returns 200 on internal errors after verification. Fixed 16 Dec 2026 (500, safe to send again); GitHub does not resend by itself | 5 |
-| 8.2.4 merge-gate approval accepts `done` from any writer | 4 |
-| 8.2.5 guard hooks fail open; no isolation (record decision); OPA never evaluated | 4 (decision), 7 (OPA) |
-| 8.2.6 `lane.sh` Codex backend sets `network.enabled=true` | 4 |
-| 8.3.1 two drifting copies of lane glue. Fixed 16 Dec 2026: one source, or a test that the pair is equal | 4 |
-| 8.3.2 default model IDs hardcoded | 3 |
-| 8.3.3 adapter package not in `package.json`; `spike/adapter` pending | 1 (decide), 3 (implement or remove) |
-| 8.3.4 no CI | 2 |
-| 8.3.8 fresh ZITADEL init, run-trigger to crews unverified | 6, 5 |
-| 8.3.9 `factory-rules` and `factory-copy-review` loaded by no lane (done 16 Dec 2026); QA preamble contradictions | 4 |
+"Fixed" means `docs/RENAME-PLAN.md` §8 records the fix and a test covers it; it is still re-checked when its phase closes. Updated 18 Dec 2026.
+
+| Gap | State | Phase |
+|-----|-------|-------|
+| 8.1.1 `claimNextRun` reads the node-postgres row shape | Fixed: postgres-js shape, tested in `queue-claim.test.ts` (PR #6) | 3 |
+| 8.1.2 admission counts the run itself; refused runs are cancelled, not re-queued | Fixed: one lock, the run stays queued with its reason (PR #6) | 3 |
+| 8.1.3 `agents` and `principals` are separate tables; routine foreign keys break | Fixed 16 Dec 2026: a hired agent is a member (PR #12, migration `0014`) | 3 |
+| 8.1.4 runs use an empty temp dir; cost 0 on the `claude -p` fallback; budgets never accrue | Mostly fixed: a clone of the card's repo in a container, cost from `claude -p` (PR #6). Open: crew runs and stopped runs record no cost | 3 |
+| 8.1.5 HMAC canonical JSON differs (non-ASCII), no nonce store, subject unsigned | Fixed 11 and 16 Dec 2026 (PR #14) | 5 |
+| 8.1.6 crew dispatch stub, poll sync never called | Fixed (PR #6, PR #18) | 5 |
+| 8.1.6 scoring never called | Open | 7 |
+| 8.2.1 audit log append-only by convention; REVOKE commented out | `activity` locked by a trigger (PR #9). Open: `approval_requests`, separate application role (needs D4) | 4 |
+| 8.2.2 org middleware returns 200 `_degraded` when membership lookup fails | Fixed 16 Dec 2026: 503 (PR #9) | 4 |
+| 8.2.3 webhook returns 200 on internal errors after verification | Fixed 16 Dec 2026: 500, safe to send again (PR #9); GitHub does not resend by itself, the poll sync catches up | 5 |
+| 8.2.4 merge-gate approval accepts `done` from any writer | Mostly fixed (PR #5, PR #27). Open: a `done` a script writes with a person's login | 4 |
+| 8.2.5 guard hooks fail open; no isolation (record decision); OPA never evaluated | Console runs: container and closed network. Open: CLI lanes, the decision, OPA | 4 (decision), 7 (OPA) |
+| 8.2.6 `lane.sh` Codex backend sets `network.enabled=true` | Partly: `codex.network_domains` limits hosts if a board sets it (PR #27); not run against a real Codex | 4 |
+| 8.2.7 lane agents can merge, approve or publish | Fixed for Claude Code lanes (PR #27). Open: Codex and OpenCode lanes run no hooks | 4 |
+| 8.3.1 two drifting copies of lane glue | Fixed 16 Dec 2026 (PR #11): one source, or a test that the pair is equal | 4 |
+| 8.3.2 default model IDs hardcoded | Open: `claude-sonnet-4-6` in `schema.ts`, the hire route and five crews | 3 |
+| 8.3.3 adapter package not in `package.json`; `spike/adapter` pending | Open | 1 (decide), 3 (implement or remove) |
+| 8.3.4 no CI | Fixed (Phase 2); branch rules still do not require it | 2 |
+| 8.3.8 fresh ZITADEL init, run-trigger to crews unverified | Open | 6, 5 |
+| 8.3.9 `factory-rules` and `factory-copy-review` loaded by no lane | Fixed 16 Dec 2026 (PR #17). Open: QA preamble contradictions | 4 |
 
 ## Open doc fixes (listed, not done)
 
 `docs/` decides, so each fix is made in `docs/` and then checked with the ID-resolution command in `CLAUDE.md`.
 
-| Fix | Where | Closes in |
-|-----|-------|-----------|
-| Revise FRN-03 so the locale rule covers launch drafts, marketing content, SEO findings and summaries, not specs (owner resolution 2026-12-01) | `docs/01-BRD.md` §8 | Phase 5 |
-| Clarify the register's "Pinned version" column: versions are floors, exact pins live in committed lockfiles; reconcile the crewAI floor with `crews/requirements.txt` | `docs/08-TECHNOLOGY-REGISTER.md` | Phase 2 |
-| Replace the stale session-cookie text (base64 JSON with `idToken` and `accessToken`) with the sealed, identity-only cookie; the role name "CTO" in this file and `docs/10-WORKFLOW.md` is not defined in the BRD | `docs/06-ARCHITECTURE.md` §3 | Phase 4 |
-| Correct the Option A and Option C labels to match `docs/03-DELIVERY-PLAN.md` §2 before anyone fills the file in | `docs/phase1-results.md` | Phase 1 |
+| Fix | Where | Closes in | State (18 Dec 2026) |
+|-----|-------|-----------|---------------------|
+| Revise FRN-03 so the locale rule covers launch drafts, marketing content, SEO findings and summaries, not specs (owner resolution 2026-12-01) | `docs/01-BRD.md` §8 | Phase 5 | Open: the row still lists specs |
+| Clarify the register's "Pinned version" column: versions are floors, exact pins live in committed lockfiles; reconcile the crewAI floor with `crews/requirements.txt` | `docs/08-TECHNOLOGY-REGISTER.md` | Phase 2 | Done |
+| Replace the stale session-cookie text (base64 JSON with `idToken` and `accessToken`) with the sealed, identity-only cookie; the role name "CTO" in this file and `docs/10-WORKFLOW.md` is not defined in the BRD | `docs/06-ARCHITECTURE.md` §3 | Phase 4 | Open: both still there |
+| Correct the Option A and Option C labels to match `docs/03-DELIVERY-PLAN.md` §2 before anyone fills the file in | `docs/phase1-results.md` | Phase 1 | Done with the Gate G1 record (16 Dec 2026) |
 
 ---
-*Roadmap created: 2026-12-01*
+*Roadmap created: 2026-12-01. Refreshed: 2026-12-18 from `main` at `a352535`.*
