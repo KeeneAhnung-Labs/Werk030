@@ -4,7 +4,7 @@ import os
 from crewai import Agent, Crew, Task
 from pydantic import BaseModel, Field, model_validator
 
-from fence import fence
+from fence import OUTSIDE_REQUEST, fence
 
 
 class ProposedCard(BaseModel):
@@ -23,6 +23,7 @@ class Proposal(BaseModel):
     cards: list[ProposedCard] = Field(default_factory=list, max_length=10)
     needs_info: str | None = None
     pending_decision: str | None = None
+    outside_request: str | None = Field(default=None, description=OUTSIDE_REQUEST)
 
     @model_validator(mode="after")
     def cards_or_a_question(self):

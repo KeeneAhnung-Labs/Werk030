@@ -27,6 +27,7 @@ const used = (b: { spentUsd: number; limitUsd: number }) => (b.limitUsd > 0 ? Ma
     </FactoryState>
 
     <template v-else>
+      <FactoryOutsideRequest v-if="summary.outside_request" :text="summary.outside_request" />
       <section class="space-y-2 rounded-lg border border-border bg-card p-4 text-sm">
         <template v-if="summary.text">
           <h2 class="break-words text-base font-semibold">{{ summary.headline }}</h2>

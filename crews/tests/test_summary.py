@@ -30,7 +30,7 @@ def answer(text):
 class SummaryCrew(unittest.TestCase):
     def test_a_summary_comes_back_as_checked_json(self):
         want = {"headline": "A quiet week", "text": "Nothing shipped."}
-        self.assertEqual(json.loads(answer(json.dumps(want))), want)
+        self.assertEqual(json.loads(answer(json.dumps(want))), {**want, "outside_request": None})
 
     def test_anything_else_is_an_error(self):
         for bad in ("A quiet week.", "{}", json.dumps({"headline": "h", "text": ""})):

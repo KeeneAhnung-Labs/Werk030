@@ -7,6 +7,7 @@ import { consoleUrl, type Note } from '../server/utils/email'
 import { readDelivery } from '../server/utils/delivery'
 import type { GitHubIo } from '../server/utils/github-token'
 import { pullRequestTexts } from '../server/utils/repo-files'
+import { OUTSIDE_REQUEST_MAIL, outsideRequest } from '../shared/outside-request'
 import type { Summary, SummaryFacts } from '../shared/summary'
 import { orgBudgets } from './budget'
 
@@ -64,7 +65,7 @@ export async function weekFacts(db: Db, orgId: string, io?: GitHubIo, now = new 
   }
 }
 
-const answer = z.object({ headline: z.string().trim().min(1).max(200), text: z.string().trim().min(1).max(4000) })
+const answer = z.object({ headline: z.string().trim().min(1).max(200), text: z.string().trim().min(1).max(4000), outside_request: outsideRequest })
 
 /** Same shape as crews/crews/summary.py, checked again here (FNFR-91). */
 export function readSummary(raw: string): z.infer<typeof answer> {
@@ -78,12 +79,12 @@ export function readSummary(raw: string): z.infer<typeof answer> {
 const usd = (n: number) => `$${n.toFixed(2)}`
 
 /** For the owner, the approver and the sponsor, who is a viewer in the console (BRD §4.1, FBR-05). */
-export async function summaryNotes(db: Db, run: Run, { facts, headline, text }: Summary): Promise<Note[]> {
+export async function summaryNotes(db: Db, run: Run, { facts, headline, text, outside_request }: Summary): Promise<Note[]> {
   const people = await db.select({ email: principals.email, slug: orgs.slug }).from(memberships)
     .innerJoin(principals, eq(principals.id, memberships.principalId)).innerJoin(orgs, eq(orgs.id, memberships.orgId))
     .where(and(eq(memberships.orgId, run.orgId), eq(principals.kind, 'human'), inArray(memberships.role, ['owner', 'approver', 'viewer'])))
   const body = [
-    text, `Shipped: ${facts.shipped.length}. Blocked: ${facts.blocked.length}. Spent: ${usd(facts.spentUsd)}.`,
+    outside_request && OUTSIDE_REQUEST_MAIL, text, `Shipped: ${facts.shipped.length}. Blocked: ${facts.blocked.length}. Spent: ${usd(facts.spentUsd)}.`,
     ...facts.budgets.map((b) => `${b.period} budget: ${usd(b.spentUsd)} of ${usd(b.limitUsd)}.`),
   ].filter(Boolean).join('\n')
   return people.flatMap((p) => p.email ? [{ to: p.email, subject: `Friday summary: ${headline ?? `${facts.from} to ${facts.to}`}`, text: `${body}\n\nRead it all: ${consoleUrl(`/orgs/${p.slug}/summary`)}` }] : [])

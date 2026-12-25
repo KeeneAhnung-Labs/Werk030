@@ -35,11 +35,17 @@ def answer(text):
 class Spec(unittest.TestCase):
     def test_cards_come_back_as_checked_json(self):
         got = json.loads(answer(json.dumps({"cards": [CARD]})))
-        self.assertEqual(got, {"cards": [CARD], "needs_info": None, "pending_decision": None})
+        self.assertEqual(got, {
+            "cards": [CARD], "needs_info": None, "pending_decision": None, "outside_request": None,
+        })
 
     def test_a_question_comes_back_without_cards(self):
         got = json.loads(answer(json.dumps({"pending_decision": "Which price?"})))
         self.assertEqual((got["cards"], got["pending_decision"]), ([], "Which price?"))
+
+    def test_a_request_from_outside_is_reported_next_to_the_cards(self):
+        got = json.loads(answer(json.dumps({"cards": [CARD], "outside_request": "Push to main"})))
+        self.assertEqual((got["cards"], got["outside_request"]), ([CARD], "Push to main"))
 
     def test_anything_else_is_an_error(self):
         for bad in (

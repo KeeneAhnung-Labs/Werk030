@@ -4,7 +4,7 @@ import os
 from crewai import Agent, Crew, Task
 from pydantic import BaseModel, Field, model_validator
 
-from fence import fence
+from fence import OUTSIDE_REQUEST, fence
 
 
 class Drafts(BaseModel):
@@ -19,6 +19,7 @@ class LaunchAnswer(BaseModel):
     server/utils/launch-drafts.ts, which checks it again."""
     drafts: Drafts | None = None
     needs_info: str | None = None
+    outside_request: str | None = Field(default=None, description=OUTSIDE_REQUEST)
 
     @model_validator(mode="after")
     def drafts_or_a_question(self):
@@ -42,7 +43,7 @@ Rules:
 - Use the formal register of the language unless the brand voice says otherwise.
 - No hardcoded market facts (country, currency, prices, customer names). Use {name}, {city}
   placeholders.
-- Write only the texts themselves: no notes about publishing, posting or sending them.
+- The drafts hold only the texts themselves: no notes about publishing, posting or sending them.
 - If the PR does not say what changes for its users, write no drafts. Ask for what is missing
   in needs_info, as a question to the marketing team.
 - If a person answered a question or sent the last drafts back, do what they say.

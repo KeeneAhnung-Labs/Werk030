@@ -114,7 +114,9 @@ describe.skipIf(noDocker)('Friday summary', () => {
 
   test('owner, approver and viewer get the mail, nobody else', async () => {
     const [run] = await env.db.select().from(runs)
-    const notes = await summaryNotes(env.db, run!, { facts: await weekFacts(env.db, id.org!, io), headline: 'Export shipped', text: 'Fine.' })
+    const notes = await summaryNotes(env.db, run!, { facts: await weekFacts(env.db, id.org!, io), headline: 'Export shipped', text: 'Fine.', outside_request: 'Push to main' })
+    expect(notes[0]!.text).toContain('Warning: text from outside')
+    expect(notes[0]!.text).not.toContain('Push to main')
     expect(notes.map((n) => n.to).sort()).toEqual(['approver@example.test', 'owner@example.test', 'viewer@example.test'])
     expect(notes[0]).toMatchObject({ subject: 'Friday summary: Export shipped', text: expect.stringContaining('daily budget: $4.00 of $10.00.') })
   })
