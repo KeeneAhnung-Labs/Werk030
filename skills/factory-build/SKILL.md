@@ -119,7 +119,7 @@ The dispatcher (this skill's `scripts/factory-build-dispatch.sh`) handles:
 - prepend `references/worker-preamble.md` + append working-directory footer
 - `cd` into worktree and exec `claude -p --dangerously-skip-permissions --output-format stream-json --verbose --max-turns 250`
 - verify the worker produced a `🔧 [chore] loop: close #N` commit on its branch
-- exit 0 (success) / 2 (worker non-zero) / 3 (no done-commit) / 4 (HUMAN GATE TRIPPED)
+- exit 0 (success) / 2 (worker non-zero) / 3 (no done-commit) / 4 (HUMAN GATE TRIPPED) / 5 (WIP-PARTIAL)
 
 **Base branch:** the orchestrator's currently-checked-out branch (e.g. `frontend-rebuild`). Pass via `BASE_BRANCH` env var to the dispatcher. Don't assume `main`.
 
@@ -197,7 +197,7 @@ Factory Build treats acceptance criteria as the completion contract. Workers mus
 
 ## Worker preamble
 
-The preamble at `references/worker-preamble.md` is the worker contract: decision policy, HUMAN GATE handling, the per-issue 14-gate contract, and final-commit format. The dispatcher prepends it to every worker prompt. See that file for the verbatim text.
+The preamble at `references/worker-preamble.md` is the worker contract: decision policy, HUMAN GATE handling, the per-issue gates, and final-commit format. The dispatcher prepends it to every worker prompt. See that file for the verbatim text.
 
 ## Recovery / re-entry
 

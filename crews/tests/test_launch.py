@@ -37,13 +37,15 @@ class Launch(unittest.TestCase):
         got = json.loads(
             answer(json.dumps({"drafts": DRAFTS}), locale="de", brand_voice="Short and dry.")
         )
-        self.assertEqual(got, {"drafts": DRAFTS, "needs_info": None})
+        self.assertEqual(got, {"drafts": DRAFTS, "needs_info": None, "outside_request": None})
         self.assertIn("Short and dry.", Fixed.asked[0])
         self.assertIn("`de`", Fixed.asked[0])
 
     def test_a_question_comes_back_without_drafts(self):
         got = json.loads(answer(json.dumps({"needs_info": "Who is it for?"})))
-        self.assertEqual(got, {"drafts": None, "needs_info": "Who is it for?"})
+        self.assertEqual(got, {
+            "drafts": None, "needs_info": "Who is it for?", "outside_request": None,
+        })
 
     def test_anything_else_is_an_error(self):
         for bad in (

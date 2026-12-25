@@ -89,7 +89,7 @@ the halt record explicitly; never rerun a migration/write as a health check. The
 run preflight/reconcile, inspect preserved worktrees, and start a fresh wave.
 Do not schedule automatic retries of the stopped run.
 
-## Orchestrator delegation contract (NON-NEGOTIABLE, adapted)
+## Orchestrator delegation contract (adapted)
 
 The interactive session that runs this backend is the orchestrator. It:
 - polls the board, claims assignees, launches workflow waves, reconciles
@@ -262,13 +262,13 @@ Repeat until a done condition or halt gate fires:
    `--backend opencode`. The host check printing `claude` uses the Workflow tool; exit 65
    never reaches Launch (see "Unknown host halts"). Workflow tool with
    `scriptPath: .claude/workflows/factory-wave.js` and
-   `args: { configPath, cards, humanApprovesMerge, tier }` (`cards` hydrated after the planner: each
+   `args: { configPath, cards, tier }` (`cards` hydrated after the planner: each
    carries `lane` and `labels`, and a `qa` card skips the Builder). Runs in the background; the
-   orchestrator stays responsive. `humanApprovesMerge` comes from the config; when false the workflow serializes Review-lane agents (merge-race guard, execution side).
+   orchestrator stays responsive. Review lanes run in parallel; the merge mutex is in `factory-merge-gate.sh`.
    `tier` is the run's model ladder: `'low'` when the user invoked
    `factory-board run --low` (haiku/sonnet/opus by card complexity), `'high'`
    for `run --high` (opus for every card), omitted/`'medium'`
-   otherwise (sonnet/opus/session — the default). A `model_tier` key in the
+   otherwise (sonnet/sonnet/opus — the default; Review always runs on the session model). A `model_tier` key in the
    config sets the default; an explicit flag wins over config.
 5. **Reconcile** (when the run completes) — read the returned `cards`
    summary. If `halted: true`, any card is `halted`, or the GitHub helper's `--check`

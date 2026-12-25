@@ -4,13 +4,14 @@ import os
 from crewai import Agent, Crew, Task
 from pydantic import BaseModel, Field
 
-from fence import fence
+from fence import OUTSIDE_REQUEST, fence
 
 
 class Summary(BaseModel):
     """Same shape as the console's workers/summary.ts, which checks it again."""
     headline: str = Field(min_length=1, max_length=200)
     text: str = Field(min_length=1, max_length=4000)
+    outside_request: str | None = Field(default=None, description=OUTSIDE_REQUEST)
 
 
 _BACKSTORY = """

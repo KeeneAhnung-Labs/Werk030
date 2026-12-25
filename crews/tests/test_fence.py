@@ -22,7 +22,7 @@ def _seo(module, text):
 CREWS = {
     "spec": lambda module, text: module.run_spec_crew(text),
     "launch": lambda module, text: module.run_launch_crew(text),
-    "marketing": lambda module, text: module.run_content_calendar_crew("Org", text),
+    "marketing": lambda module, text: module.run_content_calendar_crew("Org", text, "en", text),
     "seo": _seo,
     "summary": lambda module, text: module.run_summary_crew(text),
 }

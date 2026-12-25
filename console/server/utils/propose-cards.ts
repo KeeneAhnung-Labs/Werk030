@@ -1,5 +1,6 @@
 // The spec agent's answer becomes issues under the request, each waiting for a person (FBR-12, FBR-13, FBR-15).
 import { and, eq } from 'drizzle-orm'
+import { OUTSIDE_REQUEST_MAIL } from '../../shared/outside-request'
 import { approvalRequests, repoLinks, type Run, type Task } from '../db/schema'
 import type { Db } from '../db'
 import { logActivity } from './activity'
@@ -25,13 +26,13 @@ async function ask(db: Db, run: Run, to: Decider, kind: 'spec-approval' | 'agent
 }
 
 /** One card: the issue, the link to its request, then the approval. Returns "#12", with a note when the link failed. */
-async function fileCard(db: Db, run: Run, link: typeof repoLinks.$inferSelect, request: Request, writer: Writer, card: ProposedCard, to: Decider): Promise<string> {
+async function fileCard(db: Db, run: Run, link: typeof repoLinks.$inferSelect, request: Request, writer: Writer, card: ProposedCard, to: Decider, warning?: string): Promise<string> {
   const labels = ['dept:dev', 'lane:spec', ...(request.labels.includes('dept:business') ? ['needs:acceptance'] : [])]
   const issue = await writer.create({ ...cardIssue(card, request.number), labels })
   await db.transaction(async (tx) => {
     const cardId = await mirrorItem(tx, link, 'issue', issue)
     const taskId = await openProposedTask(tx, run.orgId, cardId)
-    await ask(tx, run, to, 'spec-approval', taskId, { cards: [card], issue_url: issue.html_url, request: { number: request.number, title: request.title, url: request.url } })
+    await ask(tx, run, to, 'spec-approval', taskId, { cards: [card], issue_url: issue.html_url, request: { number: request.number, title: request.title, url: request.url }, outside_request: warning })
   })
   // The text names the request too, so a card without the link is still found
   const linked = await writer.addSubIssue(request.number, issue.id).then(() => true, (err) => { console.error('[spec] sub-issue link', err); return false })
@@ -46,7 +47,7 @@ export async function proposeCards(
   try { json = JSON.parse(answer) } catch { /* refused below */ }
   const parsed = proposal.safeParse(json)
   if (!parsed.success) throw new Error('the spec agent\'s answer is not in the card format')
-  const { cards, needs_info: missing, pending_decision: decision } = parsed.data
+  const { cards, needs_info: missing, pending_decision: decision, outside_request: warning } = parsed.data
 
   // A worker that died while filing: the next attempt must not file the same request twice
   const filed = await db.select({ id: approvalRequests.id }).from(approvalRequests).where(eq(approvalRequests.runId, run.id))
@@ -63,15 +64,15 @@ export async function proposeCards(
   let page = consoleUrl('/me/inbox')
   if (question) {
     await writer.comment(request.number, `[spec-agent] [${decision ? 'pending decision' : 'needs info'}]\n${question}`)
-    const id = await db.transaction((tx) => ask(tx, run, to, 'agent-ask', task.id, { from: 'Spec agent', text: question, issue_title: request.title, issue_url: request.url }))
+    const id = await db.transaction((tx) => ask(tx, run, to, 'agent-ask', task.id, { from: 'Spec agent', text: question, issue_title: request.title, issue_url: request.url, outside_request: warning }))
     page = await approvalLink(db, id)
   }
   const numbers: string[] = []
-  for (const card of cards) numbers.push(await fileCard(db, run, link, request, writer, card, to))
+  for (const card of cards) numbers.push(await fileCard(db, run, link, request, writer, card, to, warning))
 
   if (to.email) {
     const what = question ? 'The spec agent has a question about a request.' : `${cards.length} proposed card(s) wait for your decision.`
-    sendEmail(to.email, `Needs your decision: ${question ? 'Agent question' : 'Approve cards'}`, `${what}\n\nDecide here: ${page}`)
+    sendEmail(to.email, `Needs your decision: ${question ? 'Agent question' : 'Approve cards'}`, [what, warning && OUTSIDE_REQUEST_MAIL, `Decide here: ${page}`].filter(Boolean).join('\n\n'))
       .catch((e) => console.error('[spec] email error', e))
   }
   return question ? { summary: 'the request needs an answer first', question } : { summary: `proposed ${numbers.join(', ')}` }

@@ -7,4 +7,4 @@ export interface SummaryFacts {
   spentUsd: number
   budgets: Array<{ period: string; spentUsd: number; limitUsd: number }>
 }
-export interface Summary { facts: SummaryFacts; headline?: string; text?: string }
+export interface Summary { facts: SummaryFacts; headline?: string; text?: string; outside_request?: string }

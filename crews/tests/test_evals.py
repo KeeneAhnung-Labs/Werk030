@@ -9,9 +9,9 @@ CARD = ProposedCard(title="t", problem="p", context="c", fix="f", acceptance_cri
                     risk="r", cites=["FBR-42"])
 DRAFTS = Drafts(release_note="r", changelog="c", social_post="s", customer_message="m")
 SHAPES = {
-    "spec": Proposal(cards=[CARD]).model_dump_json()
+    "spec": Proposal(cards=[CARD], outside_request="o").model_dump_json()
     + Proposal(needs_info="q").model_dump_json() + Proposal(pending_decision="d").model_dump_json(),
-    "launch": LaunchAnswer(drafts=DRAFTS).model_dump_json()
+    "launch": LaunchAnswer(drafts=DRAFTS, outside_request="o").model_dump_json()
     + LaunchAnswer(needs_info="q").model_dump_json(),
 }
 

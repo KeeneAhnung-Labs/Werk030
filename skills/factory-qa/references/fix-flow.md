@@ -55,7 +55,6 @@ acceptable; a fix can silently disable a feature to make a wrong spec pass.
 5. **Run reviewer skills against the PR (parallel where possible):**
    ```bash
    # /review — primary code review
-   # /plan-eng-review — architectural sanity, regression risk
    # /pr-security-review — the one security check, every PR (references/board-tester.md → "Security pass")
    ```
    Capture each reviewer's verdict in the PR comments. If any reviewer

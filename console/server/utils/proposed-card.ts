@@ -1,5 +1,6 @@
 // What the spec agent proposes (FBR-12). Same shape as crews/crews/spec.py; checked again here, because a model wrote it.
 import { z } from 'zod'
+import { outsideRequest } from '../../shared/outside-request'
 import { neutraliseMentions } from './mentions'
 
 const line = z.string().trim().min(1)
@@ -11,7 +12,7 @@ export const proposedCard = z.object({
 export type ProposedCard = z.infer<typeof proposedCard>
 
 export const proposal = z.object({
-  cards: z.array(proposedCard).max(10), needs_info: z.string().nullish(), pending_decision: z.string().nullish(),
+  cards: z.array(proposedCard).max(10), needs_info: z.string().nullish(), pending_decision: z.string().nullish(), outside_request: outsideRequest,
 }).refine((p) => [p.cards.length, p.needs_info, p.pending_decision].filter(Boolean).length === 1, 'cards or one question')
 
 /** The card as a GitHub issue: the sections the build lane reads (skills/factory-spec). A model wrote it, so it pings nobody. */

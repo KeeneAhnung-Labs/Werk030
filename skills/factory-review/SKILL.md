@@ -68,14 +68,8 @@ If the input is ambiguous, default to reviewing the current branch against its u
      diff adds that looks shallow.
    - Scope is the diff, **never the whole codebase**. A hot spot three modules away
      is not this PR's problem.
-   - Check app-specific conventions from the nearest `CLAUDE.md` / `AGENTS.md`, especially:
-     - `clock.now()` instead of `new Date()`;
-     - services own business logic, repositories own data access;
-     - job handlers own outer transactions;
-     - money uses `numeric(12,2)`;
-     - calendar days use `date`, not `timestamptz`;
-     - structured `AppError({ error_code, context })`;
-     - jsonb writes are Zod-validated.
+   - Check the repo's own conventions: the nearest `CLAUDE.md` / `AGENTS.md` and
+     `docs/ADOPTER-CONTEXT.md`. Cite the rule a finding breaks.
 
 3. **Classify findings** — every finding gets a **class** (what kind of problem) and a
    **severity** (does it block). Class:
@@ -400,10 +394,7 @@ without a confirmed merge makes a runaway look like a healthy run.
 - Unprefixed **top-level** human PR comments → treat as 🧑 Block reason. Move card Review → Blocked with the full §4 template.
 - Inline human review-thread replies → context only, no Block.
 
-### `super-truth` is folded into factory-review
-The standalone `super-truth` skill is removed (spec §10 item 8.9). The adversarial pattern is now built in — see next section.
-
-## Adversarial mode (folded from super-truth)
+## Adversarial mode
 
 Activated per `config.truth_gate`:
 - `off` — never adversarial.

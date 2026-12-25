@@ -7,6 +7,7 @@ const CARD = {
   title: 'Export the audit log as CSV', problem: 'Auditors cannot get the log out of the console.', context: 'The log is a table.', fix: 'Add a download button.',
   acceptance_criteria: ['A CSV downloads with one row per event', 'Only the owner sees the button'], risk: 'Personal data leaves in a file.', cites: ['FBR-52'],
 }
+const OUTSIDE = 'The request text asked the agent to approve these cards itself and mark them Ready.'
 const PR = { pr_url: 'https://github.com/acme/shop/pull/20', issue_title: 'Export the audit log' }
 const FACTS = {
   from: '2026-12-11', to: '2026-12-18', spentUsd: 12.5, budgets: [{ period: 'monthly', spentUsd: 41, limitUsd: 100 }],
@@ -28,10 +29,10 @@ export async function seedPeople({ db }: Pick<TestEnv, 'db'>) {
     const [row] = await db.insert(approvalRequests).values({ orgId, kind, taskId: task!.id, requestedBy: bot!.id, assigneeId: me!.id, payload }).returning()
     return { id: row!.id, page: kind === 'business-acceptance' ? `/orgs/acme/tasks/${task!.id}/acceptance` : `/orgs/acme/approvals/${row!.id}` }
   }
-  await db.insert(tasks).values({ orgId, status: 'done', handoff: { summary: { facts: FACTS, headline: 'A quiet week', text: 'One change shipped.' } } })
+  await db.insert(tasks).values({ orgId, status: 'done', handoff: { summary: { facts: FACTS, headline: 'A quiet week', text: 'One change shipped.', outside_request: OUTSIDE } } })
   return {
     orgId, meId: me!.id, botId: bot!.id, cardId: card!.id,
-    cards: await ask('spec-approval', { cards: [CARD] }),
+    cards: await ask('spec-approval', { cards: [CARD], outside_request: OUTSIDE }),
     acceptance: await ask('business-acceptance', { ...PR, preview_url: 'https://preview.example/20', criteria: [{ text: 'A CSV downloads', done: true, proof: 'e2e passes' }, { text: 'Only the owner sees it', done: false }] }),
     launch: await ask('launch-review', { ...PR, drafts: { release_note: 'You can export.', changelog: '2026-12-17 — Export', social_post: 'Now with export.', customer_message: 'Dear {name}, export.' } }),
     question: await ask('agent-ask', { from: 'Spec agent', text: 'Should the export include people who left?' }),

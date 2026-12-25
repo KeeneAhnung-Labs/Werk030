@@ -4,17 +4,13 @@ Workers run unattended. When the issue forces a judgment call the issue body
 does not settle, the worker resolves it with the **decision ladder** below and
 records the choice in the commit — it never blocks on the user.
 
-This file replaces the former `gstack-voting.md`. The `gstack` CLI and the
-`superpowers` / `gsd` skill packs are no longer dependencies; everything below
-runs with the skills listed in the skill map or with plain inline reasoning.
+Everything below runs with the skills listed in the skill map or with plain
+inline reasoning.
 
-**The advisor panel is gone as of 2.2.0.** It convened `grilling` inside a
-worker that is forbidden to ask the user anything — and `grilling`'s own
-contract is "put each question to them and wait." A worker either stalled on
-it or answered its own questions, which is inline reasoning wearing a costume.
-Ticket ambiguity is now caught upstream, where a human is actually present:
-`factory-board lint` routes vague and multi-interpretation issues through
-`mattpocock-skills:grilling` before the loop ever starts. See `../../factory-board/references/lint.md`.
+Do not load `mattpocock-skills:grilling` in a worker: it puts each question to
+the user and waits, and nobody is there to answer. Ticket ambiguity is caught
+upstream, where a human is present: `factory-board lint` routes vague and
+multi-interpretation issues through `grilling` before the loop starts. See `../../factory-board/references/lint.md`.
 
 ## Skill map
 

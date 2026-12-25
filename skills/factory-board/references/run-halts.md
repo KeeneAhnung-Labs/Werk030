@@ -100,7 +100,7 @@ Different hash on the same card resets the counter — the bot recognizes that p
 
 ## Known issues
 
-### Known issue — multi-attempt card moves (added 2026-05-22)
+### Known issue — multi-attempt card moves
 
 During the 2026-05-21 production run, several workers exited cleanly (process terminated, in-flight lock reaped) but **had not moved their card to the next column**. The dispatcher correctly re-dispatched (lane idle + card still in source column = re-fire) — but each retry burned a full lane cycle (~10 min) before the next worker tried again. The #382 Reviewer took **5 attempts × ~10 min = ~50 min** to move a card that the first attempt should have moved.
 
@@ -112,7 +112,7 @@ Suspected causes:
 
 **Required behavior:** check the shared halt record before a column move, attempt the mutation once, and preserve `move-mutation-result: ok|unknown|skipped` in the handoff. An uncertain outcome pauses the run for read-only reconciliation; it must never trigger blind replay.
 
-### Known issue — lane-zombie workers (added 2026-05-24, auto-remediated)
+### Known issue — lane-zombie workers (auto-remediated)
 
 **Symptom seen on fitbox-v4 first run:** a Tester worker successfully moved #81 QA → Review and the Reviewer subsequently merged it to Done — but the original Tester's `claude -p` process kept running for 30+ minutes afterward. The dispatcher's `lane_idle()` check uses `kill -0` on the lane PID and saw the zombie as "still busy," so the QA lane never re-dispatched. By the time it was noticed, the QA column had grown 1 → 2 → 3 cards with no Tester picking them up.
 

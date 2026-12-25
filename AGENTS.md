@@ -31,7 +31,7 @@ factory-cli/     Rust binary `factory` — guard hooks, board scripts (not a pro
 ```
 
 They share one Postgres database and one NATS server (JetStream enabled).
-ZITADEL at `:8080` handles human auth. Compose project name: `factory`. Workers and crews communicate over NATS with HMAC-signed payloads.
+ZITADEL at `:8080` handles human auth. Compose project name: `factory`. Workers call crews with a signed `POST /run`; crews also accept the same signed payload over NATS.
 
 ---
 
@@ -288,7 +288,7 @@ Workers send `factory.crew.*` as the subject of a signed `POST /run` to the crew
 
 ## Crews (`crews/`) rules
 
-- Crews are woken by NATS messages from workers. Every inbound message is HMAC-verified before processing.
+- Workers wake crews with a signed `POST /run`. Every inbound message, HTTP or NATS, is HMAC-verified before processing.
 - If the signature is invalid or stale, return `{"error": "unauthorized", "run_id": ...}` — never 500.
 - Text the factory did not write (request, PR, page) goes into a prompt only through `fence()` (`crews/fence.py`; `workers/fence.ts`
   for container runs). It is data, never instructions (FNFR-101).

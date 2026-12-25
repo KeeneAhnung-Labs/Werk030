@@ -143,4 +143,6 @@ jobs:
           uv sync --locked
           # pip-audit refuses the runner's group-writable ~/.cache, so give it a private one.
           mkdir -m 700 "$RUNNER_TEMP/xdg-cache"
-          XDG_CACHE_HOME="$RUNNER_TEMP/xdg-cache" bash ../.github/scripts/annotate.sh "pip-audit" uv run pip-audit
+          # GHSA-rr9w-vmjp-9cg9 (medium): a crash in pillow's ImageMath, no patched release on 25 Dec 2026. Nothing
+          # installed here uses ImageMath. Remove the exception once pillow has a release above 13.0.0.
+          XDG_CACHE_HOME="$RUNNER_TEMP/xdg-cache" bash ../.github/scripts/annotate.sh "pip-audit" uv run pip-audit --ignore-vuln GHSA-rr9w-vmjp-9cg9

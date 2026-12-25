@@ -80,6 +80,7 @@ async function sendAnswer() {
         </p>
       </div>
 
+      <FactoryOutsideRequest v-if="details.warning" :text="details.warning" />
       <FactoryState v-if="!details.reviewable && !asks" :icon="FileQuestion" title="Nothing to review here"
         hint="This request carries no details, so it cannot be approved. Send it back or reject it." />
       <section v-if="details.prUrl || details.note" class="space-y-2 rounded-lg border border-border bg-card p-4 text-sm">

@@ -44,10 +44,9 @@ and a committed symlink breaks on Windows.
 4. **Format** — wording only, meaning unchanged:
    - Sections in order: overview (1 line) · Commands · Where things live · Conventions ·
      Boundaries (Always / Ask first / Never) · factory-board block · Commits and PRs.
-   - Structured tables wherever rules share a shape; caveman-terse cells (no articles, no
-     filler, no "please").
-   - Negations explicit and loud: `NEVER`, `DON'T`, `ALWAYS` in caps. NEVER soften a
-     prohibition into a suggestion.
+   - Tables where rules share a shape; plain, grammatical phrases in the cells.
+   - Keep every prohibition a prohibition ("never", "don't"), at normal volume and with its
+     reason when the source gives one. Don't soften one into a suggestion.
    - ≤ 200 lines. Overflow → `docs/agents/<topic>.md` with a one-line pointer in AGENTS.md
      (a pointer, not an `@import` — imports do not cut context cost).
 5. **Show** the diff of AGENTS.md and CLAUDE.md folded under the coverage line; the step-8

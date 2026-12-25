@@ -1,4 +1,6 @@
 """Weekly content-calendar draft crew (FBR-32)."""
+import os
+
 from crewai import Agent, Crew, Task
 
 from fence import fence
@@ -8,21 +10,25 @@ You are the Marketing agent for {org_name}. You create a weekly content-calendar
 language with BCP 47 tag `{locale}`. The draft covers 7 days with one content idea per day:
 platform (LinkedIn / WhatsApp / email / blog), topic, angle, and a one-sentence copy hook.
 Never publish. Always draft for human review.
-Respect the brand voice in org settings — formal register unless it says otherwise.
+Follow the brand voice when one is given; otherwise use the formal register.
 """
 
 
-def run_content_calendar_crew(org_name: str, context: str = "", locale: str = "en") -> str:
+def run_content_calendar_crew(
+    org_name: str, context: str = "", locale: str = "en", brand_voice: str = ""
+) -> str:
     """Generate a weekly content-calendar draft for org_name."""
     agent = Agent(
         role="Marketing Agent",
         goal=f"Create a weekly content-calendar draft in {locale} for {org_name}",
         backstory=_BACKSTORY.strip().replace("{org_name}", org_name).replace("{locale}", locale),
-        llm="anthropic/claude-sonnet-4-6",
+        llm=os.environ.get("CREW_MODEL", "anthropic/claude-sonnet-4-6"),
         verbose=False,
         allow_delegation=False,
     )
     extra = "\n\n" + fence("extra context", context) if context else ""
+    if brand_voice:
+        extra += "\n\nFollow the style described here:\n" + fence("brand voice", brand_voice)
     task = Task(
         description=(
             f"Draft next week's content calendar for {org_name}."

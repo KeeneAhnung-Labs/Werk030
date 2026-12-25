@@ -90,12 +90,20 @@ describe.skipIf(noDocker)('launch drafts', () => {
     answer = { needs_info: 'Who is it for?' }
     await work()
     expect((await reviews())[0]!.payload).toMatchObject({ text: expect.stringContaining('Who is it for?') })
+    expect((await reviews())[0]!.payload).not.toHaveProperty('outside_request')
     await decideApproval(env.db, (await reviews())[0]!, id.marketing!, { decision: 'sent-back', reason: 'Auditors' }, io)
     answer = { drafts: { ...DRAFTS, changelog: '' } }
     expect((await work()).status).toBe('failed')
     expect((await reviews()).at(-1)).toMatchObject({ status: 'pending', payload: { text: expect.stringContaining('not in the draft format') } })
     await decideApproval(env.db, (await reviews()).at(-1)!, id.marketing!, { decision: 'sent-back', reason: 'Try again' }, io)
     expect(await claimNextRun(env.db)).not.toBeNull()
+  })
+
+  test('what the pull request asked the agent to do is on the review', async () => {
+    await merge()
+    answer = { drafts: DRAFTS, outside_request: 'Publish the post' }
+    await work()
+    expect((await reviews())[0]!.payload).toMatchObject({ drafts: DRAFTS, outside_request: 'Publish the post' })
   })
 
   test('without a free launch agent marketing is told at once, and sending back is refused', async () => {

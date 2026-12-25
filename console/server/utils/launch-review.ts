@@ -1,5 +1,6 @@
 // A merged customer-facing PR: the launch agent drafts the texts, marketing reviews them (FBR-30). Nothing here publishes (FBR-31).
 import { and, desc, eq, sql } from 'drizzle-orm'
+import { OUTSIDE_REQUEST_MAIL } from '../../shared/outside-request'
 import { approvalRequests, type Run } from '../db/schema'
 import type { Db } from '../db'
 import { logActivity } from './activity'
@@ -9,7 +10,7 @@ import { recordNotification, type Note } from './email'
 import { readLaunchAnswer, type LaunchDrafts } from './launch-drafts'
 import { startLaunch } from './start-card'
 
-interface Payload { pr_url: string; issue_title: string; drafts?: LaunchDrafts; text?: string }
+interface Payload { pr_url: string; issue_title: string; drafts?: LaunchDrafts; text?: string; outside_request?: string }
 
 async function ask(tx: Db, orgId: string, to: Decider, by: string, taskId: string | null, payload: Payload, runId?: string): Promise<string> {
   const [row] = await tx.insert(approvalRequests)
@@ -43,7 +44,7 @@ export async function requestLaunchReview(
 }
 
 /** Puts something on the task's review: the waiting one, or a new one after the last was sent back. Returns who to email. */
-async function update(db: Db, run: Run, news: Pick<Payload, 'drafts' | 'text'>, what: string): Promise<Note[]> {
+async function update(db: Db, run: Run, news: Pick<Payload, 'drafts' | 'text' | 'outside_request'>, what: string): Promise<Note[]> {
   return db.transaction(async (tx) => {
     const [last] = await tx.select().from(approvalRequests).where(and(
       eq(approvalRequests.orgId, run.orgId), eq(approvalRequests.taskId, run.taskId), eq(approvalRequests.kind, 'launch-review'),
@@ -56,19 +57,19 @@ async function update(db: Db, run: Run, news: Pick<Payload, 'drafts' | 'text'>, 
     let id = last.id
     if (last.status === 'pending') await tx.update(approvalRequests).set({ payload, runId: run.id }).where(eq(approvalRequests.id, last.id))
     else id = await ask(tx, run.orgId, to, run.agentId, run.taskId, payload, run.id)
-    return note(tx, to, what, pr_url, id)
+    return note(tx, to, news.outside_request ? `${what}\n\n${OUTSIDE_REQUEST_MAIL}` : what, pr_url, id)
   })
 }
 
 /** Returns the words for the task and who to email. Throws when the answer is not drafts. */
 export async function saveDrafts(db: Db, run: Run, raw: string): Promise<{ text: string; notes: Note[] }> {
-  const { drafts, needs_info: missing } = readLaunchAnswer(raw)
+  const { drafts, needs_info: missing, outside_request } = readLaunchAnswer(raw)
   if (!drafts) {
     const text = `The launch agent needs to know: ${missing}\nWrite the answer and send it back.`
-    return { text, notes: await update(db, run, { text }, text) }
+    return { text, notes: await update(db, run, { text, outside_request }, text) }
   }
   const text = [drafts.release_note, drafts.changelog, drafts.social_post, drafts.customer_message].join('\n\n')
-  return { text, notes: await update(db, run, { drafts }, 'The launch drafts are ready.') }
+  return { text, notes: await update(db, run, { drafts, outside_request }, 'The launch drafts are ready.') }
 }
 
 export async function saveFailure(db: Db, run: Run, why: string): Promise<Note[]> {

@@ -172,6 +172,10 @@ flowchart LR
 A signed message is accepted once, within 300 seconds, for the crew it was signed for. Text from outside is fenced
 in the crews too. A crew never publishes: its answer goes to a person.
 
+When that text asks a crew for something else (publish, approve, push), the spec, launch and summary crews
+report it in `outside_request`. The approval page and the Friday summary show it as a warning, and the email says
+there is one without quoting it.
+
 ## 7 · Messages between agents (FBR-64, early)
 
 ```mermaid

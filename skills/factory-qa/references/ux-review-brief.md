@@ -1,11 +1,10 @@
 # UX visual-review brief
 
 The prompt the iteration worker gives the vision sub-agent for every green cell
-(iteration-preamble.md → Phase 2 step 5.5). Pass it verbatim, with `<slug>` filled in.
+(iteration-preamble.md → Phase 2 step 5.5). Launch it with the Agent tool
+(`subagent_type: general-purpose`) and pass it verbatim, with `<slug>` filled in.
 
 ```
-Use the Agent tool with subagent_type='general-purpose'. Prompt:
-
 You are a UX reviewer. Look at these screenshots from
 docs/factory-qa/report/<slug>/tc-1/en/*.jpg. The page renders without errors —
 that's not what I'm asking. Tell me whether anything looks visually
@@ -31,6 +30,6 @@ For each finding output:
 - Why it's wrong: 1 sentence
 - Suggested fix: 1 sentence
 
-Cap output at 250 words. If everything looks fine, say "no UX issues"
-and that's it.
+Report only what you can see in the screenshots. If everything looks fine,
+say "no UX issues".
 ```

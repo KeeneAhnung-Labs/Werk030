@@ -27,16 +27,16 @@ mutation: a lost response may conceal a successful write. Confirm its remote
 outcome once service is available before resuming. Recovery and workflow
 checkpoint limitations: [run-workflow.md](run-workflow.md#required-github-evidence-and-a-paused-run).
 
-## Orchestrator delegation contract (NON-NEGOTIABLE)
+## Orchestrator delegation contract
 
-**Factory board is an autonomous trader. The interactive Claude session that invokes `factory-board run` is an orchestrator, NOT a worker.** Its only jobs are:
+The interactive Claude session that invokes `factory-board run` is an orchestrator, not a worker. Its only jobs are:
 
 1. Verify preconditions (see table below).
 2. Spawn the headless `nohup ./scripts/factory-run.sh <slug> &` runner.
 3. Report runner PID + log path back to the user.
 4. Exit.
 
-The orchestrator MUST NOT:
+The orchestrator does not:
 
 - Build, test, review, or fix issues itself. All product work is delegated to `claude -p` workers via `dispatch_lane`.
 - Patch the dispatcher script or skill files unless the user explicitly asked for that change. Drift fixes belong in a follow-up issue, not a side-edit during a run dispatch.
@@ -80,7 +80,7 @@ bounded receipt and delegate the external skill after normal final reconciliatio
 | Legacy worktrees | If `.worktrees/issue-*` exists, halt before dispatch. Stop its worker, inspect/preserve edits, then `git worktree move` it to the matching `.claude/worktrees/` path. Never delete it as part of an upgrade. |
 | Stale worktree scan | Scan only `.claude/worktrees/issue-<N>` and `issue-<N>-build/qa/review`. If its named branch is gone, use `git worktree remove` without force. Keep detached, dirty, locked, unregistered, or unrelated folders; log failures for inspection. A missing board label alone is not permission to delete work. |
 | Production-merge guard | If `base_branch == "main"` AND `human_approves_merge == false` AND `merge_policy.default != "human"` AND `merge_policy.allow_auto_on_production != true` AND production-detection signals fire (see onboard → base branch), halt with: `🛡 Refusing to start: would auto-merge to production main. Set merge_policy.default: "human", switch base_branch to staging, or re-run factory-board onboard to opt in explicitly.` |
-| Orphan-worker scan (added 2026-05-22 after #381 worker storm) | `pgrep -f 'claude -p .*factory-board run'` must return zero. If any factory-board worker is already alive from a prior crashed run, halt with: `🛑 ${N} factory-board workers already running. Stop them first: pkill -f 'claude -p .*factory-board run'`. The dispatcher must never run while orphan workers exist — they will collide on assignee claims and produce duplicate PRs. |
+| Orphan-worker scan | `pgrep -f 'claude -p .*factory-board run'` must return zero. If any factory-board worker is already alive from a prior crashed run, halt with: `🛑 ${N} factory-board workers already running. Stop them first: pkill -f 'claude -p .*factory-board run'`. The dispatcher must never run while orphan workers exist — they will collide on assignee claims and produce duplicate PRs. |
 | Database reach | Run every `migrations.checks[env]` for an env in `allowed_envs` (read-only, e.g. `supabase migration list --db-url …`). On failure halt with its error: "Migrate URL for <env> does not connect — fix it before a wave builds work the gate cannot land." |
 | GraphQL rate-limit guard | Before each tick, `factory_gh_guard_check` (factory-gh-guard.sh — it reads GraphQL's own `rateLimit`, because `gh api rate_limit` misreports the GraphQL bucket). If GraphQL remaining < 200, sleep until reset. Prevents the runner from dying mid-loop when the user has burned quota in another tool. |
 
@@ -378,7 +378,7 @@ Claim uses a **GitHub Issue assignee mutex** — atomic compare-and-set via `gh 
 
 The `factory-board-bot[bot]` identity is either (a) a GitHub App installed on the repo, or (b) the user's own account on solo projects — onboard step 2 picks which. The assignee mutex is reliable because GitHub serializes assignee writes per issue.
 
-### Anti-zombie addendum (added 2026-05-22 after #381 worker storm)
+### Anti-zombie addendum
 
 Worker-side assignee claim alone is **not sufficient** — `claude -p` cold-start takes 10–30s, during which the dispatcher's next tick can fire another worker for the same card. The 2026-05-21 first-run produced **7 racing workers** (3 on #381, 4 on #382) before the dispatcher died from rate limit.
 
