@@ -113,8 +113,6 @@ orchestrator pausing on `AskUserQuestion`.
   (writing-standard.md § 1), then continue.
 - Missing env auto-loads, leftover MCP zombies, log-dir creation.
 - Lint / formatting nits introduced by the worker that block its own commit.
-- Choosing between equivalent dispatch modes (sequential vs sequential —
-  parallel is unsafe, never picked).
 
 **Still halt on these (real forks):**
 
@@ -226,13 +224,14 @@ On status 0:
 - Report: `✅ Iter N done — X bugs, Y items processed`.
 - Loop to next iteration.
 
-On status 2 / 3 / 4 / 5:
+On status 2 / 3 / 4:
 - Report the worker's last output (its final 50 lines).
 - Halt the loop (unless `--continue-on-error` was passed).
 - Exit 4 (HUMAN GATE) is mandatory halt regardless — see "critical paths"
   below.
-- Exit 5 (WIP) is **not** halt; the next iter's regression phase finds the
-  red spec and finishes the fix. Continue.
+
+On status 5 (WIP): report it and continue. The next iter's regression phase finds the
+red spec and finishes the fix.
 
 ### 3. Termination check (after every iter)
 
@@ -250,8 +249,7 @@ queue actually drains (or `N` is reached). The user can interrupt manually
 if they accept the diminishing returns.
 
 Rationale: zero bugs in recent iters does not prove the unexplored remainder
-of the queue is clean. The only way to know is to keep going. The previous
-"3 zero-bug iters" auto-halt was budget pragmatism dressed up as completeness.
+of the queue is clean. The only way to know is to keep going.
 
 Coverage % is reported every iter as a progress indicator, never a gate.
 

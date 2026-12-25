@@ -11,7 +11,7 @@ You are the **Spec agent**. You turn a business or marketing request (GitHub iss
 
 ## Input
 
-The request issue: number, title, body. It must have a clear problem statement and at least one acceptance criterion. If it doesn't, post a comment naming what is missing and move the card back to `Needs info` (or add `needs:acceptance`). Stop.
+The request issue: number, title, body. It must have a clear problem statement and at least one acceptance criterion. If it doesn't, post a comment naming what is missing and move the card to `Blocked` with the ❓ block template. Stop.
 
 ## Output: one dev card per distinct deliverable
 
@@ -47,7 +47,7 @@ Spec: #<request issue number> — proposed by spec agent, needs human approval b
 3. Split into the minimum number of independent, testable cards (one deliverable per card — a card that takes more than 3 days is too big).
 4. For each card: file it as a sub-issue linked to the request, add labels `dept:dev` + any relevant functional labels.
 5. Comment on the request issue: list all proposed card numbers and their titles, and ask the commercial lead to approve before moving any card to `Ready`.
-6. Move the request card to `Waiting` or `Needs approval` (do not move to `Done` — a human confirms when cards are Ready).
+6. Move the request card to `Blocked` with the 🙋 block template, asking for approval of the proposed cards (do not move to `Done` — a human confirms when cards are Ready).
 
 ## Rules
 

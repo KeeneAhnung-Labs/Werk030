@@ -71,7 +71,7 @@ on missing requirements and recheck each conditional helper before use.
    memory, not blog posts. Name each doc and the fact it settled in your final message; if the
    docs were unreachable, say so and mark that code unverified.
 
-5. **Honor the per-issue 14-gate contract** (TDD, atomic commits, lint/typecheck/test green, etc.). Plan-only issues skip gates 3-7 (execution + tests). Review-only issues skip gates 1-7. Do not expand product scope beyond the issue body; when scope is missing or unsafe, use WIP-PARTIAL or HUMAN GATE instead of guessing.
+5. **Per-issue gates:** a failing test first, atomic commits, and lint, typecheck and tests green. A plan-only issue writes no product code or tests. A review-only issue changes no code. Do not expand product scope beyond the issue body; when scope is missing or unsafe, use WIP-PARTIAL or HUMAN GATE instead of guessing.
 
 6. **After completing all issue work, you MUST:**
    a. Verify all applicable gates green (lint, typecheck, tests for execute issues), then run

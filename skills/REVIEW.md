@@ -51,8 +51,6 @@ for a skill.
 - factory-qa preamble: the "missing SPEC" and "add data-testid" issues are titled
   `📝 QA docs …` / `🧪 QA tests …` and labelled `qa:docs`, but the filer adds its own badge
   (a double badge) and `docs` is not one of its `--category` values. Needs a one-line fix each once the owners confirm the intended label.
-- factory-qa preamble: "Context budget" says judgment calls use the decision ladder, not a panel,
-  while a later paragraph says to call `/plan-eng-review` at every decision point. Owners pick one.
 - `mattpocock-skills:*` and `mattpocock/skills` stay: they are skill and package identifiers.
 
 ## Worth a skill-creator eval run (with vs without the skill)

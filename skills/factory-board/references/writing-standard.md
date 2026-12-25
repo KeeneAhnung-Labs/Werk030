@@ -30,7 +30,6 @@ Plain-words rules · Human approval evidence
 - <short bullet>
 - <short bullet>
 Closes #<N>
-Co-Authored-By: …
 ```
 
 | Field | Rule | Required |
@@ -395,7 +394,7 @@ Reviewer status words: `merge-ready` · `bounced` · `blocked` · `human-gated` 
 
 ## 5 · AGENTS.md section
 
-Tables plus CAPS rules (NEVER / DON'T / ALWAYS). No prose paragraphs. The managed block is
+Tables plus short rules, in normal case. No prose paragraphs. The managed block is
 `agents-md-block.md`, ≤ 40 lines.
 
 ## Plain-words rules (when `humanizer` is not installed)

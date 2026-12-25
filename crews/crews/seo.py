@@ -1,5 +1,6 @@
 """Monthly SEO check crew (FBR-32)."""
 import json
+import os
 
 from crewai import Agent, Crew, Task
 
@@ -25,7 +26,7 @@ def run_seo_check_crew(site_url: str, org_name: str, locale: str = "en") -> str:
         role="SEO Analyst",
         goal=f"Identify SEO issues and quick wins on one page of {org_name}",
         backstory=_BACKSTORY.strip().replace("{org_name}", org_name).replace("{locale}", locale),
-        llm="anthropic/claude-sonnet-4-6",
+        llm=os.environ.get("CREW_MODEL", "anthropic/claude-sonnet-4-6"),
         verbose=False,
         allow_delegation=False,
     )
