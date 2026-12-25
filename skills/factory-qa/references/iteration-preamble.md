@@ -132,8 +132,10 @@ the decision ladder ("Context budget", item 3) and note the verdict in
 The default target is configured by `BASE_URL`. Treat production URLs as production.
 
 - `BASE_URL=<target-app-url>` must be supplied by the orchestrator environment or local config; do NOT hardcode it in committed code.
-- Test user lives in env (`QA_BOT_EMAIL` / `QA_BOT_PASSWORD`). The loop logs in as this user when the app requires auth. If missing, document in
-  `iteration-N.md` and exit non-zero — do NOT make up a password.
+- Test user lives in env (`QA_BOT_EMAIL` / `QA_BOT_PASSWORD`). The loop logs in as this user when the app requires auth. If either is missing, note it in
+  `iteration-N.md` and test public routes only; mark pages that need a login `[!]` with reason
+  `no-test-login`. Do not read `.env` files, use an admin or service key, or create or change an
+  account to get one.
 - All written test data MUST be prefixed `[TEST] ` (e.g. customer name
   `[TEST] Smoke Customer 2026-05-09T01:00`). Greppable. Cleanable.
 - Sentry tag MUST be `source=factory-qa` on any error captured during
@@ -175,8 +177,8 @@ Read the result. For each red spec:
 **Retry policy (flake guard):**
 1. **Auth-drop pre-check (before any retry).** If the failure signal is
    401/403 on an auth-required page, the spec may have hit a session-expiry
-   flake rather than a real auth bug. **Re-run the auth bootstrap once**
-   (re-issue the Supabase admin password or refresh the cached session in
+   flake rather than a real auth bug. **Log in again once** as
+   the test user (this refreshes the cached session in
    `docs/factory-qa/report/.auth/qa-bot.json`) and then re-run the spec. If it
    now passes, treat as `[x]` green (log a one-line "AUTH-REFRESH" note in
    `iteration-N.md` Section 1 — NOT a bug). If it still fails with

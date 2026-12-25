@@ -39,23 +39,17 @@ Two modes:
 | [project-verifier.md](references/project-verifier.md) | The repo has `.agents/skills/verify-<app>/`, or onboard creates one |
 | [runtime-verification.md](references/runtime-verification.md) | The issue asks for performance or memory evidence |
 
-## Auth bootstrap — auto-discover, never ask
+## Test login — from the environment only
 
-Before iter 1, resolve a test login. **Never ask the user; discover or create.** Order:
+The test login is `QA_BOT_EMAIL` / `QA_BOT_PASSWORD`, set by the owner in the environment for an
+account that exists only for testing. Don't ask for it mid-run; nobody is there to answer.
 
-1. **Cached creds** at `.claude/settings.local.json` `.e2e.user` / `.e2e.pass` — use them as-is.
-2. **Env-file fallback** — read in order: `.env.production.local`, `.env.local`, `.env`. Pull `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`. If both present, auto-create `e2e-test@<owner-domain>` (owner from `git config user.email` domain, fallback `example.com`) via:
-   ```bash
-   curl -sS -X POST "$SUPABASE_URL/auth/v1/admin/users" \
-     -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
-     -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
-     -H "Content-Type: application/json" \
-     -d "{\"email\":\"$E2E_USER\",\"password\":\"$E2E_PASS\",\"email_confirm\":true,\"user_metadata\":{\"role\":\"e2e-test\",\"created_by\":\"factory-qa-bootstrap\"}}"
-   ```
-   Generate a 24-char random password (`openssl rand -base64 24 | tr -d '/+=' | cut -c1-24`). Save to `.claude/settings.local.json` `.e2e` so the next run skips bootstrap. Verify by logging in (`POST /auth/v1/token?grant_type=password` returns access_token).
-3. **Unauth-only fallback** — if neither cached creds nor env-file admin key exist, log "no admin key — restricting to public routes" and proceed with `/login`, `/signup`, `/forgot-password` only. Do NOT halt.
+- **Both set:** use them. Never print them or write them to a file.
+- **Either missing:** log "no test login — public routes only" and test `/login`, `/signup`,
+  `/forgot-password` and the other public pages. Say so in the final report. Do not halt.
 
-The bootstrap is **non-interactive**. If the curl returns an existing-user error (`User already registered`), reset the password via the same admin endpoint and continue. Save creds either way.
+Do not read `.env` files, use an admin or service key, or create, reset or change an account to get
+a login. Those keys can reach production data, and the guard hooks block dotenv reads.
 
 ## QA loop state board — GitHub Project as the state store
 
